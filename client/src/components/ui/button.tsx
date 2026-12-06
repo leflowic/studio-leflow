@@ -52,23 +52,24 @@ export interface ButtonProps
   asChild?: boolean
   /** Shows a spinner, disables the button and sets aria-busy. */
   loading?: boolean
-  /** Rolling label on hover (owner, 2026-12-06). On by default for size="lg"
-   *  (marketing CTAs); pass roll for others, roll={false} to turn it off. */
-  roll?: boolean
+  /** Rolling label (owner, 2026-12-06): on hover/focus the label rolls up
+   *  and this second text rolls in from below. Marketing CTAs only. */
+  rollTo?: string
 }
 
-/** The label rolls up and a copy rolls in from below; CSS in index.css (.roll-text). */
-function RollText({ children }: { children: string }) {
+/** CSS in index.css (.roll-text). The second text is for sighted mouse users
+ *  only, so screen readers get the label once. */
+function RollText({ children, to }: { children: string; to: string }) {
   return (
     <span className="roll-text">
       <span>{children}</span>
-      <span aria-hidden="true">{children}</span>
+      <span aria-hidden="true">{to}</span>
     </span>
   )
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading = false, roll, disabled, children, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, loading = false, rollTo, disabled, children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
     if (asChild) {
       return (
@@ -86,8 +87,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-        {(roll ?? size === "lg") && variant !== "link"
-          ? React.Children.map(children, c => (typeof c === "string" && c.trim() ? <RollText>{c.trim()}</RollText> : c))
+        {rollTo
+          ? React.Children.map(children, c => (typeof c === "string" && c.trim() ? <RollText to={rollTo}>{c.trim()}</RollText> : c))
           : children}
       </Comp>
     )

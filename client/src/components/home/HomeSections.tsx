@@ -157,7 +157,7 @@ export function ClientVoices({ testimonials }: { testimonials: Testimonial[] }) 
 
           <div className="mt-10 text-center">
             <a href={GOOGLE_REVIEWS} target="_blank" rel="noopener noreferrer">
-              <Button size="lg" variant="outline" className="gap-2">
+              <Button size="lg" variant="outline" className="gap-2" rollTo="Šta kažu klijenti">
                 <GoogleIcon className="w-4 h-4" />
                 Recenzije na Google-u
                 <ArrowRight className="w-4 h-4" />
@@ -220,7 +220,7 @@ export function ClosingCta({ getCms }: { getCms: GetCms }) {
           />
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Link href="/kontakt">
-              <Button size="lg" className={`text-base`} data-testid="button-cta-book">
+              <Button size="lg" className={`text-base`} rollTo="Odgovor u 24h" data-testid="button-cta-book">
                 Zakažite termin
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>

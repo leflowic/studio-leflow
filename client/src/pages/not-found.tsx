@@ -34,12 +34,12 @@ export default function NotFound() {
 
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
             <Link href="/">
-              <Button size="lg" className="w-full sm:w-auto" data-testid="button-home">
+              <Button size="lg" className="w-full sm:w-auto" rollTo="Nazad na početak" data-testid="button-home">
                 Početna stranica
               </Button>
             </Link>
             <Link href="/kontakt">
-              <Button variant="outline" size="lg" className="w-full sm:w-auto" data-testid="button-contact">
+              <Button variant="outline" size="lg" className="w-full sm:w-auto" rollTo="Pišite nam" data-testid="button-contact">
                 Kontaktirajte nas
               </Button>
             </Link>

@@ -323,13 +323,13 @@ export default function Home() {
 
           <div className="mt-9 flex flex-col sm:flex-row gap-3 justify-center">
             <Link href="/kontakt" className="w-full sm:w-auto">
-              <Button size="lg" className={`w-full sm:w-auto text-base`} data-testid="button-book-session">
+              <Button size="lg" className={`w-full sm:w-auto text-base`} rollTo="Odgovor u 24h" data-testid="button-book-session">
                 Zakažite termin
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </Link>
             <Link href="/projekti" className="w-full sm:w-auto">
-              <Button size="lg" variant="outline" className="w-full sm:w-auto text-base bg-transparent" data-testid="button-view-projects">
+              <Button size="lg" variant="outline" className="w-full sm:w-auto text-base bg-transparent" rollTo="Poslušajte radove" data-testid="button-view-projects">
                 <Play className="mr-2 w-5 h-5" />
                 Pogledaj projekte
               </Button>

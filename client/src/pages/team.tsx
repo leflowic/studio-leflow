@@ -416,7 +416,7 @@ export default function Team() {
               </p>
             </div>
             <Link href="/kontakt" className="shrink-0">
-              <Button size="lg">
+              <Button size="lg" rollTo="Odgovor u 24h">
                 Zakažite termin
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>

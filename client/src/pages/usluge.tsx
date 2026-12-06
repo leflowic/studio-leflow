@@ -83,7 +83,7 @@ export default function UslugePage() {
               Snimanje vokala, mix i mastering, instrumentali po meri i video spotovi. Cene ne objavljujemo jer zavise od projekta. Pošaljite upit i tačnu ponudu dobijate u roku od 24h.
             </p>
             <Link href="/kontakt">
-              <Button size="lg" className="text-base ">
+              <Button size="lg" className="text-base " rollTo="Odgovor u 24h">
                 <Phone className="mr-2 w-5 h-5" />
                 Zakažite termin
                 <ArrowRight className="ml-2 w-5 h-5" />
@@ -154,13 +154,13 @@ export default function UslugePage() {
             </p>
             <div className="flex flex-wrap gap-4">
               <Link href="/kontakt">
-                <Button size="lg" className="text-base ">
+                <Button size="lg" className="text-base " rollTo="Pišite nam">
                   Kontaktirajte nas
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Button>
               </Link>
               <Link href="/projekti">
-                <Button size="lg" variant="outline" className="text-base ">
+                <Button size="lg" variant="outline" className="text-base " rollTo="Poslušajte radove">
                   Pogledajte projekte
                 </Button>
               </Link>
