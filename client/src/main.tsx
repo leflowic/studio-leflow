@@ -6,7 +6,7 @@ import { initAnalytics } from "./lib/analytics";
 import { installClientErrorReporting } from "./lib/error-reporting";
 import { disableReactDevTools } from "@fvilers/disable-react-devtools";
 import DisableDevtool from "disable-devtool";
-import { installDemoMode } from "./lib/demo/mode";
+import { installDemoMode, isDemoMode } from "./lib/demo/mode";
 
 // /demo: fictional data only, must patch fetch before anything loads
 installDemoMode();
@@ -18,8 +18,13 @@ registerServiceWorker();
 initAnalytics();
 installClientErrorReporting();
 
-// ===== DEBUG PROTECTION (Production Only) =====
-if (import.meta.env.PROD) {
+// Demo mode (/demo) is shown to outsiders, often through AI browsing agents
+// whose automation the devtools guard mistakes for DevTools and kicks to
+// about:blank. The demo holds only invented data, so it runs unguarded.
+const demo = isDemoMode();
+
+// ===== DEBUG PROTECTION (Production Only, not in demo) =====
+if (import.meta.env.PROD && !demo) {
   // Disable React DevTools extension
   disableReactDevTools();
 
@@ -35,6 +40,7 @@ if (import.meta.env.PROD) {
 
 // ===== KEYBOARD SHORTCUT PROTECTION =====
 document.addEventListener('keydown', (e) => {
+  if (demo) return;
   // F12
   if (e.key === 'F12' || e.keyCode === 123) {
     e.preventDefault();
