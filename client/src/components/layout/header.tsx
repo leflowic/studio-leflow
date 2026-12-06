@@ -503,7 +503,7 @@ export function Header() {
               )}
 
               <Link href="/kontakt">
-                <Button size="sm" className=" gap-1.5 font-medium px-4" data-testid="button-header-contact">
+                <Button size="sm" roll className=" gap-1.5 font-medium px-4" data-testid="button-header-contact">
                   Zakažite termin <ChevronRight className="w-3.5 h-3.5" />
                 </Button>
               </Link>
