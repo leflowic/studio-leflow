@@ -483,15 +483,22 @@ html {
 .roll-text {
   display: inline-grid;
   overflow: hidden;
-  line-height: 1.3;
+  /* whole pixels: a fractional line height left the label resting half a
+     pixel off after the roll, which read as a twitch */
+  line-height: 1.3em;
+  line-height: round(up, 1.3em, 1px);
   height: 1.3em;
-  vertical-align: middle;
+  height: round(up, 1.3em, 1px);
 }
 /* both labels share one grid cell, so the button is as wide as the longer one */
 .roll-text > span {
   grid-area: 1 / 1;
   text-align: center;
   transition: transform 380ms cubic-bezier(0.65, 0, 0.35, 1);
+  /* keep the labels on their own layer the whole time, so the glyphs don't
+     flicker in weight when the animation starts and ends */
+  will-change: transform;
+  backface-visibility: hidden;
 }
 .roll-text > span + span { transform: translateY(100%); }
 @media (hover: hover) {
@@ -504,8 +511,8 @@ button:focus-visible .roll-text > span,
 a:focus-visible > button .roll-text > span { transform: translateY(-100%); }
 button:focus-visible .roll-text > span + span,
 a:focus-visible > button .roll-text > span + span { transform: translateY(0); }
-/* Oak fill that sweeps in left to right under the rolling label, and out to
-   the right on leave. Outline buttons fill with the brand oak; primary
+/* Oak fill that sweeps in left to right under the rolling label and drains
+   back on leave (one fixed origin: swapping it mid-sweep made the fill jump). Outline buttons fill with the brand oak; primary
    buttons (already oak) fill with a stronger oak so the sweep still reads. */
 .btn-fill {
   isolation: isolate;
@@ -525,17 +532,18 @@ a:focus-visible > button .roll-text > span + span { transform: translateY(0); }
   z-index: -1;
   background: var(--btn-fill);
   transform: scaleX(0);
-  transform-origin: right center;
+  transform-origin: left center;
   transition: transform 420ms cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
 }
 @media (hover: hover) {
   .btn-fill:hover::before,
-  a:hover > .btn-fill::before { transform: scaleX(1); transform-origin: left center; }
+  a:hover > .btn-fill::before { transform: scaleX(1); }
   .btn-fill:not(.bg-primary):hover,
   a:hover > .btn-fill:not(.bg-primary) { color: hsl(var(--primary-foreground)); border-color: hsl(var(--primary)); }
 }
 .btn-fill:focus-visible::before,
-a:focus-visible > .btn-fill::before { transform: scaleX(1); transform-origin: left center; }
+a:focus-visible > .btn-fill::before { transform: scaleX(1); }
 .btn-fill:not(.bg-primary):focus-visible,
 a:focus-visible > .btn-fill:not(.bg-primary) { color: hsl(var(--primary-foreground)); border-color: hsl(var(--primary)); }
 
