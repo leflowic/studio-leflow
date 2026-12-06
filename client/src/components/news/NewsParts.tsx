@@ -42,7 +42,7 @@ export function MetaLine({ date, minutes, className = "" }: { date: string | nul
 
 export function Cover({ src, alt, className = "" }: { src: string | null; alt: string; className?: string }) {
   return (
-    <div className={`relative overflow-hidden bg-muted ${className}`}>
+    <div data-vt-cover={src ? "" : undefined} className={`relative overflow-hidden bg-muted ${className}`}>
       {src ? (
         <img
           src={src}

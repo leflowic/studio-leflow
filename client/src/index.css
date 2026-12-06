@@ -431,6 +431,53 @@ html {
   }
 }
 
+/* Browsers with View Transitions animate navigation in lib/page-transitions.ts;
+   the fade above is only the fallback for the rest. */
+@supports (view-transition-name: none) {
+  .page-transition { animation: none; }
+}
+
+/* ===== Page transitions (lib/page-transitions.ts) =====
+   Header, WhatsApp button and demo banner are named, so they stay put while
+   the page (root) changes underneath. html[data-vt] is the direction. */
+::view-transition-group(site-header),
+::view-transition-group(whatsapp-button),
+::view-transition-group(demo-banner) { z-index: 50; }
+::view-transition-group(vt-cover) { z-index: 40; }
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: vt-out 140ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-in-up 380ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both;
+  }
+  html[data-vt="forward"]::view-transition-old(root) { animation-name: vt-out-left; }
+  html[data-vt="forward"]::view-transition-new(root) { animation-name: vt-in-right; }
+  html[data-vt="back"]::view-transition-old(root) { animation-name: vt-out-right; }
+  html[data-vt="back"]::view-transition-new(root) { animation-name: vt-in-left; }
+
+  /* the clicked cover travels to its place on the new page */
+  ::view-transition-group(vt-cover) {
+    animation-duration: 460ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  ::view-transition-old(vt-cover),
+  ::view-transition-new(vt-cover) {
+    height: 100%;
+    object-fit: cover;
+    overflow: clip;
+    animation-duration: 460ms;
+  }
+}
+
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes vt-out-left { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes vt-in-right { from { opacity: 0; transform: translateX(40px); } }
+@keyframes vt-out-right { to { opacity: 0; transform: translateX(24px); } }
+@keyframes vt-in-left { from { opacity: 0; transform: translateX(-40px); } }
+
 /* Toast progress bar */
 @keyframes toast-progress {
   from { width: 100%; }

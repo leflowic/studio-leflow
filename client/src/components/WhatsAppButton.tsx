@@ -99,6 +99,7 @@ export function WhatsAppButton() {
           userSelect: "none",
           touchAction: "none",
           bottom: "calc(1.5rem + env(safe-area-inset-bottom))",
+          viewTransitionName: "whatsapp-button",
         }}
         className="fixed right-6 z-40 flex items-center justify-center w-14 h-14 bg-[#25D366] hover:bg-[#22c35e] text-white rounded-full shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         aria-label="Kontaktirajte nas na WhatsApp"

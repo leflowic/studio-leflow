@@ -218,7 +218,7 @@ export default function NewsArticlePage() {
 
         {article.coverImage && (
           <figure className="max-w-6xl mx-auto px-4 md:px-6 mt-10 md:mt-12">
-            <div className="relative aspect-[16/9] rounded-xl overflow-hidden bg-muted">
+            <div data-vt-cover-target className="relative aspect-[16/9] rounded-xl overflow-hidden bg-muted">
               <img src={article.coverImage} alt={article.title} className="absolute inset-0 w-full h-full object-cover" />
             </div>
           </figure>
