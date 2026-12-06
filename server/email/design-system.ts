@@ -54,7 +54,10 @@ export const EmailDesignTokens = {
   padMobile: 24,
   space: { 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 40, 8: 48, 9: 64 },
   radius: { button: 3 },
-  logo: { src: `${BASE_URL}/email/leflow-logo-white.png`, width: 39, height: 30 },
+  // White logo on a baked-in #0C0C0C tile (10px inset): clients that invert
+  // dark backgrounds in dark mode (Gmail iOS/Android) never touch images, so
+  // the logo can't end up white-on-white. 118x100 asset shown at 59x50.
+  logo: { src: `${BASE_URL}/email/leflow-logo-tile.png`, width: 59, height: 50, inset: 10 },
   baseUrl: BASE_URL,
   supportEmail: "podrska@studioleflow.com",
 } as const;
@@ -220,10 +223,12 @@ export function EmailSignoff(): string {
 }
 
 // ─── EmailHeader ────────────────────────────────────────────────────────────
-/** Dark band: original logo left, quiet category label right. */
+/** Dark band: original logo left, quiet category label right. The logo
+ *  tile carries its own 10px inset, so the band's padding is reduced by it
+ *  and the glyph still lines up with the content column. */
 export function EmailHeader(category: string): string {
   return `<tr>
-  <td class="e-pad e-band" bgcolor="${C.surface}" style="background:${C.surface};padding:${S[5]}px ${T.pad}px;">
+  <td class="e-band" bgcolor="${C.surface}" style="background:${C.surface};padding:${S[5] - T.logo.inset}px ${T.pad}px ${S[5] - T.logo.inset}px ${T.pad - T.logo.inset}px;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
       <tr>
         <td valign="middle" style="line-height:0;">
@@ -301,6 +306,7 @@ export function BaseEmailLayout(body: string, opts: LayoutOptions): string {
 
   @media screen and (max-width: 600px) {
     .e-pad { padding-left: ${T.padMobile}px !important; padding-right: ${T.padMobile}px !important; }
+    .e-band { padding-left: ${T.padMobile - T.logo.inset}px !important; padding-right: ${T.padMobile}px !important; }
     .e-body { padding-top: ${S[6]}px !important; padding-bottom: ${S[6]}px !important; }
     .e-outer { padding: 0 !important; }
     .e-h1 { font-size: ${T.size.displayMobile}px !important; line-height: 1.1 !important; }
