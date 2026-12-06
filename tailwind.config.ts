@@ -78,6 +78,10 @@ export default {
         },
       },
       keyframes: {
+        "platform-marquee": {
+          from: { transform: "translateX(0)" },
+          to: { transform: "translateX(-50%)" },
+        },
         "accordion-down": {
           from: { height: "0" },
           to: { height: "var(--radix-accordion-content-height)" },
@@ -108,6 +112,7 @@ export default {
         },
       },
       animation: {
+        "platform-marquee": "platform-marquee 45s linear infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.5s ease-out",

@@ -1,69 +1,36 @@
-import { useEffect, useState } from "react";
 import { PLATFORM_ICONS } from "@/lib/platform-icons";
-import { cn } from "@/lib/utils";
 
-// Streaming platforms the master is prepared for, as a hairline grid of
-// muted logos. One cell at a time lights up (like a channel indicator on a
-// desk) and its name shows in the caption; hovering a cell holds it there.
-// No sliding marquee (owner, 2026-12). Static under prefers-reduced-motion.
+// Streaming platforms as one slowly scrolling line (owner asked for it back,
+// 2026-12-06). Muted monochrome logos, pauses on hover, edges fade out,
+// stands still under prefers-reduced-motion. The list is rendered twice so
+// the -50% translate loops seamlessly.
 
-const SLUGS = ["spotify", "applemusic", "youtubemusic", "deezer", "tidal", "amazonmusic", "soundcloud", "bandcamp"];
+const SLUGS = ["spotify", "applemusic", "youtubemusic", "deezer", "tidal", "amazonmusic", "soundcloud", "bandcamp", "audiomack", "pandora"];
 const PLATFORMS = SLUGS.map(s => PLATFORM_ICONS.find(i => i.slug === s)).filter(Boolean) as typeof PLATFORM_ICONS;
-const STEP_MS = 2200;
+
+function Row({ hidden = false }: { hidden?: boolean }) {
+  return (
+    <ul className="flex shrink-0 items-center gap-14 pr-14" aria-hidden={hidden || undefined}>
+      {PLATFORMS.map(p => (
+        <li key={p.slug} className="flex items-center gap-2.5 text-muted-foreground/70 transition-colors duration-150 hover:text-foreground">
+          <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" fill="currentColor" role={hidden ? undefined : "img"} aria-label={hidden ? undefined : p.name}>
+            <path d={p.path} />
+          </svg>
+          <span className="text-[15px] font-medium whitespace-nowrap">{p.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function PlatformStrip() {
-  const [active, setActive] = useState(0);
-  const [hover, setHover] = useState<number | null>(null);
-  const [reduced, setReduced] = useState(false);
-
-  useEffect(() => {
-    setReduced(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
-  }, []);
-
-  useEffect(() => {
-    if (reduced || hover !== null) return;
-    const id = window.setInterval(() => {
-      if (!document.hidden) setActive(a => (a + 1) % PLATFORMS.length);
-    }, STEP_MS);
-    return () => window.clearInterval(id);
-  }, [reduced, hover]);
-
-  const lit = hover ?? (reduced ? null : active);
-
   return (
-    <section className="relative z-10 bg-background border-b border-border/40 py-14 md:py-16" aria-label="Striming servisi">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex items-baseline justify-between gap-4 mb-6">
-          <p className="text-sm text-muted-foreground">Master pripremljen za objavu na</p>
-          <p className="h-5 overflow-hidden text-sm font-medium text-foreground">
-            <span key={lit ?? "all"} className="block animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
-              {lit !== null ? PLATFORMS[lit]?.name : "svim servisima"}
-            </span>
-          </p>
+    <section className="relative z-10 bg-background border-b border-border/40 py-10" aria-label="Striming servisi">
+      <div className="group relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+        <div className="flex w-max animate-platform-marquee group-hover:[animation-play-state:paused] motion-reduce:animate-none">
+          <Row />
+          <Row hidden />
         </div>
-
-        <ul className="grid grid-cols-4 lg:grid-cols-8 border-l border-t border-border/60" onMouseLeave={() => setHover(null)}>
-          {PLATFORMS.map((p, i) => (
-            <li
-              key={p.slug}
-              onMouseEnter={() => setHover(i)}
-              className="flex h-20 md:h-24 items-center justify-center border-r border-b border-border/60"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className={cn(
-                  "h-7 w-7 md:h-8 md:w-8 transition-colors duration-500",
-                  lit === i ? "text-foreground" : "text-muted-foreground/45",
-                )}
-                fill="currentColor"
-                role="img"
-                aria-label={p.name}
-              >
-                <path d={p.path} />
-              </svg>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );
