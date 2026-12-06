@@ -119,7 +119,7 @@ function PairPlayer({ title, artist, beforeUrl, afterUrl, active, onActivate }: 
             type="button"
             onClick={() => setShowAfter(false)}
             aria-pressed={!showAfter}
-            className={`px-4 py-1.5 rounded-full transition-colors ${!showAfter ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
+            className={`px-4 py-1.5 rounded-lg transition-colors ${!showAfter ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
           >
             Pre
           </button>
@@ -127,7 +127,7 @@ function PairPlayer({ title, artist, beforeUrl, afterUrl, active, onActivate }: 
             type="button"
             onClick={() => setShowAfter(true)}
             aria-pressed={showAfter}
-            className={`px-4 py-1.5 rounded-full transition-colors ${showAfter ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`px-4 py-1.5 rounded-lg transition-colors ${showAfter ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
             Posle
           </button>
@@ -197,7 +197,7 @@ function SlotEditor({ slot, getCms }: { slot: number; getCms: GetCms }) {
           <label key={which} className="inline-flex">
             <input type="file" accept="audio/mpeg,.mp3" className="hidden"
               onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(which, f); }} />
-            <span className="inline-flex items-center gap-2 text-sm px-3 py-2 rounded-full border border-border cursor-pointer hover:bg-muted">
+            <span className="inline-flex items-center gap-2 text-sm px-3 py-2 rounded-lg border border-border cursor-pointer hover:bg-muted">
               {uploading === which ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
               {which === "before" ? "Sirova verzija (MP3)" : "Gotova verzija (MP3)"}
               {(which === "before" ? hasBefore : hasAfter) && <span className="text-xs text-primary">postavljeno</span>}

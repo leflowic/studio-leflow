@@ -15,8 +15,6 @@ import { FAQ } from "@/lib/faq";
 
 type GetCms = (section: string, key: string, fallback?: string) => string;
 
-/** Glow under the primary CTA - the one place the oak "lights up". */
-export const CTA_GLOW = "shadow-[0_14px_36px_-10px_hsl(var(--primary)/0.65)]";
 
 function SectionTitle({ children, sub }: { children: React.ReactNode; sub?: React.ReactNode }) {
   return (
@@ -64,11 +62,10 @@ export function ServiceOffers({ offers }: { offers: Offer[] }) {
             {offers.map(o => (
               <article
                 key={o.title}
-                className="flex flex-col rounded-2xl border border-border/70 bg-card overflow-hidden"
+                className="flex flex-col rounded-xl border border-border/70 bg-card overflow-hidden"
                 data-testid={`card-service-${o.kicker}`}
               >
-                {/* tinted top, like a price card - but the "price" is the service */}
-                <div className="p-6 md:p-7 bg-gradient-to-br from-primary/[0.16] via-primary/[0.05] to-transparent">
+                <div className="p-6 md:p-7">
                   <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{o.kicker}</p>
                   <h3 className="display-md mt-3">{o.title}</h3>
                   <p className="mt-3 text-[15px] leading-relaxed text-foreground/80">{o.description}</p>
@@ -141,7 +138,7 @@ export function ClientVoices({ testimonials }: { testimonials: Testimonial[] }) 
 
           {lead && (
             <div className="grid md:grid-cols-2 gap-5">
-              <figure className={`rounded-2xl bg-muted/50 p-7 md:p-9 flex flex-col ${rest.length > 1 ? "md:row-span-2" : ""}`}>
+              <figure className={`rounded-xl bg-muted/50 p-7 md:p-9 flex flex-col ${rest.length > 1 ? "md:row-span-2" : ""}`}>
                 <Quote className="w-9 h-9 text-primary fill-primary/20" />
                 <blockquote className="mt-6 text-xl md:text-2xl leading-snug font-medium text-foreground/90 flex-1">
                   {lead.text}
@@ -149,7 +146,7 @@ export function ClientVoices({ testimonials }: { testimonials: Testimonial[] }) 
                 <Byline t={lead} />
               </figure>
               {rest.slice(0, 4).map(t => (
-                <figure key={t.id} className="rounded-2xl bg-muted/50 p-6 md:p-7 flex flex-col">
+                <figure key={t.id} className="rounded-xl bg-muted/50 p-6 md:p-7 flex flex-col">
                   <Quote className="w-6 h-6 text-primary fill-primary/20" />
                   <blockquote className="mt-4 text-[15px] leading-relaxed text-foreground/85 flex-1">{t.text}</blockquote>
                   <Byline t={t} />
@@ -223,7 +220,7 @@ export function ClosingCta({ getCms }: { getCms: GetCms }) {
           />
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Link href="/kontakt">
-              <Button size="lg" className={`text-base px-8 py-6 ${CTA_GLOW}`} data-testid="button-cta-book">
+              <Button size="lg" className={`text-base`} data-testid="button-cta-book">
                 Zakažite termin
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>

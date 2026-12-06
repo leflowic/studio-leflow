@@ -135,7 +135,7 @@ function WaveformPlayer({ version, comments, onAddComment, addingComment, onSeek
   return (
     <div className="space-y-4">
       {/* Player card */}
-      <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-5">
+      <div className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-5">
         {/* Controls row */}
         <div className="flex items-center gap-4 mb-4">
           <button
@@ -188,9 +188,9 @@ function WaveformPlayer({ version, comments, onAddComment, addingComment, onSeek
               className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 group z-10"
               style={{ left: `${(c.timestampSeconds / duration) * 100}%` }}
             >
-              <div className={`w-3 h-3 rounded-full border-2 border-zinc-900 transition-transform group-hover:scale-150 ${c.authorType === "producer" ? "bg-amber-500" : c.resolved ? "bg-zinc-500" : "bg-primary"}`} />
+              <div className={`w-3 h-3 rounded-full border-2 border-zinc-900 transition-transform ${c.authorType === "producer" ? "bg-amber-500" : c.resolved ? "bg-zinc-500" : "bg-primary"}`} />
               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 hidden group-hover:block z-20 pointer-events-none">
-                <div className="bg-zinc-800 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs whitespace-nowrap max-w-[200px] text-left shadow-xl">
+                <div className="bg-zinc-800 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs whitespace-nowrap max-w-[200px] text-left shadow-md">
                   <span className="font-mono text-amber-400">{formatTime(c.timestampSeconds)}</span>
                   <span className="text-zinc-400 mx-1">·</span>
                   <span className="font-medium">{c.authorName}</span>
@@ -251,11 +251,11 @@ function WaveformPlayer({ version, comments, onAddComment, addingComment, onSeek
           <button
             onClick={() => { setCommentMode(v => !v); setPendingComment(null); }}
             disabled={isLoading}
-            className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition-colors ${
-              commentMode
-                ? "bg-amber-500/20 border-amber-500/40 text-amber-400"
-                : "border-zinc-700 text-zinc-400 hover:border-zinc-600 hover:text-zinc-300"
-            }`}
+            className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border transition-colors ${
+ commentMode
+ ? "bg-amber-500/20 border-amber-500/40 text-amber-400"
+ : "border-zinc-700 text-zinc-400 hover:border-zinc-600 hover:text-zinc-300"
+ }`}
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
             {commentMode ? "Izađi iz mod komentara" : "Dodaj komentar"}
@@ -385,7 +385,7 @@ export default function PortalPage() {
     return (
       <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center px-4">
         <div className="text-center space-y-4 max-w-sm">
-          <div className="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto">
             <Music2 className="w-7 h-7 text-zinc-600" />
           </div>
           <h1 className="text-xl font-bold">
@@ -409,7 +409,7 @@ export default function PortalPage() {
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white">
       {/* Header */}
-      <header className="border-b border-zinc-800/60 bg-zinc-950/80 backdrop-blur-sm sticky top-0 z-50">
+      <header className="border-b border-zinc-800/60 bg-zinc-950 sticky top-0 z-50">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src="/leflow-logo-white.png" alt="Studio LeFlow" className="h-7 w-auto" />
@@ -438,11 +438,11 @@ export default function PortalPage() {
               <button
                 key={v.id}
                 onClick={() => setActiveVersionId(v.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border transition-all ${
-                  v.id === activeVersionId
-                    ? "bg-amber-500 border-amber-500 text-black"
-                    : "border-zinc-700 text-zinc-300 hover:border-zinc-600 bg-zinc-900/50"
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+ v.id === activeVersionId
+ ? "bg-amber-500 border-amber-500 text-black"
+ : "border-zinc-700 text-zinc-300 hover:border-zinc-600 bg-zinc-900/50"
+ }`}
               >
                 {v.versionName}
                 {v.approved && <CheckCircle2 className={`w-3.5 h-3.5 ${v.id === activeVersionId ? "text-black" : "text-green-400"}`} />}
@@ -482,7 +482,7 @@ export default function PortalPage() {
             )}
 
             {/* Approval section */}
-            <div className={`rounded-2xl border p-6 text-center space-y-4 ${activeVersion.approved ? "border-green-500/20 bg-green-500/5" : "border-zinc-800 bg-zinc-900/30"}`}>
+            <div className={`rounded-xl border p-6 text-center space-y-4 ${activeVersion.approved ? "border-green-500/20 bg-green-500/5" : "border-zinc-800 bg-zinc-900/30"}`}>
               {activeVersion.approved ? (
                 <>
                   <CheckCircle2 className="w-10 h-10 text-green-400 mx-auto" />
@@ -501,7 +501,7 @@ export default function PortalPage() {
                   <p className="text-sm text-zinc-500">Možeš ostaviti komentare gore, ili odobriti ovu verziju ako si zadovoljan/na.</p>
                   <AlertDialog open={approveOpen} onOpenChange={setApproveOpen}>
                     <AlertDialogTrigger asChild>
-                      <Button className="bg-green-600 hover:bg-green-500 text-white font-semibold px-8">
+                      <Button className="bg-green-600 hover:bg-green-500 text-white font-semibold ">
                         <CheckCircle2 className="w-4 h-4 mr-2" /> Odobravam ovu verziju
                       </Button>
                     </AlertDialogTrigger>

@@ -273,7 +273,7 @@ export default function IgraPage() {
                   </motion.div>
                   <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }}>
                     <p className="text-4xl font-semibold text-primary">Tačno!</p>
-                    <div className="inline-flex items-center gap-2 mt-3 bg-primary/10 border border-primary/20 rounded-full px-5 py-2">
+                    <div className="inline-flex items-center gap-2 mt-3 bg-primary/10 border border-primary/20 rounded-lg px-5 py-2">
                       <Zap className="w-4 h-4 text-primary" />
                       <span className="font-semibold text-primary text-lg font-mono">+10 poena</span>
                     </div>
@@ -306,7 +306,7 @@ export default function IgraPage() {
                 </p>
               )}
               {data?.streak && data.streak.current > 0 && (
-                <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm">
+                <div className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm">
                   <Flame className="w-4 h-4 text-primary" />
                   <span>
                     Niz: <strong>{data.streak.current}</strong> {data.streak.current === 1 ? "dan" : "dana"} zaredom
@@ -378,8 +378,8 @@ export default function IgraPage() {
                 className={cn(
                   "relative w-32 h-32 rounded-full flex items-center justify-center transition-all duration-200",
                   "bg-primary text-primary-foreground",
-                  "shadow-2xl shadow-primary/40",
-                  "hover:scale-105 active:scale-95",
+                  "shadow-lg ",
+                  " ",
                   "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-lg",
                 )}
               >
@@ -445,7 +445,7 @@ export default function IgraPage() {
             <Button
               onClick={() => guessMutation.mutate(answer.trim())}
               disabled={!answer.trim() || guessMutation.isPending || submitted}
-              className="w-full h-12 text-base font-bold rounded-xl shadow-lg shadow-primary/20"
+              className="w-full h-12 text-base font-bold "
               size="lg"
             >
               {guessMutation.isPending ? "Proveravam..." : <>Potvrdi odgovor <ArrowRight className="ml-1.5 w-4 h-4" /></>}
@@ -499,7 +499,7 @@ export default function IgraPage() {
             {String(openMinute).padStart(2, "0")}
           </p>
         </div>
-        <div className="inline-flex items-center gap-2 bg-muted/60 rounded-full px-5 py-2.5 text-sm text-muted-foreground">
+        <div className="inline-flex items-center gap-2 bg-muted/60 rounded-lg px-5 py-2.5 text-sm text-muted-foreground">
           <Clock className="w-3.5 h-3.5" />
           Još {minutesLeft > 60
             ? `${Math.floor(minutesLeft / 60)}h ${minutesLeft % 60}min`
@@ -527,7 +527,7 @@ export default function IgraPage() {
       `}</style>
 
       {/* Dark atmospheric hero */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-black/80 via-primary/5 to-background border-b border-border/30">
+      <div className="relative overflow-hidden bg-muted/30 border-b border-border/30">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.15),transparent_60%)]" />
         {/* Ambient sound bar decoration */}
         <div className="absolute inset-0 flex items-end justify-center pb-0 opacity-10 pointer-events-none">
@@ -569,7 +569,7 @@ export default function IgraPage() {
             {needsPhone && <PhoneVerifyCard onVerified={() => queryClient.invalidateQueries({ queryKey: ["/api/game/today"] })} />}
 
             {/* Instructions accordion */}
-            <div className="rounded-2xl border border-border/60 bg-card overflow-hidden">
+            <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
               <button
                 className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-muted/30 transition-colors"
                 onClick={() => setInstructionsOpen(o => !o)}
@@ -615,9 +615,9 @@ export default function IgraPage() {
             </div>
 
             {/* Main game card */}
-            <div className="rounded-2xl border border-primary/25 bg-card shadow-2xl shadow-primary/5 overflow-hidden">
+            <div className="rounded-xl border border-primary/25 bg-card shadow-lg overflow-hidden">
               {/* Card header */}
-              <div className="bg-gradient-to-r from-primary/15 via-primary/5 to-transparent px-6 py-4 flex items-center justify-between border-b border-border/40">
+              <div className="bg-muted/40 px-6 py-4 flex items-center justify-between border-b border-border/40">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
                     <Headphones className="w-4 h-4 text-primary" />
@@ -643,7 +643,7 @@ export default function IgraPage() {
           <div className="lg:col-span-2">
             <div className="sticky top-20">
               {leaderboardData ? (
-                <div className="rounded-2xl border border-border/60 bg-card overflow-hidden">
+                <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
                   <div className="px-5 py-4 border-b border-border/40 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Trophy className="w-4 h-4 text-primary" />
@@ -718,11 +718,11 @@ export default function IgraPage() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-2xl border border-border/40 bg-card/50 p-5 text-center text-muted-foreground text-sm">
+                <div className="rounded-xl border border-border/40 bg-card/50 p-5 text-center text-muted-foreground text-sm">
                   Tabela se učitava...
                 </div>
               )}
-              <Link href="/igra/arhiva" className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card px-5 py-4 hover:border-primary/40 transition-colors">
+              <Link href="/igra/arhiva" className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-5 py-4 hover:border-primary/40 transition-colors">
                 <span>
                   <span className="block text-sm font-medium">Vežbaj na starim pesmama</span>
                   <span className="block text-xs text-muted-foreground">Arhiva prethodnih dana - bez bodova, za zabavu</span>

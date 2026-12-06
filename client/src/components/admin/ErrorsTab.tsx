@@ -70,7 +70,7 @@ export function ErrorsTab() {
       ) : !rows.length ? (
         <EmptyState icon={Bug} text={showAll ? "Nema zabeleženih grešaka" : "Nema nerešenih grešaka"} sub="Kad nešto pukne, pojaviće se ovde u roku od minut." />
       ) : (
-        <div className="rounded-2xl border border-border bg-card overflow-hidden">
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
           <ul className="divide-y divide-border">
             {rows.map(r => {
               const expanded = open === r.id;

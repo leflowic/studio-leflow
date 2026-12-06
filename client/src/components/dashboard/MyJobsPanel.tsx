@@ -34,12 +34,12 @@ function JobStepper({ stage }: { stage: string }) {
           <Fragment key={s.value}>
             <div
               className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition-colors ${
-                done
-                  ? "bg-primary border-primary text-primary-foreground"
-                  : current
-                    ? "border-primary text-primary bg-primary/10 ring-2 ring-primary/20"
-                    : "border-border text-muted-foreground bg-muted/30"
-              }`}
+ done
+ ? "bg-primary border-primary text-primary-foreground"
+ : current
+ ? "border-primary text-primary bg-primary/10 ring-2 ring-primary/20"
+ : "border-border text-muted-foreground bg-muted/30"
+ }`}
               title={s.label}
             >
               {done ? <Check className="w-3 h-3" /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}

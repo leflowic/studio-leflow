@@ -12,9 +12,9 @@ interface PanelCardProps {
 
 export function PanelCard({ title, desc, icon: Icon, iconBg, iconColor, action, children, className = "", bodyClassName = "" }: PanelCardProps) {
   return (
-    <div className={`rounded-2xl border border-border/60 bg-card overflow-hidden ${className}`}>
+    <div className={`rounded-xl border border-border/70 bg-card overflow-hidden ${className}`}>
       <div className="flex items-center gap-3 px-6 py-4 border-b border-border/40 bg-muted/20">
-        <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${iconBg}`}>
           <Icon className={`w-4 h-4 ${iconColor}`} />
         </div>
         <div className="flex-1 min-w-0">

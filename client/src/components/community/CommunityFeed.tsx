@@ -247,7 +247,7 @@ function PostCard({ post, currentUserId, onDeleted, onLikeChanged, onCommentCoun
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.97 }}
-      className="rounded-2xl border border-border/60 bg-card p-4 space-y-3"
+      className="rounded-xl border border-border/60 bg-card p-4 space-y-3"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
@@ -442,10 +442,10 @@ function ImageCropModal({ src, onApply, onCancel }: {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 px-4"
       onClick={e => { if (e.target === e.currentTarget) onCancel(); }}
     >
-      <div className="bg-card border border-border/60 rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl">
+      <div className="bg-card border border-border/60 rounded-xl p-5 w-full max-w-sm space-y-4 shadow-lg">
         <h3 className="font-semibold text-base">Uredi sliku</h3>
 
         <div
@@ -587,7 +587,7 @@ function CreatePost({ userId, onCreated }: { userId: number; onCreated: (post: F
   })();
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-4 space-y-3">
+    <div className="rounded-xl border border-border/60 bg-card p-4 space-y-3">
       {/* Type selector */}
       <div className="flex gap-1 bg-muted/50 p-1 rounded-xl">
         {POST_TYPES.map(t => (
@@ -704,7 +704,7 @@ function CreatePost({ userId, onCreated }: { userId: number; onCreated: (post: F
           onClick={() => createPost.mutate()}
           disabled={!canSubmit || createPost.isPending || uploading}
           size="sm"
-          className="rounded-xl gap-2"
+          className=" gap-2"
         >
           {(createPost.isPending || uploading) ? "Objavljujem..." : (
             <><Send className="w-3.5 h-3.5" /> Objavi</>
@@ -792,11 +792,11 @@ export function CommunityFeed() {
 
       {isLoading ? (
         <div className="space-y-4">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-36 w-full rounded-2xl" />)}
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-36 w-full rounded-xl" />)}
         </div>
       ) : posts.length === 0 ? (
-        <div className="rounded-2xl border border-border/60 bg-card p-10 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3">
+        <div className="rounded-xl border border-border/60 bg-card p-10 text-center">
+          <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center mx-auto mb-3">
             <Music className="w-7 h-7 text-muted-foreground/40" />
           </div>
           <p className="font-medium mb-1">Feed je prazan</p>

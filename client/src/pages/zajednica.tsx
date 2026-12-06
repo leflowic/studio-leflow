@@ -51,7 +51,7 @@ function GameLeaderboardWidget() {
   const entries = data?.leaderboard ?? [];
   if (entries.length === 0) return null;
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-4">
+    <div className="rounded-xl border border-border/60 bg-card p-4">
       <div className="flex items-center gap-2 mb-3">
         <Gamepad2 className="w-4 h-4 text-primary" />
         <h2 className="font-semibold text-sm">Top igrači sedmice</h2>
@@ -75,7 +75,7 @@ function CollabUsersWidget() {
   const { data = [] } = useQuery<CollabUser[]>({ queryKey: ["/api/collab-users"] });
   if (data.length === 0) return null;
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-4">
+    <div className="rounded-xl border border-border/60 bg-card p-4">
       <div className="flex items-center gap-2 mb-3">
         <Users className="w-4 h-4 text-primary" />
         <h2 className="font-semibold text-sm">Traže saradnju</h2>
@@ -129,7 +129,7 @@ export default function Zajednica() {
 
         {/* Hero */}
         <FadeInWhenVisible>
-          <div className="relative overflow-hidden border-b border-border/40 bg-gradient-to-br from-primary/10 via-background to-muted/20">
+          <div className="relative overflow-hidden border-b border-border/40 bg-muted/30">
             <div className="absolute inset-0 bg-grid-white/5 [mask-image:radial-gradient(ellipse_at_top,white,transparent_70%)]" />
             <div className="relative container mx-auto px-4 max-w-6xl py-10 md:py-14">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -214,11 +214,11 @@ export default function Zajednica() {
 
                   {songsLoading ? (
                     <div className="space-y-3">
-                      {[1, 2, 3].map(i => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)}
+                      {[1, 2, 3].map(i => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
                     </div>
                   ) : songs.length === 0 ? (
-                    <div className="rounded-2xl border border-border/60 bg-card p-10 text-center">
-                      <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3">
+                    <div className="rounded-xl border border-border/60 bg-card p-10 text-center">
+                      <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center mx-auto mb-3">
                         <Music className="w-7 h-7 text-muted-foreground/50" />
                       </div>
                       <p className="font-medium mb-1">Još nema pesama</p>
@@ -242,7 +242,7 @@ export default function Zajednica() {
                           transition={{ duration: 0.25, delay: index * 0.04 }}
                         >
                           {isTop ? (
-                            <div className="rounded-2xl border-2 border-primary/30 bg-card overflow-hidden shadow-md">
+                            <div className="rounded-xl border-2 border-primary/30 bg-card overflow-hidden shadow-md">
                               {videoId && (
                                 <div className="aspect-video bg-black">
                                   <iframe
@@ -276,7 +276,7 @@ export default function Zajednica() {
                               </div>
                             </div>
                           ) : (
-                            <div className="rounded-2xl border border-border/60 bg-card hover:border-border hover:shadow-sm transition-all flex items-center gap-3 p-3 pr-4">
+                            <div className="rounded-xl border border-border/60 bg-card hover:border-border hover:shadow-sm transition-all flex items-center gap-3 p-3 pr-4">
                               <RankMedal index={index} />
                               {videoId ? (
                                 <div className="w-16 h-12 rounded-xl overflow-hidden flex-shrink-0 bg-muted">

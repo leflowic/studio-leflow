@@ -39,7 +39,7 @@ export function InstallPrompt() {
       style={{ bottom: "calc(1rem + env(safe-area-inset-bottom))" }}
       data-testid="pwa-install-prompt"
     >
-      <Card className="border-primary/20 bg-card/95 backdrop-blur-sm">
+      <Card className="border-border bg-card">
         <CardContent className="p-4">
           <div className="flex items-start gap-3">
             <div className="flex-1">

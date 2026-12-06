@@ -29,15 +29,15 @@ export function Modal({ open, onClose, children, themed = false, wide = false }:
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" style={{ animation: "fadeIn 0.15s ease" }}>
       <div
         className="absolute inset-0"
-        style={{ background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)" }}
+        style={{ background: "rgba(0,0,0,0.6)" }}
         onClick={onClose}
       />
       <div
-        className={`relative w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto rounded-3xl flex flex-col ${themed ? "bg-card text-card-foreground border border-border shadow-2xl" : ""}`}
+        className={`relative w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto rounded-xl flex flex-col ${themed ? "bg-card text-card-foreground border border-border shadow-2xl" : ""}`}
         style={themed ? { animation: "slideUp 0.2s cubic-bezier(0.16,1,0.3,1)" } : {
           background: "linear-gradient(135deg, rgba(18,18,22,0.99) 0%, rgba(12,12,16,0.99) 100%)",
           border: "1px solid rgba(255,255,255,0.07)",
-          boxShadow: "0 0 0 1px rgba(255,255,255,0.04), 0 32px 80px rgba(0,0,0,0.85), 0 8px 32px rgba(0,0,0,0.6)",
+          boxShadow: "0 24px 48px -16px rgba(0,0,0,0.55)",
           animation: "slideUp 0.2s cubic-bezier(0.16,1,0.3,1)",
         }}
         onClick={e => e.stopPropagation()}

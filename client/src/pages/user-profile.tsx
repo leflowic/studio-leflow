@@ -106,7 +106,7 @@ function MiniPostCard({ post, currentUserId }: { post: FeedPost; currentUserId?:
   });
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-4 space-y-2">
+    <div className="rounded-xl border border-border/60 bg-card p-4 space-y-2">
       <div className="flex items-center justify-between">
         <Badge variant="secondary" className={cn("text-xs gap-1 px-2 py-0.5", meta.color)}>
           <TypeIcon className="w-3 h-3" />
@@ -182,9 +182,9 @@ export default function UserProfile() {
     return (
       <div className="min-h-screen bg-background">
         <div className="container mx-auto px-4 max-w-3xl py-12 space-y-6">
-          <Skeleton className="h-32 w-full rounded-2xl" />
-          <Skeleton className="h-40 w-full rounded-2xl" />
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-40 w-full rounded-xl" />
         </div>
       </div>
     );
@@ -212,7 +212,7 @@ export default function UserProfile() {
 
       <div className="min-h-screen bg-background">
         <FadeInWhenVisible>
-          <div className="relative overflow-hidden border-b border-border/40 bg-gradient-to-br from-primary/10 via-background to-muted/20">
+          <div className="relative overflow-hidden border-b border-border/40 bg-muted/30">
             <div className="relative container mx-auto px-4 max-w-3xl py-10">
               <div className="flex items-center gap-5">
                 <Avatar className={`w-20 h-20 shadow-lg ${hasAvatarFrame((profileUser as any).avatarFrameUntil) ? AVATAR_FRAME_CLASS : "ring-4 ring-background"}`}>
@@ -255,10 +255,10 @@ export default function UserProfile() {
 
           {postsLoading ? (
             <div className="space-y-4">
-              {[1, 2].map(i => <Skeleton key={i} className="h-36 w-full rounded-2xl" />)}
+              {[1, 2].map(i => <Skeleton key={i} className="h-36 w-full rounded-xl" />)}
             </div>
           ) : posts.length === 0 ? (
-            <div className="rounded-2xl border border-border/60 bg-card p-10 text-center">
+            <div className="rounded-xl border border-border/60 bg-card p-10 text-center">
               <Music className="w-8 h-8 text-muted-foreground/40 mx-auto mb-3" />
               <p className="text-muted-foreground text-sm">Još nema objava</p>
             </div>

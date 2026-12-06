@@ -89,7 +89,7 @@ export default function Contact() {
             transition={{ delay: 0.15 }}
             className="lg:col-span-3"
           >
-            <div className="rounded-2xl border border-border/60 bg-card shadow-sm overflow-hidden">
+            <div className="rounded-xl border border-border/60 bg-card shadow-sm overflow-hidden">
               <div className="px-6 py-5 border-b border-border/40 bg-muted/20">
                 <h2 className="font-bold text-lg" data-testid="text-form-title">Pošaljite upit</h2>
                 <p className="text-sm text-muted-foreground mt-0.5">Sva polja označena sa * su obavezna</p>
@@ -119,14 +119,14 @@ export default function Contact() {
                           Primili smo vašu poruku i kontaktiraćemo vas u najkraćem mogućem roku.
                         </p>
                       </div>
-                      <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground bg-muted/40 rounded-full px-4 py-2 w-fit mx-auto">
+                      <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground bg-muted/40 rounded-lg px-4 py-2 w-fit mx-auto">
                         <Clock className="w-4 h-4" />
                         Odgovor u roku od 24 sata
                       </div>
                       <Button
                         variant="outline"
                         onClick={() => setSubmitted(false)}
-                        className="rounded-xl"
+                        className=""
                         data-testid="button-send-another"
                       >
                         Pošalji još jedan upit
@@ -285,7 +285,7 @@ export default function Contact() {
             className="lg:col-span-2 space-y-4"
           >
             {/* Contact info */}
-            <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-5">
+            <div className="rounded-xl border border-border/60 bg-card p-6 space-y-5">
               <h3 className="font-bold" data-testid="text-info-title">Kontakt</h3>
               {contactInfo.map(({ icon: Icon, label, value, href }, i) => (
                 <div
@@ -311,7 +311,7 @@ export default function Contact() {
             </div>
 
             {/* Call CTA */}
-            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 space-y-3">
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-6 space-y-3">
               <h3 className="font-bold text-sm" data-testid="text-direct-call-title">Brže je telefonom</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Ako vam termin treba hitno, pozovite nas tokom radnog vremena.
@@ -325,7 +325,7 @@ export default function Contact() {
             </div>
 
             {/* Working hours */}
-            <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-3">
+            <div className="rounded-xl border border-border/60 bg-card p-6 space-y-3">
               <h3 className="font-bold text-sm">Radno vreme</h3>
               {[
                 { day: "Ponedeljak - petak", time: "10:00 - 22:00" },
@@ -339,7 +339,7 @@ export default function Contact() {
             </div>
 
             {/* Mini FAQ */}
-            <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-4">
+            <div className="rounded-xl border border-border/60 bg-card p-6 space-y-4">
               <h3 className="font-bold text-sm">Pre nego što pišete</h3>
               {[
                 {

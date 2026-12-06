@@ -21,6 +21,9 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        // design system 2026-12: 6px small controls, 8px buttons/inputs,
+        // 12px cards/panels/modals. Nothing above 12px except avatars/dots.
+        xl: "calc(var(--radius) + 4px)",
       },
       colors: {
         background: "hsl(var(--background))",

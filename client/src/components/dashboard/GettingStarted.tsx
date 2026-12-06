@@ -96,7 +96,7 @@ export function GettingStarted({ gameData }: { gameData: any }) {
   function dismiss() { lsSet(lsKey(userId, "dismissed")); setDismissed(true); }
 
   return (
-    <section className="rounded-2xl border border-border/60 bg-card overflow-hidden" aria-labelledby="getting-started-title">
+    <section className="rounded-xl border border-border/60 bg-card overflow-hidden" aria-labelledby="getting-started-title">
       <div className="flex items-start justify-between gap-4 px-5 sm:px-6 pt-5 pb-4">
         <div>
           <h2 id="getting-started-title" className="font-semibold">Prvi koraci</h2>

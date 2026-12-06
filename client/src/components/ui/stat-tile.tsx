@@ -13,14 +13,10 @@ interface StatTileProps {
 
 export function StatTile({ icon: Icon, iconBg, iconColor, label, value, sub, loading, ...rest }: StatTileProps) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card p-5 hover-elevate transition-all duration-300" {...rest}>
-      <div
-        className={`absolute -top-6 -right-6 w-20 h-20 rounded-full ${iconBg} opacity-0 group-hover:opacity-60 blur-2xl transition-opacity duration-500`}
-        aria-hidden="true"
-      />
+    <div className="relative rounded-xl border border-border/70 bg-card p-5" {...rest}>
       <div className="relative">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${iconBg}`}>
-          <Icon className={`w-5 h-5 ${iconColor}`} />
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-4 ${iconBg}`}>
+          <Icon className={`w-4 h-4 ${iconColor}`} />
         </div>
         {loading ? (
           <>
@@ -29,11 +25,11 @@ export function StatTile({ icon: Icon, iconBg, iconColor, label, value, sub, loa
           </>
         ) : (
           <>
-            <div className="text-3xl font-bold tracking-tight">{value}</div>
+            <div className="font-mono text-[1.75rem] font-medium leading-none tracking-tight tabular-nums">{value}</div>
             {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
           </>
         )}
-        <p className="text-xs font-medium text-muted-foreground/70 mt-3 uppercase tracking-wider">{label}</p>
+        <p className="text-sm text-muted-foreground mt-2">{label}</p>
       </div>
     </div>
   );

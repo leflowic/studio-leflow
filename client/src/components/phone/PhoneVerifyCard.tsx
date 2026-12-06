@@ -73,7 +73,7 @@ export function PhoneVerifyCard({ onVerified }: { onVerified?: () => void }) {
   }
 
   return (
-    <div className="mt-6 rounded-2xl border border-border bg-card p-5 md:p-6">
+    <div className="mt-6 rounded-xl border border-border bg-card p-5 md:p-6">
       <div className="flex items-start gap-3">
         <span className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <ShieldCheck className="w-5 h-5" />
@@ -105,7 +105,7 @@ export function PhoneVerifyCard({ onVerified }: { onVerified?: () => void }) {
             href={started!.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+            className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
           >
             <MessageCircle className="w-4 h-4" /> Pošalji poruku na WhatsApp
           </a>

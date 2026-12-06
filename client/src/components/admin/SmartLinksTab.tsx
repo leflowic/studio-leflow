@@ -277,7 +277,7 @@ export function SmartLinksTab() {
               <Button
                 type="button" size="sm" variant="secondary" onClick={handleAutoFill}
                 aria-busy={autoFillPending}
-                className={`shrink-0 h-9 ${!autoUrl.trim() || autoFillPending ? "opacity-50 pointer-events-none" : ""}`}
+                className={`shrink-0 ${!autoUrl.trim() || autoFillPending ? "opacity-50 pointer-events-none" : ""}`}
               >
                 {autoFillPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
                 {autoFillPending ? "Tražim..." : "Pronađi"}
@@ -496,16 +496,16 @@ export function SmartLinksTab() {
 
         {isLoading ? (
           <div className="space-y-3">
-            <Skeleton className="h-32 rounded-2xl" />
+            <Skeleton className="h-32 rounded-xl" />
             {[1, 2, 3].map(i => <Skeleton key={i} className="h-16 rounded-xl" />)}
           </div>
         ) : isError ? (
-          <div className="rounded-2xl border border-destructive/40 bg-destructive/5 px-6 py-10 text-center">
+          <div className="rounded-xl border border-destructive/40 bg-destructive/5 px-6 py-10 text-center">
             <p className="text-sm font-medium">Linkovi nisu učitani</p>
             <p className="text-xs text-muted-foreground mt-1">Proverite vezu i osvežite stranicu.</p>
           </div>
         ) : !links?.length ? (
-          <div className="rounded-2xl border border-dashed border-border px-6 py-16 text-center">
+          <div className="rounded-xl border border-dashed border-border px-6 py-16 text-center">
             <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
               <Link2 className="w-5 h-5 text-muted-foreground" />
             </div>
@@ -519,13 +519,13 @@ export function SmartLinksTab() {
           <>
             {/* Overview */}
             <div className="grid gap-3 lg:grid-cols-5">
-              <div className="lg:col-span-2 rounded-2xl border border-border bg-card grid grid-cols-3 lg:grid-cols-1 divide-x lg:divide-x-0 lg:divide-y divide-border">
+              <div className="lg:col-span-2 rounded-xl border border-border bg-card grid grid-cols-3 lg:grid-cols-1 divide-x lg:divide-x-0 lg:divide-y divide-border">
                 <Metric label="Linkova" value={links.length} />
                 <Metric label="Klikova ukupno" value={totals.clicks} />
                 <Metric label="Jedinstvenih posetilaca" value={totals.unique} hint="Po IP adresi" />
               </div>
 
-              <div className="lg:col-span-3 rounded-2xl border border-border bg-card p-5">
+              <div className="lg:col-span-3 rounded-xl border border-border bg-card p-5">
                 <div className="flex items-baseline justify-between mb-4">
                   <p className="text-sm font-medium">Klikovi po platformi</p>
                   {totals.top && (
@@ -564,11 +564,11 @@ export function SmartLinksTab() {
 
             {/* List */}
             {visible.length === 0 ? (
-              <div className="rounded-2xl border border-border px-6 py-10 text-center">
+              <div className="rounded-xl border border-border px-6 py-10 text-center">
                 <p className="text-sm text-muted-foreground">Nijedan link ne odgovara pretrazi "{query}".</p>
               </div>
             ) : (
-              <div className="rounded-2xl border border-border bg-card overflow-hidden">
+              <div className="rounded-xl border border-border bg-card overflow-hidden">
                 <div className="hidden md:grid grid-cols-[minmax(0,1fr)_9rem_6rem_6rem_8.5rem] gap-4 px-4 py-2.5 border-b border-border text-xs text-muted-foreground">
                   <span>Pesma</span>
                   <span>Platforme</span>

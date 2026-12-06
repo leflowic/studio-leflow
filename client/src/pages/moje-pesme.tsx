@@ -118,7 +118,7 @@ export default function MojePesme() {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
         <div className="text-center space-y-4 max-w-sm">
-          <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center mx-auto">
             <Music className="w-8 h-8 text-muted-foreground/50" />
           </div>
           <h2 className="text-xl font-bold">Prijavite se</h2>
@@ -141,7 +141,7 @@ export default function MojePesme() {
 
       <div className="min-h-screen">
         {/* Hero */}
-        <div className="relative overflow-hidden border-b border-border/40 bg-gradient-to-br from-primary/10 via-background to-muted/20">
+        <div className="relative overflow-hidden border-b border-border/40 bg-muted/30">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,hsl(var(--primary)/0.12),transparent_60%)]" />
           <div className="relative container mx-auto px-4 max-w-4xl py-10 md:py-12">
             <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -153,7 +153,7 @@ export default function MojePesme() {
               </div>
               <Button
                 onClick={() => setSubmitDialogOpen(true)}
-                className="gap-2 rounded-xl"
+                className="gap-2 "
                 data-testid="button-submit-song"
               >
                 <Plus className="w-4 h-4" />
@@ -167,18 +167,18 @@ export default function MojePesme() {
         <div className="container mx-auto px-4 max-w-4xl py-8">
           {isLoading ? (
             <div className="space-y-4">
-              {[1, 2].map(i => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}
+              {[1, 2].map(i => <Skeleton key={i} className="h-28 w-full rounded-xl" />)}
             </div>
           ) : songs.length === 0 ? (
-            <div className="rounded-2xl border border-border/60 bg-card p-14 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
+            <div className="rounded-xl border border-border/60 bg-card p-14 text-center">
+              <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
                 <Music className="w-8 h-8 text-muted-foreground/40" />
               </div>
               <p className="font-semibold text-lg mb-1">Niste još dodali nijednu pesmu</p>
               <p className="text-sm text-muted-foreground mb-5">Kliknite na "Dodaj pesmu" da počnete</p>
               <Button
                 onClick={() => setSubmitDialogOpen(true)}
-                className="gap-2 rounded-xl"
+                className="gap-2 "
                 data-testid="button-submit-first-song"
               >
                 <Plus className="w-4 h-4" />
@@ -199,7 +199,7 @@ export default function MojePesme() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
                       transition={{ delay: index * 0.05 }}
-                      className="rounded-2xl border border-border/60 bg-card overflow-hidden hover:border-border hover:shadow-sm transition-all"
+                      className="rounded-xl border border-border/60 bg-card overflow-hidden hover:border-border hover:shadow-sm transition-all"
                     >
                       <div className="flex items-center gap-4 p-4">
                         {/* Thumbnail */}
@@ -284,7 +284,7 @@ export default function MojePesme() {
 
       {/* Submit Dialog */}
       <Dialog open={submitDialogOpen} onOpenChange={setSubmitDialogOpen}>
-        <DialogContent className="sm:max-w-[460px] rounded-2xl">
+        <DialogContent className="sm:max-w-[460px] rounded-xl">
           <DialogHeader>
             <DialogTitle>Dodaj novu pesmu</DialogTitle>
             <DialogDescription>
@@ -362,7 +362,7 @@ export default function MojePesme() {
 
       {/* Delete Confirmation */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-2xl">
+        <AlertDialogContent className="rounded-xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Obriši pesmu?</AlertDialogTitle>
             <AlertDialogDescription>

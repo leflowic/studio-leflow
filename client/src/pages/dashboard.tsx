@@ -162,7 +162,7 @@ export default function Dashboard() {
     return (
       <div className="container mx-auto px-4 py-16 text-center">
         <SEO title="Dashboard - Studio LeFlow" description="Klijent dashboard" />
-        <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
+        <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
           <Music2 className="w-8 h-8 text-muted-foreground" />
         </div>
         <h2 className="text-2xl font-semibold mb-2">Morate biti prijavljeni</h2>
@@ -209,7 +209,7 @@ export default function Dashboard() {
               </Button>
             </Link>
             <Link href="/settings">
-              <Button variant="outline" size="icon" className="w-9 h-9" aria-label="Podešavanja" title="Podešavanja">
+              <Button variant="outline" size="icon" className="w-9 " aria-label="Podešavanja" title="Podešavanja">
                 <Settings className="w-4 h-4" />
               </Button>
             </Link>

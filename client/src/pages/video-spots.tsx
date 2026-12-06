@@ -163,7 +163,7 @@ export default function VideoSpots() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
+    <div className="min-h-screen bg-background">
       <SEO
         title="Projekti - Studio LeFlow"
         description="Projekti u kojima je naš tim učestvovao - video spotovi, pesme i muzička produkcija. Profesionalni muzički studio u Beogradu."
@@ -214,7 +214,7 @@ export default function VideoSpots() {
                 
                 return (
                   <FadeInWhenVisible key={spot.id} delay={index * 0.1}>
-                    <Card className="overflow-visible hover-elevate active-elevate-2">
+                    <Card className="overflow-visible">
                       <CardHeader>
                         <div className="flex items-start justify-between">
                           <div className="flex-1">

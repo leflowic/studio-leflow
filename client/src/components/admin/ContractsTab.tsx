@@ -506,7 +506,7 @@ function AssignUserDialog({
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Zatvori"
-            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-90 bg-muted/40 hover:bg-muted border border-border shrink-0"
+            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all bg-muted/40 hover:bg-muted border border-border shrink-0"
           >
             <X className="w-3.5 h-3.5 text-muted-foreground" />
           </button>
@@ -596,7 +596,7 @@ function SendEmailDialog({ contractId, contractNumber }: { contractId: number; c
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Zatvori"
-            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-90 bg-muted/40 hover:bg-muted border border-border shrink-0"
+            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all bg-muted/40 hover:bg-muted border border-border shrink-0"
           >
             <X className="w-3.5 h-3.5 text-muted-foreground" />
           </button>

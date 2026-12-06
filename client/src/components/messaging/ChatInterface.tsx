@@ -698,10 +698,10 @@ export default function ChatInterface({ selectedUserId, onBack }: ChatInterfaceP
           </div>
         </div>
         <div className="flex-1 p-4 space-y-3">
-          <div className="flex justify-start"><Skeleton className="h-10 w-48 rounded-2xl rounded-bl-md" /></div>
-          <div className="flex justify-end"><Skeleton className="h-10 w-36 rounded-2xl rounded-br-md" /></div>
-          <div className="flex justify-start"><Skeleton className="h-16 w-56 rounded-2xl rounded-bl-md" /></div>
-          <div className="flex justify-end"><Skeleton className="h-10 w-40 rounded-2xl rounded-br-md" /></div>
+          <div className="flex justify-start"><Skeleton className="h-10 w-48 rounded-xl rounded-bl-md" /></div>
+          <div className="flex justify-end"><Skeleton className="h-10 w-36 rounded-xl rounded-br-md" /></div>
+          <div className="flex justify-start"><Skeleton className="h-16 w-56 rounded-xl rounded-bl-md" /></div>
+          <div className="flex justify-end"><Skeleton className="h-10 w-40 rounded-xl rounded-br-md" /></div>
         </div>
       </div>
     );
@@ -830,7 +830,7 @@ export default function ChatInterface({ selectedUserId, onBack }: ChatInterfaceP
                 type="button"
                 onClick={loadOlder}
                 aria-busy={loadingOlder}
-                className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs text-muted-foreground border border-border hover:text-foreground hover:bg-muted transition-colors ${loadingOlder ? "opacity-60 pointer-events-none" : ""}`}
+                className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs text-muted-foreground border border-border hover:text-foreground hover:bg-muted transition-colors ${loadingOlder ? "opacity-60 pointer-events-none" : ""}`}
               >
                 {loadingOlder ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
                 {loadingOlder ? "Učitavam..." : "Starije poruke"}
@@ -855,12 +855,12 @@ export default function ChatInterface({ selectedUserId, onBack }: ChatInterfaceP
 
               return (
                 <div key={message.id} id={`msg-${message.id}`} data-msg-id={message.id} className={cn(
-                  "rounded-2xl transition-colors duration-700",
+                  "rounded-xl transition-colors duration-700",
                   highlightedMsgId === message.id && "bg-primary/10"
                 )}>
                   {showDateHeader && (
                     <div className="flex justify-center my-5">
-                      <span className="text-[11px] font-medium text-muted-foreground px-3 py-1 rounded-full bg-muted/60">{formatDateHeader(currentDate)}</span>
+                      <span className="text-[11px] font-medium text-muted-foreground px-3 py-1 rounded-md bg-muted/60">{formatDateHeader(currentDate)}</span>
                     </div>
                   )}
 
@@ -897,7 +897,7 @@ export default function ChatInterface({ selectedUserId, onBack }: ChatInterfaceP
                         >
                           {QUICK_REACTIONS.map(emoji => (
                             <button key={emoji} type="button" onClick={() => { toggleReaction(message.id, emoji); setActiveMsgId(null); }}
-                              className="w-7 h-7 rounded-full text-[15px] leading-none hover:bg-muted hover:scale-110 transition" aria-label={`Reakcija ${emoji}`}>
+                              className="w-7 h-7 rounded-full text-[15px] leading-none hover:bg-muted transition" aria-label={`Reakcija ${emoji}`}>
                               {emoji}
                             </button>
                           ))}
@@ -1077,7 +1077,7 @@ export default function ChatInterface({ selectedUserId, onBack }: ChatInterfaceP
 
         {/* Emoji picker */}
         {showEmojiPicker && (
-          <div ref={emojiPickerRef} className="grid grid-cols-8 sm:grid-cols-10 gap-1 p-3 bg-popover border border-border rounded-2xl shadow-xl max-w-3xl mx-auto max-h-56 overflow-y-auto">
+          <div ref={emojiPickerRef} className="grid grid-cols-8 sm:grid-cols-10 gap-1 p-3 bg-popover border border-border rounded-xl shadow-md max-w-3xl mx-auto max-h-56 overflow-y-auto">
             {EMOJI_LIST.map(emoji => (
               <button key={emoji} type="button" onClick={() => insertEmoji(emoji)}
                 className="text-xl hover:bg-muted rounded-lg p-1 transition-colors leading-none aspect-square flex items-center justify-center">
@@ -1088,7 +1088,7 @@ export default function ChatInterface({ selectedUserId, onBack }: ChatInterfaceP
         )}
 
         {blocked && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-muted/60 text-sm max-w-3xl mx-auto">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-muted/60 text-sm max-w-3xl mx-auto">
             <span className="text-muted-foreground">
               {otherUser?.blockedByMe ? "Blokirali ste ovog korisnika. Ne može da vam piše." : "Ne možete odgovoriti u ovom razgovoru."}
             </span>
@@ -1100,7 +1100,7 @@ export default function ChatInterface({ selectedUserId, onBack }: ChatInterfaceP
 
         {/* Composer */}
         <div className={cn("flex gap-2 items-end max-w-3xl mx-auto", blocked && "hidden")}>
-          <div className="flex-1 min-w-0 flex items-end gap-0.5 rounded-[22px] bg-muted/70 border border-transparent focus-within:border-border focus-within:bg-background transition-colors px-1.5">
+          <div className="flex-1 min-w-0 flex items-end gap-0.5 rounded-xl bg-muted/70 border border-transparent focus-within:border-border focus-within:bg-background transition-colors px-1.5">
             <button type="button" onClick={() => setShowEmojiPicker(p => !p)} aria-label="Emoji"
               className={cn("w-9 h-9 my-[3px] rounded-full flex items-center justify-center shrink-0 transition-colors", showEmojiPicker ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
               <Smile className="w-5 h-5" />
@@ -1135,7 +1135,7 @@ export default function ChatInterface({ selectedUserId, onBack }: ChatInterfaceP
             aria-busy={sendMessageMutation.isPending}
             className={cn(
               "h-12 w-12 flex-shrink-0 rounded-full flex items-center justify-center transition-all",
-              messageText.trim() ? "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-95" : "bg-muted text-muted-foreground pointer-events-none",
+              messageText.trim() ? "bg-primary text-primary-foreground hover:bg-primary/90 " : "bg-muted text-muted-foreground pointer-events-none",
             )}
           >
             {sendMessageMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5 -translate-x-[1px] translate-y-[1px]" />}
@@ -1157,7 +1157,7 @@ export default function ChatInterface({ selectedUserId, onBack }: ChatInterfaceP
           </button>
           <img
             src={lightboxSrc}
-            className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg shadow-2xl"
+            className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg shadow-lg"
             onClick={e => e.stopPropagation()}
             alt="Prikaz slike"
           />

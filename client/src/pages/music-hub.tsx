@@ -105,7 +105,7 @@ export default function MusicHubPage() {
                     </span>
 
                     <div
-                      className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-white/[0.04] flex items-center justify-center transition-transform duration-200 group-hover:scale-[1.04]"
+                      className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-white/[0.04] flex items-center justify-center transition-transform duration-200 "
                       style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06)" }}
                     >
                       {link.coverUrl ? (

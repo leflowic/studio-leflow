@@ -67,7 +67,7 @@ function CollabToggle() {
   });
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-6">
+    <div className="rounded-xl border border-border/60 bg-card p-6">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -109,7 +109,7 @@ function PublicProfileCard() {
   const url = `${window.location.origin}/izvodjac/${user?.username}`;
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-4">
+    <div className="rounded-xl border border-border/60 bg-card p-6 space-y-4">
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="font-semibold text-sm">Javni profil izvođača</p>
@@ -267,9 +267,9 @@ export default function Settings() {
 
         {/* Profile hero */}
         <FadeInWhenVisible>
-          <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-card">
+          <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card">
             {/* Gradient top strip */}
-            <div className="h-24 bg-gradient-to-br from-primary/30 via-primary/10 to-transparent" />
+            <div className="h-24 bg-muted" />
 
             <div className="px-6 pb-6 -mt-10 flex flex-col sm:flex-row sm:items-end gap-4">
               {/* Avatar with upload overlay */}
@@ -459,7 +459,7 @@ export default function Settings() {
 
         {/* Push notifications */}
         <FadeInWhenVisible>
-          <div id="obavestenja" className="rounded-2xl border border-border/60 bg-card p-6 scroll-mt-24">
+          <div id="obavestenja" className="rounded-xl border border-border/60 bg-card p-6 scroll-mt-24">
             <PushToggle />
             <NotificationPrefs />
           </div>
@@ -483,7 +483,7 @@ export default function Settings() {
         <FadeInWhenVisible>
           <PanelCard title="Informacije o nalogu" icon={ShieldCheck} iconBg="bg-muted" iconColor="text-muted-foreground" bodyClassName="pt-2">
             <div className="grid sm:grid-cols-3 gap-3">
-              <div className="flex flex-col gap-1 p-3 rounded-xl bg-muted/40 border border-border/30 hover-elevate transition-all">
+              <div className="flex flex-col gap-1 p-3 rounded-xl bg-muted/40 border border-border/30 transition-all">
                 <span className="text-xs text-muted-foreground">Status</span>
                 <span className={`text-sm font-semibold flex items-center gap-1.5 ${user?.emailVerified ? "text-green-500" : "text-red-500"}`}>
                   {user?.emailVerified
@@ -492,13 +492,13 @@ export default function Settings() {
                   }
                 </span>
               </div>
-              <div className="flex flex-col gap-1 p-3 rounded-xl bg-muted/40 border border-border/30 hover-elevate transition-all">
+              <div className="flex flex-col gap-1 p-3 rounded-xl bg-muted/40 border border-border/30 transition-all">
                 <span className="text-xs text-muted-foreground">Uloga</span>
                 <span className="text-sm font-semibold flex items-center gap-1.5">
                   {isAdmin ? <><Crown className="w-4 h-4 text-amber-500" /> Administrator</> : <><User className="w-4 h-4 text-muted-foreground" /> Korisnik</>}
                 </span>
               </div>
-              <div className="flex flex-col gap-1 p-3 rounded-xl bg-muted/40 border border-border/30 hover-elevate transition-all">
+              <div className="flex flex-col gap-1 p-3 rounded-xl bg-muted/40 border border-border/30 transition-all">
                 <span className="text-xs text-muted-foreground">Član od</span>
                 <span className="text-sm font-semibold flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-muted-foreground" />

@@ -222,7 +222,7 @@ function GoogleAuthButtonUnconfigured({ label }: { label: string }) {
       <Button
         type="button"
         variant="outline"
-        className="w-full h-11 font-medium gap-2.5"
+        className="w-full font-medium gap-2.5"
         onClick={() => {
           toast({
             title: "Google prijava nedostupna",
@@ -261,7 +261,7 @@ function GoogleAuthButtonConfigured({ label }: { label: string }) {
       <Button
         type="button"
         variant="outline"
-        className="w-full h-11 font-medium gap-2.5"
+        className="w-full font-medium gap-2.5"
         disabled={googleLoginMutation.isPending}
         onClick={() => login()}
         data-testid="button-google-auth"
@@ -491,7 +491,7 @@ export default function AuthPage() {
   // Forgot Password View
   if (viewMode === "forgot-password") {
     return (
-      <AuthShell topAction={<Button variant="outline" size="sm" className="h-9 px-4" onClick={handleBackToLogin}>Prijava</Button>}>
+      <AuthShell topAction={<Button variant="outline" size="sm" className=" px-4" onClick={handleBackToLogin}>Prijava</Button>}>
         <SEO title="Zaboravljena lozinka - Studio LeFlow" description="Promena lozinke za Studio LeFlow nalog." noIndex={true} />
         <AuthHeading title="Zaboravljena lozinka" subtitle="Unesite email adresu naloga. Poslaćemo vam kod za promenu lozinke." />
         <Form {...forgotPasswordForm}>
@@ -525,7 +525,7 @@ export default function AuthPage() {
   // Reset Password View
   if (viewMode === "reset-password") {
     return (
-      <AuthShell topAction={<Button variant="outline" size="sm" className="h-9 px-4" onClick={handleBackToLogin}>Prijava</Button>}>
+      <AuthShell topAction={<Button variant="outline" size="sm" className=" px-4" onClick={handleBackToLogin}>Prijava</Button>}>
         <SEO title="Nova lozinka - Studio LeFlow" description="Promena lozinke za Studio LeFlow nalog." noIndex={true} />
         <AuthHeading
           title="Nova lozinka"
@@ -630,7 +630,7 @@ export default function AuthPage() {
   return (
     <AuthShell
       topAction={
-        <Button variant="outline" size="sm" className="h-9 px-4" onClick={() => goTo(isLogin ? "register" : "login")} data-testid={isLogin ? "tab-register" : "tab-login"}>
+        <Button variant="outline" size="sm" className=" px-4" onClick={() => goTo(isLogin ? "register" : "login")} data-testid={isLogin ? "tab-register" : "tab-login"}>
           {isLogin ? "Registracija" : "Prijava"}
         </Button>
       }

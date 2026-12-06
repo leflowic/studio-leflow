@@ -316,7 +316,7 @@ export default function AdminPage() {
                         onClick={() => setActiveTab(value)}
                         data-testid={`tab-${value}`}
                         aria-current={activeTab === value ? "page" : undefined}
-                        className={`relative flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm whitespace-nowrap transition-all duration-200 cursor-pointer shrink-0 lg:w-full text-left active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background hover-elevate active-elevate-2 ${
+                        className={`relative flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm whitespace-nowrap transition-all duration-200 cursor-pointer shrink-0 lg:w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background hover-elevate active-elevate-2 ${
  activeTab === value
  ? "bg-primary/10 text-primary font-semibold"
  : "text-muted-foreground hover:text-foreground font-medium"
@@ -1719,7 +1719,7 @@ function DashboardTab() {
               {analytics.topProjects.map((project, index) => (
                 <div
                   key={project.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border/40 hover-elevate transition-all"
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border/40 transition-all"
                   data-testid={`project-${project.id}`}
                 >
                   <div className="flex items-center gap-3 min-w-0">

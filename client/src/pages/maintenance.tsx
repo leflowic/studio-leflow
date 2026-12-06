@@ -243,13 +243,13 @@ export default function MaintenancePage() {
                 href="https://wa.me/381637347023"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+                className="inline-flex items-center gap-2 h-11 px-6 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
               >
                 <MessageCircle className="w-4 h-4" /> Pišite nam na WhatsApp
               </a>
               <a
                 href="tel:+381637347023"
-                className="inline-flex items-center gap-2 h-11 px-6 rounded-full border border-border text-sm font-semibold hover:bg-muted transition-colors"
+                className="inline-flex items-center gap-2 h-11 px-6 rounded-lg border border-border text-sm font-semibold hover:bg-muted transition-colors"
               >
                 <Phone className="w-4 h-4" /> Pozovite
               </a>

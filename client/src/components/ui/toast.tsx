@@ -26,9 +26,8 @@ const toastVariants = cva(
   [
     "group pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden",
     "rounded-xl border p-4 pr-10",
-    "bg-background/90 backdrop-blur-xl",
-    "shadow-[0_8px_32px_rgba(0,0,0,0.10),0_2px_8px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.6),0_2px_8px_rgba(0,0,0,0.4)]",
-    "transition-all duration-200",
+    "bg-popover text-popover-foreground shadow-lg",
+    "transition-all duration-150",
     "data-[swipe=cancel]:translate-x-0",
     "data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)]",
     "data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)]",

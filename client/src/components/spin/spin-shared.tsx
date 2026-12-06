@@ -63,7 +63,7 @@ export function RecordDisc({ sectors, rotation, spinMs, highlight }: {
     <div className="relative w-full aspect-square">
       {/* Shadow lives on a static disc behind the record - a filter on the
           rotating SVG would rotate its offset along with the record. */}
-      <div className="absolute inset-[1.5%] rounded-full shadow-2xl shadow-black/60" aria-hidden="true" />
+      <div className="absolute inset-[1.5%] rounded-full shadow-lg " aria-hidden="true" />
       {/* Needle */}
       <div className="absolute left-1/2 -top-1 -translate-x-1/2 z-10 flex flex-col items-center" aria-hidden="true">
         <div className="w-3.5 h-3.5 rounded-full bg-primary shadow" />

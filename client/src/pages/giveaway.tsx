@@ -399,7 +399,7 @@ export default function Giveaway() {
               <Button
                 size="lg"
                 disabled={!settings?.isActive || !user}
-                className="text-lg px-8"
+                className="text-lg "
                 data-testid="button-upload-project"
               >
                 <Upload className="mr-2 w-5 h-5" />
@@ -617,7 +617,7 @@ function ProjectCard({
   });
 
   return (
-    <Card className="overflow-visible hover-elevate active-elevate-2" data-testid={`card-project-${project.id}`}>
+    <Card className="overflow-visible" data-testid={`card-project-${project.id}`}>
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">

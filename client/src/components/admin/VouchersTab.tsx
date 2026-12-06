@@ -44,7 +44,7 @@ function SpinSwitches() {
     { key: "shopEnabled" as const, title: "Prodavnica", desc: "Kad je zatvorena, niko ne može da kupuje; coini ostaju u novčanicima. Već kupljeni vaučeri ostaju važeći." },
   ];
   return (
-    <div className="rounded-2xl border border-border bg-card divide-y divide-border">
+    <div className="rounded-xl border border-border bg-card divide-y divide-border">
       {rows.map(r => (
         <label key={r.key} className="flex items-start justify-between gap-6 px-5 py-4 cursor-pointer">
           <span>
@@ -115,7 +115,7 @@ export function VouchersTab() {
       ) : !list.length ? (
         <p className="text-sm text-muted-foreground">Nijedan vaučer ne odgovara pretrazi.</p>
       ) : (
-        <div className="rounded-2xl border border-border bg-card overflow-hidden">
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
           <ul className="divide-y divide-border">
             {list.map(v => {
               const expired = !v.redeemedAt && new Date(v.expiresAt) < new Date();

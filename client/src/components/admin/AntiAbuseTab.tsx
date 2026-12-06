@@ -50,7 +50,7 @@ export function AntiAbuseTab() {
     onError: (e: any) => toast({ title: "Akcija nije uspela", description: e?.message, variant: "destructive" }),
   });
 
-  if (isLoading) return <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-2xl" />)}</div>;
+  if (isLoading) return <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>;
   if (isError || !data) return <p className="text-sm text-destructive">Podaci nisu učitani. Osvežite stranicu.</p>;
 
   const answered = data.players.filter(p => p.answered);
@@ -67,7 +67,7 @@ export function AntiAbuseTab() {
       </div>
 
       {/* Switches */}
-      <section className="rounded-2xl border border-border bg-card divide-y divide-border">
+      <section className="rounded-xl border border-border bg-card divide-y divide-border">
         {([
           { key: "gameIpLimit", title: "Pogodi Pesmu: jedan odgovor po mreži", desc: "Sprečava da neko proba više odgovora preko dodatnih naloga. Isključite ako se javljaju ljudi sa iste kućne mreže." },
           { key: "spinIpLimit", title: "Ploča dana: jedno okretanje po mreži", desc: "Sprečava vrtenje ploče sa više naloga iz iste kuće ili telefona." },
@@ -98,9 +98,9 @@ export function AntiAbuseTab() {
             : <p className="text-xs text-muted-foreground">Za danas nema postavljene pesme.</p>}
         </div>
         {data.players.length === 0 ? (
-          <p className="text-sm text-muted-foreground rounded-2xl border border-dashed border-border px-5 py-6">Danas još niko nije igrao.</p>
+          <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border px-5 py-6">Danas još niko nije igrao.</p>
         ) : (
-          <div className="rounded-2xl border border-border bg-card overflow-hidden">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
             <ul className="divide-y divide-border">
               {data.players.map(p => (
                 <li key={p.userId} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
@@ -138,9 +138,9 @@ export function AntiAbuseTab() {
       <section className="space-y-3">
         <h3 className="font-semibold">Ploča dana danas <span className="text-muted-foreground font-normal text-sm">· <span className="font-mono">{data.spins.length}</span> okretanja</span></h3>
         {data.spins.length === 0 ? (
-          <p className="text-sm text-muted-foreground rounded-2xl border border-dashed border-border px-5 py-6">Danas još niko nije vrteo ploču.</p>
+          <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border px-5 py-6">Danas još niko nije vrteo ploču.</p>
         ) : (
-          <div className="rounded-2xl border border-border bg-card overflow-hidden">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
             <ul className="divide-y divide-border">
               {data.spins.map(s => (
                 <li key={s.userId} className="flex items-center gap-5 px-4 py-2.5 text-sm">
@@ -163,9 +163,9 @@ export function AntiAbuseTab() {
           </p>
         </div>
         {data.sharedIps.length === 0 ? (
-          <p className="text-sm text-muted-foreground rounded-2xl border border-dashed border-border px-5 py-6">Nema naloga koji dele mrežu.</p>
+          <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border px-5 py-6">Nema naloga koji dele mrežu.</p>
         ) : (
-          <div className="rounded-2xl border border-border bg-card overflow-hidden">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
             <ul className="divide-y divide-border">
               {data.sharedIps.map(g => (
                 <li key={g.ip + g.lastSeen} className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-4 py-3">

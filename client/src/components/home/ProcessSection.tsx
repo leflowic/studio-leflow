@@ -159,7 +159,7 @@ function Preview({ step, animate }: { step: number; animate: boolean }) {
 
 function Panel({ step, reduce }: { step: number; reduce: boolean }) {
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6" aria-hidden="true">
+    <div className="rounded-xl border border-border/60 bg-card p-5 sm:p-6" aria-hidden="true">
       <div className="flex items-center justify-between mb-5">
         <p className="font-mono text-xs text-muted-foreground">
           Korak <span className="text-foreground">{pad(step + 1)}</span> / {pad(STEPS.length)}

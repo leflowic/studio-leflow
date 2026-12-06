@@ -59,7 +59,7 @@ export default function VerifyLicensePage() {
         </div>
 
         {/* Card */}
-        <div className="rounded-2xl border bg-card shadow-lg overflow-hidden">
+        <div className="rounded-xl border bg-card shadow-lg overflow-hidden">
 
           {/* No hash - show search input */}
           {!hash && (

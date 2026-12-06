@@ -127,12 +127,12 @@ export function CalendarTab() {
   return (
     <div className="space-y-6">
       {/* Header card */}
-      <div className="rounded-2xl overflow-hidden border border-border shadow-2xl">
+      <div className="rounded-xl overflow-hidden border border-border shadow-lg">
         {/* Gradient header */}
         <div className="bg-muted/40 border-b border-border px-6 py-5 flex items-center justify-between">
           <button
             onClick={prevMonth}
-            className="w-9 h-9 rounded-lg bg-muted/40 hover:bg-muted border border-border flex items-center justify-center transition-colors active:scale-[0.96]"
+            className="w-9 h-9 rounded-lg bg-muted/40 hover:bg-muted border border-border flex items-center justify-center transition-colors "
             aria-label="Prethodni mesec"
           >
             <ChevronLeft className="w-4 h-4 text-foreground/80" />
@@ -147,7 +147,7 @@ export function CalendarTab() {
 
           <button
             onClick={nextMonth}
-            className="w-9 h-9 rounded-lg bg-muted/40 hover:bg-muted border border-border flex items-center justify-center transition-colors active:scale-[0.96]"
+            className="w-9 h-9 rounded-lg bg-muted/40 hover:bg-muted border border-border flex items-center justify-center transition-colors "
             aria-label="Sledeći mesec"
           >
             <ChevronRight className="w-4 h-4 text-foreground/80" />
@@ -188,7 +188,7 @@ export function CalendarTab() {
                     onClick={() => openDay(dateStr)}
                     className={cn(
                       "aspect-square rounded-xl border flex flex-col items-center justify-center gap-1 transition-all duration-150 group relative",
-                      "hover:scale-105 hover:z-10",
+                      " hover:z-10",
                       cfg
                         ? `${cfg.bg} ${cfg.border}`
                         : "bg-muted/40 border-border hover:bg-muted hover:border-white/20",
@@ -233,7 +233,7 @@ export function CalendarTab() {
 
       {/* Day editor panel */}
       {selected && (
-        <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-2xl">
+        <div className="rounded-xl border border-border bg-card overflow-hidden shadow-lg">
           <div className="flex items-center justify-between px-5 py-4 border-b border-border">
             <div>
               <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Izabrani dan</p>
@@ -245,7 +245,7 @@ export function CalendarTab() {
             </div>
             <button
               onClick={() => setSelected(null)}
-              className="w-8 h-8 rounded-lg bg-muted/40 hover:bg-muted border border-border flex items-center justify-center transition-colors active:scale-[0.96]"
+              className="w-8 h-8 rounded-lg bg-muted/40 hover:bg-muted border border-border flex items-center justify-center transition-colors "
               aria-label="Zatvori"
             >
               <X className="w-4 h-4 text-muted-foreground" />

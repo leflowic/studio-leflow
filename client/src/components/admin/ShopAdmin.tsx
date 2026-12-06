@@ -89,7 +89,7 @@ function NewItemForm({ onDone }: { onDone: () => void }) {
   const valid = title.trim().length >= 3 && parseInt(price, 10) > 0 && (kind !== "studio_voucher" || parseInt(percent, 10) > 0);
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+    <div className="rounded-xl border border-border bg-card p-5 space-y-4">
       <div className="grid sm:grid-cols-2 gap-3">
         <label className="space-y-1.5 text-xs text-muted-foreground">Vrsta
           <Select value={kind} onValueChange={v => setKind(v as typeof kind)}>
@@ -149,7 +149,7 @@ export function ShopCatalogue({ canEdit }: { canEdit: boolean }) {
       </div>
       {adding && <NewItemForm onDone={() => setAdding(false)} />}
       {data && (
-        <div className="rounded-2xl border border-border bg-card overflow-hidden">
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
           <ul className="divide-y divide-border">
             {data.map(item => <ItemRow key={`${item.id}-${item.priceSc}-${item.monthlyStock}`} item={item} canEdit={canEdit} />)}
           </ul>
@@ -180,7 +180,7 @@ export function CoinGrant() {
         <h3 className="font-semibold flex items-center gap-2"><Coins className="w-4 h-4 text-primary" /> Dodeli coine</h3>
         <p className="text-xs text-muted-foreground mt-1">Npr. nagrada za izazov meseca. Negativan broj oduzima coine. Korisnik vidi napomenu u istoriji coina.</p>
       </div>
-      <div className="rounded-2xl border border-border bg-card p-4 flex flex-wrap items-end gap-3">
+      <div className="rounded-xl border border-border bg-card p-4 flex flex-wrap items-end gap-3">
         <label className="space-y-1.5 text-xs text-muted-foreground">Korisničko ime
           <Input value={username} onChange={e => setUsername(e.target.value)} className="h-9 w-44" />
         </label>
@@ -237,7 +237,7 @@ export function EconomyOverview() {
         <h3 className="font-semibold">Pregled za {monthLabel}.</h3>
         <p className="text-xs text-muted-foreground mt-1">"Iskorišćen" vaučer znači da je klijent došao u studio - to je stvarni posao koji je prodavnica donela.</p>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 rounded-2xl border border-border bg-card divide-x divide-y lg:divide-y-0 divide-border overflow-hidden">
+      <div className="grid grid-cols-2 lg:grid-cols-4 rounded-xl border border-border bg-card divide-x divide-y lg:divide-y-0 divide-border overflow-hidden">
         {tiles.map(t => (
           <div key={t.label} className="px-5 py-4">
             <p className="font-mono text-xl font-semibold">{t.value}</p>
@@ -247,7 +247,7 @@ export function EconomyOverview() {
         ))}
       </div>
       <div className="grid md:grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-medium mb-3">Odakle su coini ovog meseca</p>
           {issued === 0 ? <p className="text-xs text-muted-foreground">Još ništa.</p> : (
             <ul className="space-y-2">
@@ -261,7 +261,7 @@ export function EconomyOverview() {
             </ul>
           )}
         </div>
-        <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-medium mb-3">Kupljeno ovog meseca</p>
           {!data.purchasesMonth.length ? <p className="text-xs text-muted-foreground">Još ništa.</p> : (
             <ul className="space-y-2 text-xs">

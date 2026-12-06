@@ -49,7 +49,7 @@ export function Cover({ src, alt, className = "" }: { src: string | null; alt: s
           alt={alt}
           loading="lazy"
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out "
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center">

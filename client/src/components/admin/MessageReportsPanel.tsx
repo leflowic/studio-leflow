@@ -54,7 +54,7 @@ export function MessageReportsPanel() {
   if (isLoading) return null;
   if (!showAll && rows.length === 0) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-2"><Flag className="w-4 h-4" /> Nema otvorenih prijava korisnika.</span>
         <Button size="sm" variant="ghost" onClick={() => setShowAll(true)}>Sve prijave</Button>
       </div>
@@ -62,7 +62,7 @@ export function MessageReportsPanel() {
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-card overflow-hidden">
+    <div className="rounded-xl border border-border bg-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border">
         <div>
           <h3 className="font-semibold text-sm inline-flex items-center gap-2"><Flag className="w-4 h-4 text-destructive" /> Prijave korisnika</h3>

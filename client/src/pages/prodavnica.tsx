@@ -56,10 +56,10 @@ export default function ProdavnicaPage() {
 
   let body: React.ReactNode;
   if (authLoading || (verified && isLoading)) {
-    body = <div className="grid sm:grid-cols-2 gap-3">{[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-40 rounded-2xl" />)}</div>;
+    body = <div className="grid sm:grid-cols-2 gap-3">{[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-40 rounded-xl" />)}</div>;
   } else if (!user) {
     body = (
-      <div className="rounded-2xl border border-border bg-card p-6">
+      <div className="rounded-xl border border-border bg-card p-6">
         <p className="font-medium">Prodavnica je za korisnike sa nalogom</p>
         <p className="text-sm text-muted-foreground mt-1">Napravi besplatan nalog, vrti Ploču dana i pogađaj pesme - coini se skupljaju sami.</p>
         <div className="flex flex-wrap gap-2 mt-4">
@@ -71,9 +71,9 @@ export default function ProdavnicaPage() {
   } else if (!verified) {
     body = <p className="text-sm text-muted-foreground">Potvrdite email adresu (link je stigao u inbox) i prodavnica je otvorena.</p>;
   } else if (!shop) {
-    body = <p className="text-sm text-muted-foreground rounded-2xl border border-dashed border-border px-5 py-8">Prodavnica je trenutno zatvorena. Coini ti ostaju - vrati se uskoro.</p>;
+    body = <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border px-5 py-8">Prodavnica je trenutno zatvorena. Coini ti ostaju - vrati se uskoro.</p>;
   } else if (!shop.items.length) {
-    body = <p className="text-sm text-muted-foreground rounded-2xl border border-dashed border-border px-5 py-8">Trenutno nema artikala u ponudi.</p>;
+    body = <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border px-5 py-8">Trenutno nema artikala u ponudi.</p>;
   } else {
     body = (
       <ul className="grid sm:grid-cols-2 gap-3">
@@ -82,7 +82,7 @@ export default function ProdavnicaPage() {
           const short = Math.max(0, item.priceSc - balance);
           const Icon = item.kind === "studio_voucher" ? Ticket : Sparkles;
           return (
-            <li key={item.id} className="rounded-2xl border border-border/60 bg-card p-5 flex flex-col">
+            <li key={item.id} className="rounded-xl border border-border/60 bg-card p-5 flex flex-col">
               <div className="flex items-start gap-3">
                 <span className="w-10 h-10 rounded-xl border border-border flex items-center justify-center shrink-0">
                   <Icon className="w-5 h-5 text-primary" />
@@ -131,7 +131,7 @@ export default function ProdavnicaPage() {
             </p>
           </div>
           {verified && (
-            <div className="rounded-2xl border border-border bg-card px-5 py-4 min-w-[14rem]">
+            <div className="rounded-xl border border-border bg-card px-5 py-4 min-w-[14rem]">
               <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Coins className="w-3.5 h-3.5 text-primary" /> Novčanik</p>
               <p className="font-mono text-3xl font-semibold mt-1">{nf.format(balance)} <span className="text-base text-muted-foreground">SC</span></p>
             </div>
@@ -140,7 +140,7 @@ export default function ProdavnicaPage() {
 
         {/* How to earn */}
         <section className="grid sm:grid-cols-2 gap-3" aria-label="Kako se zarađuju coini">
-          <Link href="/ploca" className="group rounded-2xl border border-border/60 bg-card p-4 flex items-center gap-3 hover:border-primary/40 transition-colors">
+          <Link href="/ploca" className="group rounded-xl border border-border/60 bg-card p-4 flex items-center gap-3 hover:border-primary/40 transition-colors">
             <Disc className="w-5 h-5 text-primary shrink-0" />
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-medium">Ploča dana</span>
@@ -148,7 +148,7 @@ export default function ProdavnicaPage() {
             </span>
             <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary" />
           </Link>
-          <Link href="/igra" className="group rounded-2xl border border-border/60 bg-card p-4 flex items-center gap-3 hover:border-primary/40 transition-colors">
+          <Link href="/igra" className="group rounded-xl border border-border/60 bg-card p-4 flex items-center gap-3 hover:border-primary/40 transition-colors">
             <Gamepad2 className="w-5 h-5 text-primary shrink-0" />
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-medium">Pogodi Pesmu</span>
@@ -156,7 +156,7 @@ export default function ProdavnicaPage() {
             </span>
             <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary" />
           </Link>
-          <Link href="/igra" className="group rounded-2xl border border-border/60 bg-card p-4 flex items-center gap-3 hover:border-primary/40 transition-colors">
+          <Link href="/igra" className="group rounded-xl border border-border/60 bg-card p-4 flex items-center gap-3 hover:border-primary/40 transition-colors">
             <Trophy className="w-5 h-5 text-primary shrink-0" />
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-medium">Nedeljna tabela</span>
@@ -164,7 +164,7 @@ export default function ProdavnicaPage() {
             </span>
             <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary" />
           </Link>
-          <Link href="/dashboard" className="group rounded-2xl border border-border/60 bg-card p-4 flex items-center gap-3 hover:border-primary/40 transition-colors">
+          <Link href="/dashboard" className="group rounded-xl border border-border/60 bg-card p-4 flex items-center gap-3 hover:border-primary/40 transition-colors">
             <MessageSquareHeart className="w-5 h-5 text-primary shrink-0" />
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-medium">Utisak o saradnji</span>
@@ -188,7 +188,7 @@ export default function ProdavnicaPage() {
         {verified && !!coins?.history.length && (
           <section aria-labelledby="history-title" className="space-y-4">
             <h2 id="history-title" className="text-xl font-semibold">Istorija coina</h2>
-            <div className="rounded-2xl border border-border/60 bg-card overflow-hidden">
+            <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
               <ul className="divide-y divide-border/60">
                 {coins.history.map(h => (
                   <li key={h.id} className="flex items-center gap-4 px-5 py-3">

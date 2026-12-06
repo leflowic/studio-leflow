@@ -33,7 +33,7 @@ export default function Inbox() {
       <div className="min-h-screen flex items-center justify-center px-4">
         <SEO title="Poruke - Studio LeFlow" description="Poruke" noIndex />
         <div className="text-center max-w-sm">
-          <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
+          <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
             <ShieldAlert className="w-8 h-8 text-muted-foreground" />
           </div>
           <h2 className="text-xl font-bold mb-2">Verifikacija potrebna</h2>
@@ -58,7 +58,7 @@ export default function Inbox() {
         </div>
 
         <div
-          className="md:rounded-2xl md:border border-border/70 bg-card overflow-hidden flex h-[calc(100svh-4rem-env(safe-area-inset-top))] md:h-[calc(100svh-4rem-env(safe-area-inset-top)-6.5rem)] min-h-[480px]"
+          className="md:rounded-xl md:border border-border/70 bg-card overflow-hidden flex h-[calc(100svh-4rem-env(safe-area-inset-top))] md:h-[calc(100svh-4rem-env(safe-area-inset-top)-6.5rem)] min-h-[480px]"
           data-testid="inbox-card"
         >
           {/* Sidebar */}

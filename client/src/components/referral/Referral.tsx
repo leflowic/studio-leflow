@@ -47,7 +47,7 @@ export function InviteFriendCard() {
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   return (
-    <section className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6" aria-labelledby="invite-title">
+    <section className="rounded-xl border border-border/60 bg-card p-5 sm:p-6" aria-labelledby="invite-title">
       <div className="flex items-start gap-3">
         <span className="w-10 h-10 rounded-xl border border-border flex items-center justify-center shrink-0">
           <UserPlus className="w-5 h-5 text-primary" />
@@ -61,7 +61,7 @@ export function InviteFriendCard() {
       </div>
 
       <div className="mt-4 flex flex-col sm:flex-row gap-2">
-        <div className="flex-1 min-w-0 h-10 rounded-full border border-border bg-background px-4 flex items-center font-mono text-xs text-muted-foreground truncate">
+        <div className="flex-1 min-w-0 h-10 rounded-md border border-border bg-background px-4 flex items-center font-mono text-xs text-muted-foreground truncate">
           {data.link.replace(/^https?:\/\//, "")}
         </div>
         <div className="flex gap-2">

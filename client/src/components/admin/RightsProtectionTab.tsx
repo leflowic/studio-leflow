@@ -187,7 +187,7 @@ export function RightsProtectionTab() {
             <p className="text-[11px] mt-0.5 text-muted-foreground">Otpremi pesmu ili logo i evidentiraj dokaz</p>
           </div>
           <button type="button" onClick={closeDialog} aria-label="Zatvori"
-            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-90 bg-muted/40 hover:bg-muted border border-border">
+            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all bg-muted/40 hover:bg-muted border border-border">
             <X className="w-3.5 h-3.5 text-muted-foreground" />
           </button>
         </div>
@@ -196,7 +196,7 @@ export function RightsProtectionTab() {
           <div
             role="button"
             tabIndex={0}
-            className="rounded-2xl overflow-hidden cursor-pointer bg-muted/30 border border-dashed border-border"
+            className="rounded-xl overflow-hidden cursor-pointer bg-muted/30 border border-dashed border-border"
             onClick={() => fileRef.current?.click()}
             onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
           >
@@ -247,14 +247,14 @@ export function RightsProtectionTab() {
 
         <div className="flex items-center justify-between gap-3 px-6 py-4 shrink-0 border-t border-border bg-muted/30">
           <button type="button" onClick={closeDialog}
-            className="h-9 px-5 rounded-xl text-[12px] font-medium transition-all active:scale-95 text-muted-foreground hover:text-foreground/80 border border-border">
+            className="h-9 px-5 rounded-xl text-[12px] font-medium transition-all text-muted-foreground hover:text-foreground/80 border border-border">
             Otkaži
           </button>
           <button
             type="button"
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending || !uploadResult || !form.title || !form.creatorName}
-            className="h-9 px-6 rounded-xl text-[12px] font-semibold flex items-center gap-2 transition-all active:scale-[0.97] disabled:opacity-40 bg-primary text-primary-foreground"
+            className="h-9 px-6 rounded-xl text-[12px] font-semibold flex items-center gap-2 transition-all disabled:opacity-40 bg-primary text-primary-foreground"
           >
             {saveMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {saveMutation.isPending ? "Čuvam..." : "Sačuvaj evidenciju"}
@@ -269,7 +269,7 @@ export function RightsProtectionTab() {
             <p className="text-[11px] mt-0.5 text-muted-foreground">Otpremi sumnjiv MP3 i uporedi sa arhivom</p>
           </div>
           <button type="button" onClick={() => { setCompareOpen(false); setCompareResult(null); }} aria-label="Zatvori"
-            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-90 bg-muted/40 hover:bg-muted border border-border">
+            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all bg-muted/40 hover:bg-muted border border-border">
             <X className="w-3.5 h-3.5 text-muted-foreground" />
           </button>
         </div>
@@ -278,7 +278,7 @@ export function RightsProtectionTab() {
           <div
             role="button"
             tabIndex={0}
-            className="rounded-2xl overflow-hidden cursor-pointer bg-muted/30 border border-dashed border-border"
+            className="rounded-xl overflow-hidden cursor-pointer bg-muted/30 border border-dashed border-border"
             onClick={() => compareFileRef.current?.click()}
             onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); compareFileRef.current?.click(); } }}
           >
@@ -323,7 +323,7 @@ export function RightsProtectionTab() {
       <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 bg-primary/10 border border-primary/20">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-primary/10 border border-primary/20">
               <ShieldCheck className="w-4 h-4 text-primary" />
             </div>
             <div>
@@ -333,27 +333,27 @@ export function RightsProtectionTab() {
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => { setCompareOpen(true); setCompareResult(null); }}
-              className="flex items-center gap-2 h-9 px-4 rounded-xl text-[12px] font-semibold transition-all active:scale-[0.97] border border-border text-foreground/80 hover:bg-white/5">
+              className="flex items-center gap-2 h-9 px-4 rounded-xl text-[12px] font-semibold transition-all border border-border text-foreground/80 hover:bg-white/5">
               <FileSearch className="w-3.5 h-3.5" />
               Uporedi snimak
             </button>
             <button type="button" onClick={openCreate}
-              className="flex items-center gap-2 h-9 px-4 rounded-xl text-[12px] font-semibold transition-all hover:-translate-y-px active:scale-[0.97] bg-primary text-primary-foreground">
+              className="flex items-center gap-2 h-9 px-4 rounded-xl text-[12px] font-semibold transition-all bg-primary text-primary-foreground">
               <Plus className="w-3.5 h-3.5" />
               Nova evidencija
             </button>
           </div>
         </div>
 
-        <p className="text-[11px] leading-relaxed rounded-2xl px-4 py-3 text-muted-foreground bg-muted/30 border border-border">
+        <p className="text-[11px] leading-relaxed rounded-xl px-4 py-3 text-muted-foreground bg-muted/30 border border-border">
           Ovaj alat pravi internu, vremenski overenu evidenciju (SHA-256 heš + datum) za pesme i brend materijal (logo). Ne zamenjuje zvaničnu registraciju autorskih prava kod SOKOJ-a.
         </p>
 
         {isLoading ? (
-          <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-[72px] rounded-2xl" />)}</div>
+          <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-[72px] rounded-xl" />)}</div>
         ) : !entries?.length ? (
-          <div className="rounded-3xl py-16 flex flex-col items-center gap-4 text-center border border-dashed border-border bg-muted/30">
-            <div className="w-16 h-16 rounded-3xl flex items-center justify-center bg-primary/10 border border-primary/20">
+          <div className="rounded-xl py-16 flex flex-col items-center gap-4 text-center border border-dashed border-border bg-muted/30">
+            <div className="w-16 h-16 rounded-xl flex items-center justify-center bg-primary/10 border border-primary/20">
               <ShieldCheck className="w-7 h-7 text-primary/60" />
             </div>
             <div>
@@ -364,7 +364,7 @@ export function RightsProtectionTab() {
         ) : (
           <div className="space-y-2.5">
             {entries.map(entry => (
-              <div key={entry.id} className="group rounded-2xl overflow-hidden flex items-stretch transition-all duration-200 bg-muted/40 border border-border hover:bg-white/5">
+              <div key={entry.id} className="group rounded-xl overflow-hidden flex items-stretch transition-all duration-200 bg-muted/40 border border-border hover:bg-white/5">
                 <div className="w-[56px] flex items-center justify-center shrink-0 bg-muted/30">
                   {entry.assetType === "audio" ? <Music2 className="w-5 h-5 text-muted-foreground" /> : <ImageIcon className="w-5 h-5 text-muted-foreground" />}
                 </div>
@@ -387,14 +387,14 @@ export function RightsProtectionTab() {
                 </div>
                 <div className="flex flex-col items-center justify-center gap-0.5 px-2.5 opacity-0 group-hover:opacity-100 transition-opacity border-l border-border">
                   <button type="button" onClick={() => handleDownloadCertificate(entry)}
-                    className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground transition-all hover:bg-muted active:scale-90"
+                    className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground transition-all hover:bg-muted "
                     title="Preuzmi sertifikat" aria-label="Preuzmi sertifikat">
                     <Download className="w-3.5 h-3.5" />
                   </button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <button type="button"
-                        className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground transition-all hover:bg-red-500/[0.12] hover:text-red-400/90 active:scale-90"
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground transition-all hover:bg-red-500/[0.12] hover:text-red-400/90 "
                         title="Obriši" aria-label="Obriši evidenciju">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

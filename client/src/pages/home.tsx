@@ -10,7 +10,7 @@ import { motion } from "framer-motion";
 import { FadeInWhenVisible } from "@/components/motion/FadeIn";
 import { EditableText } from "@/components/cms/EditableText";
 import { SEO } from "@/components/SEO";
-import { AboutStudio, ServiceOffers, ClientVoices, HomeFaq, ClosingCta, CTA_GLOW } from "@/components/home/HomeSections";
+import { AboutStudio, ServiceOffers, ClientVoices, HomeFaq, ClosingCta } from "@/components/home/HomeSections";
 import { BeforeAfterSection } from "@/components/home/BeforeAfterPlayer";
 import { ProcessSection } from "@/components/home/ProcessSection";
 import { ForYouToday } from "@/components/home/ForYouToday";
@@ -74,7 +74,7 @@ function GameAnnouncement() {
       transition={{ duration: 0.5, delay: 1.1 }}
       className="mt-4 flex justify-center"
     >
-      <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm">
+      <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm">
         <Music className="w-4 h-4 text-white/70 flex-shrink-0" />
         <span>
           Sledeća igra počinje <strong>{dateLabel}</strong>
@@ -129,7 +129,7 @@ function GuestBanner() {
         initial={{ y: 12, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        className="relative rounded-2xl border border-border bg-popover text-popover-foreground shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)] p-5"
+        className="relative rounded-xl border border-border bg-popover text-popover-foreground shadow-lg p-5"
       >
         <button
           onClick={dismiss}
@@ -149,7 +149,7 @@ function GuestBanner() {
 
         <div className="mt-4 flex items-center gap-4">
           <Link href="/registracija">
-            <Button size="sm" className="h-9 px-4">Napravi nalog</Button>
+            <Button size="sm" className=" px-4">Napravi nalog</Button>
           </Link>
           <Link href="/prijava" className="text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline">
             Već imate nalog?
@@ -323,20 +323,20 @@ export default function Home() {
 
           <div className="mt-9 flex flex-col sm:flex-row gap-3 justify-center">
             <Link href="/kontakt" className="w-full sm:w-auto">
-              <Button size="lg" className={`w-full sm:w-auto text-base px-8 py-6 ${CTA_GLOW}`} data-testid="button-book-session">
+              <Button size="lg" className={`w-full sm:w-auto text-base`} data-testid="button-book-session">
                 Zakažite termin
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </Link>
             <Link href="/projekti" className="w-full sm:w-auto">
-              <Button size="lg" variant="outline" className="w-full sm:w-auto text-base px-8 py-6 bg-transparent" data-testid="button-view-projects">
+              <Button size="lg" variant="outline" className="w-full sm:w-auto text-base bg-transparent" data-testid="button-view-projects">
                 <Play className="mr-2 w-5 h-5" />
                 Pogledaj projekte
               </Button>
             </Link>
             {user?.emailVerified && (
               <Link href="/igra" className="w-full sm:w-auto">
-                <Button size="lg" variant="outline" className="w-full sm:w-auto text-base px-8 py-6 bg-transparent relative">
+                <Button size="lg" variant="outline" className="w-full sm:w-auto text-base bg-transparent relative">
                   <Gamepad2 className="mr-2 w-5 h-5" />
                   Pogodi Pesmu
                   {gameIsLive && (

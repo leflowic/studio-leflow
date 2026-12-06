@@ -440,7 +440,7 @@ export function DebugConsole() {
         )}
 
         {/* Tab bar */}
-        <div className="flex items-center bg-zinc-900/98 border-t border-zinc-700/50 backdrop-blur-sm">
+        <div className="flex items-center bg-zinc-900/98 border-t border-zinc-700/50 ">
           {/* Toggle + title */}
           <div
             className="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-zinc-800/50 transition-colors border-r border-zinc-800/60"
@@ -473,10 +473,10 @@ export function DebugConsole() {
                   key={id}
                   onClick={() => setTab(id)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-mono border-r border-zinc-800/40 transition-colors ${
-                    tab === id
-                      ? "bg-zinc-800 text-white border-b-2 border-b-primary"
-                      : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/40"
-                  }`}
+ tab === id
+ ? "bg-zinc-800 text-white border-b-2 border-b-primary"
+ : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/40"
+ }`}
                 >
                   <Icon className="w-3 h-3" />
                   <span className="hidden sm:inline">{label}</span>

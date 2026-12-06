@@ -54,7 +54,7 @@ function ShareButtons({ title }: { title: string }) {
     } catch { /* clipboard blocked - nothing to do */ }
   };
 
-  const btn = "inline-flex items-center gap-2 h-9 px-4 rounded-full border border-border text-sm hover:border-primary/50 hover:text-primary transition-colors";
+  const btn = "inline-flex items-center gap-2 h-9 px-4 rounded-lg border border-border text-sm hover:border-primary/50 hover:text-primary transition-colors";
   return (
     <div className="flex items-center gap-2">
       <button type="button" onClick={copy} className={btn} aria-live="polite">
@@ -76,7 +76,7 @@ function ReleaseCard({ release }: { release: NonNullable<Article["release"]> }) 
       href={`https://music.studioleflow.com/${release.slug}`}
       target="_blank"
       rel="noopener noreferrer"
-      className="group mt-14 flex items-center gap-5 rounded-2xl border border-border/60 bg-card p-4 pr-5 hover:border-primary/40 transition-colors"
+      className="group mt-14 flex items-center gap-5 rounded-xl border border-border/60 bg-card p-4 pr-5 hover:border-primary/40 transition-colors"
     >
       <span className="relative w-20 h-20 shrink-0 rounded-lg overflow-hidden bg-muted">
         {release.coverUrl && <img src={release.coverUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />}
@@ -86,7 +86,7 @@ function ReleaseCard({ release }: { release: NonNullable<Article["release"]> }) 
         <span className="block mt-1 text-lg font-semibold leading-snug truncate">{release.title}</span>
         <span className="block text-sm text-muted-foreground truncate">{release.artist}</span>
       </span>
-      <span className="w-12 h-12 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center transition-transform group-hover:scale-105">
+      <span className="w-12 h-12 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center transition-transform ">
         <Play className="w-5 h-5 ml-0.5" />
       </span>
     </a>
@@ -246,7 +246,7 @@ export default function NewsArticlePage() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground mb-3">Teme</p>
               <div className="flex flex-wrap gap-2">
                 {tags.map(tag => (
-                  <span key={tag} className="px-3 py-1 rounded-full border border-border text-xs text-muted-foreground">{tag}</span>
+                  <span key={tag} className="px-3 py-1 rounded-md border border-border text-xs text-muted-foreground">{tag}</span>
                 ))}
               </div>
             </div>

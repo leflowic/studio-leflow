@@ -109,7 +109,7 @@ function MessageItem({
           )}
 
           <div className={cn(
-            "rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-sm",
+            "rounded-xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-sm",
             "[word-break:break-word] [overflow-wrap:anywhere]",
             isOwn
               ? "bg-primary text-primary-foreground rounded-br-md"
@@ -187,7 +187,7 @@ function MessageInput({ onSubmit, isPending, cooldownSeconds, resetTrigger }: Me
                   rows={1}
                   disabled={isPending || cooldownSeconds > 0}
                   data-testid="textarea-message"
-                  className="resize-none min-h-[42px] max-h-[84px] rounded-2xl bg-muted/60 border-0 focus-visible:ring-1 text-sm py-2.5 px-4"
+                  className="resize-none min-h-[42px] max-h-[84px] rounded-xl bg-muted/60 border-0 focus-visible:ring-1 text-sm py-2.5 px-4"
                   onKeyDown={e => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -206,7 +206,7 @@ function MessageInput({ onSubmit, isPending, cooldownSeconds, resetTrigger }: Me
             disabled={isPending || cooldownSeconds > 0 || !currentMsg.trim()}
             size="icon"
             className={cn(
-              "h-10 w-10 flex-shrink-0 rounded-xl transition-all",
+              "h-10 w-10 flex-shrink-0 ",
               currentMsg.trim() && cooldownSeconds === 0 ? "opacity-100" : "opacity-50"
             )}
             data-testid="button-send-message"
@@ -310,8 +310,8 @@ export function CommunityChat() {
   // Unauthenticated state
   if (!user) {
     return (
-      <div className="rounded-2xl border border-border/60 bg-card overflow-hidden">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-border/40 bg-gradient-to-r from-primary/10 to-transparent">
+      <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-border/40 bg-card">
           <div className="w-8 h-8 rounded-xl bg-primary/20 flex items-center justify-center">
             <MessageSquare className="w-4 h-4 text-primary" />
           </div>
@@ -325,7 +325,7 @@ export function CommunityChat() {
           </div>
         </div>
         <div className="py-14 px-6 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3">
+          <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center mx-auto mb-3">
             <MessageSquare className="w-7 h-7 text-muted-foreground/50" />
           </div>
           <p className="font-semibold mb-1">Prijavite se za pristup chatu</p>
@@ -336,10 +336,10 @@ export function CommunityChat() {
   }
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card overflow-hidden flex flex-col" style={{ height: 560 }}>
+    <div className="rounded-xl border border-border/60 bg-card overflow-hidden flex flex-col" style={{ height: 560 }}>
 
       {/* Header */}
-      <div className="flex items-center gap-3 px-5 py-3.5 border-b border-border/40 bg-gradient-to-r from-primary/8 to-transparent flex-shrink-0">
+      <div className="flex items-center gap-3 px-5 py-3.5 border-b border-border/40 bg-card flex-shrink-0">
         <div className="w-8 h-8 rounded-xl bg-primary/15 flex items-center justify-center">
           <MessageSquare className="w-4 h-4 text-primary" />
         </div>
@@ -386,14 +386,14 @@ export function CommunityChat() {
                   <Skeleton className="w-8 h-8 rounded-full flex-shrink-0" />
                   <div className="space-y-1.5 flex-1">
                     <Skeleton className="h-3 w-24" />
-                    <Skeleton className="h-12 w-48 rounded-2xl" />
+                    <Skeleton className="h-12 w-48 rounded-xl" />
                   </div>
                 </div>
               ))}
             </div>
           ) : messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mb-3">
+              <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center mb-3">
                 <Radio className="w-7 h-7 text-muted-foreground/40" />
               </div>
               <p className="font-medium mb-1">Ćutnja u chatu</p>

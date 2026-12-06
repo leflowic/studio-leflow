@@ -213,7 +213,7 @@ export default function PlocaPage() {
                   type="button"
                   onClick={() => { const next = !soundOn; setSoundOn(next); setSoundOnState(next); }}
                   aria-pressed={soundOn}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 h-8 text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-md px-3 h-8 text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 >
                   {soundOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
                   {soundOn ? "Zvuk uključen" : "Zvuk isključen"}
@@ -227,7 +227,7 @@ export default function PlocaPage() {
               Jednom dnevno zavrti ploču i skupljaj Studio Coins (SC). U prodavnici ih menjaš za popuste u studiju i druge nagrade.
             </p>
             {verified && balance !== null && (
-              <Link href="/prodavnica" className="inline-flex items-center gap-2 mt-5 rounded-full border border-border px-3.5 h-9 text-sm hover:border-primary/50 transition-colors">
+              <Link href="/prodavnica" className="inline-flex items-center gap-2 mt-5 rounded-lg border border-border px-3.5 h-9 text-sm hover:border-primary/50 transition-colors">
                 <Coins className="w-4 h-4 text-primary" />
                 <span className="text-muted-foreground">Novčanik</span>
                 <span className="font-mono font-semibold">{balance} SC</span>
@@ -270,7 +270,7 @@ export default function PlocaPage() {
           <section className="py-10 border-t border-border/60 space-y-6" aria-labelledby="history-title">
             <h2 id="history-title" className="text-xl font-semibold">Tvoja ploča</h2>
             <MyVouchersPanel />
-            <div className="rounded-2xl border border-border/60 bg-card overflow-hidden">
+            <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
               <ul className="divide-y divide-border/60">
                 {history!.map(h => {
                   const Icon = ICONS[h.reward] ?? ICONS.nothing;

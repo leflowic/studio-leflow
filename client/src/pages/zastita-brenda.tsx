@@ -157,9 +157,9 @@ export default function ZastitaBrendaPage() {
               <button
                 type="button"
                 onClick={() => setLang("sr")}
-                className={`h-7 px-4 rounded-full text-xs font-semibold transition-colors ${
-                  lang === "sr" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`h-7 px-4 rounded-md text-xs font-semibold transition-colors ${
+ lang === "sr" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+ }`}
                 data-testid="button-brand-protection-lang-sr"
               >
                 Srpski
@@ -167,9 +167,9 @@ export default function ZastitaBrendaPage() {
               <button
                 type="button"
                 onClick={() => setLang("en")}
-                className={`h-7 px-4 rounded-full text-xs font-semibold transition-colors ${
-                  lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`h-7 px-4 rounded-md text-xs font-semibold transition-colors ${
+ lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+ }`}
                 data-testid="button-brand-protection-lang-en"
               >
                 English

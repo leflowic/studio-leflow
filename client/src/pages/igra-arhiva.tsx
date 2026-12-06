@@ -55,7 +55,7 @@ function ArchivePlayer({ day }: { day: ArchiveDay }) {
   });
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-6">
+    <div className="rounded-xl border border-border/60 bg-card p-6">
       <p className="text-xs text-muted-foreground font-mono">#{day.number} · {fmt(day.date)}</p>
       <div className="mt-5 flex items-center gap-4">
         <Button size="lg" onClick={play} className={state !== "ready" || playing ? "opacity-60 pointer-events-none" : ""} aria-busy={playing}>
@@ -99,13 +99,13 @@ export default function IgraArhivaPage() {
         </div>
 
         {isLoading ? (
-          <Skeleton className="h-48 rounded-2xl" />
+          <Skeleton className="h-48 rounded-xl" />
         ) : !data?.length ? (
-          <p className="text-sm text-muted-foreground rounded-2xl border border-dashed border-border px-5 py-8">Arhiva je još prazna - pojaviće se posle prve odigrane igre.</p>
+          <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border px-5 py-8">Arhiva je još prazna - pojaviće se posle prve odigrane igre.</p>
         ) : (
           <div className="grid md:grid-cols-[minmax(0,1fr)_14rem] gap-6 items-start">
             {current && <ArchivePlayer key={current.date} day={current} />}
-            <ul className="rounded-2xl border border-border/60 bg-card divide-y divide-border/60 max-h-[28rem] overflow-y-auto">
+            <ul className="rounded-xl border border-border/60 bg-card divide-y divide-border/60 max-h-[28rem] overflow-y-auto">
               {data.map(d => (
                 <li key={d.date}>
                   <button type="button" onClick={() => setSelected(d)}

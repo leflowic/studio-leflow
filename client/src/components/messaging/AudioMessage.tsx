@@ -111,7 +111,7 @@ export function AudioMessage({ url, name, duration, own }: { url: string; name: 
           onClick={toggle}
           aria-label={playing ? "Pauziraj" : "Pusti"}
           className={cn(
-            "w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95",
+            "w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-transform ",
             own ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground",
           )}
         >

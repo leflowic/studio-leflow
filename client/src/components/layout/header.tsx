@@ -176,7 +176,7 @@ function FeaturedCard({ kind, onNavigate }: { kind: NavMenu["featured"]; onNavig
       >
         <div className="relative aspect-square bg-muted overflow-hidden">
           {latest?.coverUrl ? (
-            <img src={latest.coverUrl} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" />
+            <img src={latest.coverUrl} alt="" className="w-full h-full object-cover transition-transform duration-500 " loading="lazy" />
           ) : (
             <div className="w-full h-full flex items-center justify-center"><Disc3 className="w-10 h-10 text-muted-foreground" /></div>
           )}
@@ -208,7 +208,7 @@ function FeaturedCard({ kind, onNavigate }: { kind: NavMenu["featured"]; onNavig
   return (
     <Link href="/kontakt" onClick={onNavigate} className="group block rounded-lg overflow-hidden border border-border bg-background hover:border-primary/40 transition-colors">
       <div className="aspect-[4/3] overflow-hidden bg-muted">
-        <img src="/services/wa47-microphone-service.jpg" alt="" className="w-full h-full object-cover grayscale transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" />
+        <img src="/services/wa47-microphone-service.jpg" alt="" className="w-full h-full object-cover grayscale transition-transform duration-500 " loading="lazy" />
       </div>
       <div className="p-3">
         <p className="text-sm font-medium">Besplatna konsultacija</p>
@@ -223,7 +223,7 @@ function FeaturedCard({ kind, onNavigate }: { kind: NavMenu["featured"]; onNavig
 
 function MegaPanel({ menu, onNavigate }: { menu: NavMenu; onNavigate: () => void }) {
   return (
-    <div className="rounded-2xl border border-border bg-popover text-popover-foreground shadow-[0_24px_60px_-12px_rgba(0,0,0,0.45)] overflow-hidden">
+    <div className="rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden">
       <div className="flex">
         <div className="grid flex-1 divide-x divide-border" style={{ gridTemplateColumns: `repeat(${menu.groups.length}, minmax(0, 1fr))` }}>
           {menu.groups.map(group => (
@@ -337,7 +337,7 @@ export function Header() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 pt-[env(safe-area-inset-top)] bg-background/90 backdrop-blur-xl border-b border-border/70">
+      <header className="fixed top-0 left-0 right-0 z-50 pt-[env(safe-area-inset-top)] bg-background border-b border-border/70">
         <div className="max-w-7xl mx-auto px-4 md:px-6">
           <div className="flex items-center justify-between h-16 gap-4">
 
@@ -361,11 +361,11 @@ export function Header() {
                       onClick={() => (open ? closeNow() : openNow(menu.key))}
                       aria-expanded={open}
                       aria-haspopup="true"
-                      className={`h-9 px-3.5 rounded-full text-sm font-medium inline-flex items-center gap-1 border transition-colors ${
-                        open || active
-                          ? "border-border bg-muted/50 text-foreground"
-                          : "border-transparent text-muted-foreground hover:text-foreground"
-                      }`}
+                      className={`h-9 px-3.5 rounded-lg text-sm font-medium inline-flex items-center gap-1 border transition-colors ${
+ open || active
+ ? "border-border bg-muted/50 text-foreground"
+ : "border-transparent text-muted-foreground hover:text-foreground"
+ }`}
                       data-testid={`link-nav-${menu.key}`}
                     >
                       {menu.label}
@@ -379,9 +379,9 @@ export function Header() {
                     <Link
                       href="/admin"
                       onMouseEnter={closeSoon}
-                      className={`h-9 px-3.5 rounded-full text-sm font-medium inline-flex items-center border transition-colors ${
-                        isActive("/admin") ? "border-border bg-muted/50 text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-                      }`}
+                      className={`h-9 px-3.5 rounded-lg text-sm font-medium inline-flex items-center border transition-colors ${
+ isActive("/admin") ? "border-border bg-muted/50 text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+ }`}
                       data-testid="link-nav-admin"
                     >
                       Admin
@@ -426,7 +426,7 @@ export function Header() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-9 w-9 p-0 text-muted-foreground"
+                  className=" w-9 p-0 text-muted-foreground"
                   title="Dev console"
                   onClick={() => window.dispatchEvent(new CustomEvent("toggle-debug-console"))}
                 >
@@ -439,7 +439,7 @@ export function Header() {
               {user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="relative h-9 gap-2 pl-1.5 pr-3" data-testid="button-user-menu">
+                    <Button variant="outline" className="relative gap-2 pl-1.5 pr-3" data-testid="button-user-menu">
                       <Avatar className="h-6 w-6">
                         {user.avatarUrl
                           ? <AvatarImage src={user.avatarUrl} alt={user.username} />
@@ -498,12 +498,12 @@ export function Header() {
                 </DropdownMenu>
               ) : (
                 <Link href="/prijava">
-                  <Button variant="outline" size="sm" className="h-9 px-4">Prijava</Button>
+                  <Button variant="outline" size="sm" className=" px-4">Prijava</Button>
                 </Link>
               )}
 
               <Link href="/kontakt">
-                <Button size="sm" className="h-9 gap-1.5 font-medium px-4" data-testid="button-header-contact">
+                <Button size="sm" className=" gap-1.5 font-medium px-4" data-testid="button-header-contact">
                   Zakažite termin <ChevronRight className="w-3.5 h-3.5" />
                 </Button>
               </Link>
@@ -536,14 +536,14 @@ export function Header() {
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-40 bg-background/60 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
               onClick={() => setMobileMenuOpen(false)}
             />
 
             <motion.div
               initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 320 }}
-              className="fixed top-0 right-0 bottom-0 z-50 w-[300px] bg-background border-l border-border shadow-2xl lg:hidden flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+              className="fixed top-0 right-0 bottom-0 z-50 w-[300px] bg-background border-l border-border shadow-lg lg:hidden flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
               data-testid="mobile-menu"
             >
               <div className="flex items-center justify-between h-16 px-4 border-b border-border">
@@ -615,25 +615,25 @@ export function Header() {
                     <div className="grid grid-cols-2 gap-1.5">
                       {user.emailVerified && (
                         <Link href="/dashboard">
-                          <Button variant="outline" size="sm" className="w-full gap-1.5 h-9 text-xs" data-testid="link-mobile-dashboard">
+                          <Button variant="outline" size="sm" className="w-full gap-1.5 text-xs" data-testid="link-mobile-dashboard">
                             <LayoutDashboard className="w-3.5 h-3.5" /> Moj nalog
                           </Button>
                         </Link>
                       )}
                       {user.emailVerified && (
                         <Link href="/inbox">
-                          <Button variant="outline" size="sm" className="w-full gap-1.5 h-9 text-xs relative" data-testid="link-mobile-inbox">
+                          <Button variant="outline" size="sm" className="w-full gap-1.5 text-xs relative" data-testid="link-mobile-inbox">
                             <MessageCircle className="w-3.5 h-3.5" /> Poruke
                             {unreadCount > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full flex items-center justify-center">{unreadCount > 9 ? "9+" : unreadCount}</span>}
                           </Button>
                         </Link>
                       )}
                       <Link href="/settings">
-                        <Button variant="outline" size="sm" className="w-full gap-1.5 h-9 text-xs">
+                        <Button variant="outline" size="sm" className="w-full gap-1.5 text-xs">
                           <Settings className="w-3.5 h-3.5" /> Podešavanja
                         </Button>
                       </Link>
-                      <Button variant="outline" size="sm" className="w-full h-9 text-xs text-destructive" onClick={handleLogout} disabled={logoutMutation.isPending}>
+                      <Button variant="outline" size="sm" className="w-full text-xs text-destructive" onClick={handleLogout} disabled={logoutMutation.isPending}>
                         <LogOut className="w-3.5 h-3.5 mr-1.5" /> Odjavi se
                       </Button>
                     </div>
@@ -641,10 +641,10 @@ export function Header() {
                 ) : (
                   <div className="flex items-center gap-1.5">
                     <Link href="/prijava" className="flex-1">
-                      <Button variant="outline" size="sm" className="w-full h-9 text-xs">Prijava</Button>
+                      <Button variant="outline" size="sm" className="w-full text-xs">Prijava</Button>
                     </Link>
                     <Link href="/registracija" className="flex-1">
-                      <Button variant="outline" size="sm" className="w-full h-9 text-xs">Registracija</Button>
+                      <Button variant="outline" size="sm" className="w-full text-xs">Registracija</Button>
                     </Link>
                     <ThemeToggle />
                   </div>

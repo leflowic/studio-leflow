@@ -449,8 +449,10 @@ html {
   }
 }
 
-/* Base type. Headings h1/h2 are display (Clash), h3-h6 stay Satoshi so
-   card and panel titles in the app read as UI, not as posters. */
+/* Base type. Display (Clash) is decided by size, not by tag: every h1, and
+   any heading set large (text-2xl and up, or a .heading-/.display- class).
+   Small h2/h3 inside cards, panels and the app stay Satoshi, so the UI reads
+   as interface and only real headlines read as brand. */
 @layer base {
   body {
     font-family: var(--font-sans);
@@ -458,7 +460,16 @@ html {
     text-rendering: optimizeLegibility;
     line-height: 1.55;
   }
-  h1, h2 {
+  :where(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-sans);
+    letter-spacing: -0.012em;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  /* :where() keeps specificity at zero so utility classes (tracking-*,
+     leading-*, font-*) on a heading still win */
+  :where(h1),
+  :where(h2, h3):where([class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"], [class*="text-7xl"], [class*="heading-"], [class*="display-"]) {
     font-family: var(--font-display);
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -467,11 +478,20 @@ html {
     word-spacing: 0.14em;
     line-height: 1.08;
   }
-  h3, h4, h5, h6 {
-    font-family: var(--font-sans);
-    letter-spacing: -0.012em;
-    line-height: 1.25;
+  /* one icon set (lucide), one stroke weight */
+  svg.lucide { stroke-width: 1.75; }
+
+  /* keyboard focus for hand-rolled interactive elements that don't carry
+     their own ring utilities (those set outline-none and win, being utilities) */
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible,
+  [role="button"]:focus-visible,
+  [role="tab"]:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
+
   /* numbers in mono line up in tables, timers and stats */
   .font-mono, code, kbd, samp, pre {
     font-variant-numeric: tabular-nums;
