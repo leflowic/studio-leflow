@@ -18,6 +18,7 @@ import leflowLogo from "@/assets/leflow-logo.png";
 import { PlatformStrip } from "@/components/home/PlatformStrip";
 
 import type { CmsContent } from "@shared/schema";
+import { RollingDigits } from "@/components/ui/rolling-digits";
 
 function GameAnnouncement() {
   const { data } = useQuery<any>({
@@ -78,7 +79,7 @@ function GameAnnouncement() {
         <Music className="w-4 h-4 text-white/70 flex-shrink-0" />
         <span>
           Sledeća igra počinje <strong>{dateLabel}</strong>
-          {countdown && <span className="ml-1.5 font-mono text-white/80">- još {countdown}</span>}
+          {countdown && <span className="ml-1.5 font-mono text-white/80">- još <RollingDigits value={countdown} direction="down" /></span>}
         </span>
       </div>
     </motion.div>
@@ -151,7 +152,7 @@ function GuestBanner() {
           <Link href="/registracija">
             <Button size="sm" className=" px-4">Napravi nalog</Button>
           </Link>
-          <Link href="/prijava" className="text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline">
+          <Link href="/prijava" className="text-sm text-muted-foreground hover:text-foreground underline-offset-4 link-sweep">
             Već imate nalog?
           </Link>
         </div>

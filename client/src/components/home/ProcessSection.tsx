@@ -281,7 +281,7 @@ export function ProcessSection() {
             </ol>
             <Link
               href="/kontakt"
-              className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4"
+              className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-primary link-sweep underline-offset-4"
             >
               Pošaljite upit
               <ArrowRight className="w-4 h-4" />

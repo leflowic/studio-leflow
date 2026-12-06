@@ -11,6 +11,7 @@ import { MyVouchersPanel } from "@/components/dashboard/MyVouchersPanel";
 import { InviteFriendCard } from "@/components/referral/Referral";
 import { Modal } from "@/components/admin/AdminModal";
 import { Coins, Ticket, Sparkles, Disc, Gamepad2, Copy, Check, Loader2, X, ArrowRight, MessageSquareHeart, Trophy } from "lucide-react";
+import { RollingDigits } from "@/components/ui/rolling-digits";
 
 // Studio Coins shop (/prodavnica). Coins are earned on the Ploča dana and in
 // Pogodi Pesmu, never bought. Every purchase is validated server-side
@@ -133,7 +134,7 @@ export default function ProdavnicaPage() {
           {verified && (
             <div className="rounded-xl border border-border bg-card px-5 py-4 min-w-[14rem]">
               <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Coins className="w-3.5 h-3.5 text-primary" /> Novčanik</p>
-              <p className="font-mono text-3xl font-semibold mt-1">{nf.format(balance)} <span className="text-base text-muted-foreground">SC</span></p>
+              <p className="font-mono text-3xl font-semibold mt-1"><RollingDigits value={nf.format(balance)} /> <span className="text-base text-muted-foreground">SC</span></p>
             </div>
           )}
         </header>

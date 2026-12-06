@@ -11,6 +11,7 @@ import { MyVouchersPanel } from "@/components/dashboard/MyVouchersPanel";
 import { PhoneVerifyCard, usePhoneGate } from "@/components/phone/PhoneVerifyCard";
 import { Copy, Check, Loader2, ArrowRight, Volume2, VolumeX, Coins } from "lucide-react";
 import { playSpin, playResult, primeAudio, isSoundOn, setSoundOn } from "@/components/spin/spin-sound";
+import { RollingDigits } from "@/components/ui/rolling-digits";
 import {
   RecordDisc, PRIZES, ICONS, SECTORS, COIN_AMOUNT, isBigWin, rotationFor, fmtDate,
   type SpinResult, type SpinToday, type Reward,
@@ -185,7 +186,7 @@ export default function PlocaPage() {
         {streakBonus > 0 && (
           <p className="mt-4 text-sm"><span className="font-mono text-primary">+{streakBonus} SC</span> bonus za {streak} dana zaredom!</p>
         )}
-        {countdown && <p className="text-sm text-muted-foreground mt-6">Nova ploča za <span className="font-mono text-foreground">{countdown}</span></p>}
+        {countdown && <p className="text-sm text-muted-foreground mt-6">Nova ploča za <RollingDigits value={countdown} direction="down" className="font-mono text-foreground" /></p>}
         {isSuperAdmin && (
           <Button
             variant="outline" size="sm" className={`mt-4 ${resetSpin.isPending ? "opacity-60 pointer-events-none" : ""}`}
@@ -230,7 +231,7 @@ export default function PlocaPage() {
               <Link href="/prodavnica" className="inline-flex items-center gap-2 mt-5 rounded-lg border border-border px-3.5 h-9 text-sm hover:border-primary/50 transition-colors">
                 <Coins className="w-4 h-4 text-primary" />
                 <span className="text-muted-foreground">Novčanik</span>
-                <span className="font-mono font-semibold">{balance} SC</span>
+                <span className="font-mono font-semibold"><RollingDigits value={balance} /> SC</span>
               </Link>
             )}
             {verified && on && streak > 0 && (

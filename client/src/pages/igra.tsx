@@ -14,6 +14,7 @@ import { Play, Trophy, Clock, CheckCircle2, XCircle, Lock, Info, ChevronDown, He
 import { ShareResultButton } from "@/components/game/ShareResultButton";
 import { PhoneVerifyCard, usePhoneGate } from "@/components/phone/PhoneVerifyCard";
 import { cn } from "@/lib/utils";
+import { RollingDigits } from "@/components/ui/rolling-digits";
 
 function getBelgradeMinutes(): number {
   const b = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Belgrade' }));
@@ -501,9 +502,9 @@ export default function IgraPage() {
         </div>
         <div className="inline-flex items-center gap-2 bg-muted/60 rounded-lg px-5 py-2.5 text-sm text-muted-foreground">
           <Clock className="w-3.5 h-3.5" />
-          Još {minutesLeft > 60
+          Još <RollingDigits direction="down" className="tabular-nums" value={minutesLeft > 60
             ? `${Math.floor(minutesLeft / 60)}h ${minutesLeft % 60}min`
-            : `${minutesLeft} min`}
+            : `${minutesLeft} min`} />
         </div>
       </div>
     );

@@ -7,6 +7,7 @@ import { SEO } from "@/components/SEO";
 import { Skeleton } from "@/components/ui/skeleton";
 import { newsCategoryLabel } from "@shared/news";
 import { type ArticleSummary, Kicker, StoryCard, formatDateLong } from "@/components/news/NewsParts";
+import { RollLabel } from "@/components/ui/button";
 
 interface Article {
   id: number;
@@ -58,8 +59,7 @@ function ShareButtons({ title }: { title: string }) {
   return (
     <div className="flex items-center gap-2">
       <button type="button" onClick={copy} className={btn} aria-live="polite">
-        {copied ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
-        {copied ? "Kopirano" : "Kopiraj link"}
+        <RollLabel on={copied} from={<><Link2 className="w-4 h-4" />Kopiraj link</>} to={<><Check className="w-4 h-4" />Kopirano</>} />
       </button>
       {canShare && (
         <button type="button" onClick={() => navigator.share({ title, url }).catch(() => {})} className={btn}>
@@ -140,7 +140,7 @@ export default function NewsArticlePage() {
           <Newspaper className="w-8 h-8 text-muted-foreground/40 mb-5" />
           <h1 className="text-3xl md:text-4xl font-semibold tracking-tight mb-3">Vest nije pronađena</h1>
           <p className="text-muted-foreground mb-8">Ova vest ne postoji ili je uklonjena.</p>
-          <Link href="/news" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline underline-offset-4">
+          <Link href="/news" className="inline-flex items-center gap-2 text-sm font-medium text-primary link-sweep underline-offset-4">
             <ArrowLeft className="w-4 h-4" /> Sve novosti
           </Link>
         </div>
@@ -264,7 +264,7 @@ export default function NewsArticlePage() {
               </div>
             </>
           ) : (
-            <Link href="/news" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline underline-offset-4">
+            <Link href="/news" className="inline-flex items-center gap-2 text-sm font-medium text-primary link-sweep underline-offset-4">
               <ArrowLeft className="w-4 h-4" /> Sve novosti
             </Link>
           )}

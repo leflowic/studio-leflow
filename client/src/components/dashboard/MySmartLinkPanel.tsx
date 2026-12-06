@@ -4,7 +4,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PanelCard } from "@/components/ui/panel-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
+import { Button, RollLabel } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/admin/AdminModal";
 import { Music2, Pencil, Loader2, Upload, X, Copy, Check, Share2, ArrowUpRight } from "lucide-react";
@@ -271,8 +271,7 @@ function LinkItem({ link, onEdit }: { link: OwnedSmartLink; onEdit: () => void }
       {/* Actions */}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={copy}>
-          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-          {copied ? "Kopirano" : "Kopiraj link"}
+          <RollLabel on={copied} from={<><Copy className="w-3.5 h-3.5" />Kopiraj link</>} to={<><Check className="w-3.5 h-3.5" />Kopirano</>} />
         </Button>
         {canShare && (
           <Button size="sm" variant="outline" onClick={share}>

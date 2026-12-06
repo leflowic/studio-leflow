@@ -96,4 +96,16 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 )
 Button.displayName = "Button"
 
-export { Button, buttonVariants }
+/** A label that rolls to a second one while `on` is true - for confirming an
+ *  action in place ("Kopiraj link" -> "Kopirano"). Same motion as the CTA
+ *  roll, driven by state instead of hover. Both sides may hold an icon. */
+function RollLabel({ on, from, to }: { on: boolean; from: React.ReactNode; to: React.ReactNode }) {
+  return (
+    <span className="roll-text roll-state" data-on={on || undefined}>
+      <span className="inline-flex items-center justify-center gap-2" aria-hidden={on || undefined}>{from}</span>
+      <span className="inline-flex items-center justify-center gap-2" aria-hidden={!on || undefined}>{to}</span>
+    </span>
+  )
+}
+
+export { Button, buttonVariants, RollLabel }

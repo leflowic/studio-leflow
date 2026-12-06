@@ -40,7 +40,7 @@ export function AboutStudio() {
           </p>
           <Link
             href="/tim"
-            className="mt-10 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4"
+            className="mt-10 inline-flex items-center gap-1.5 text-sm font-semibold text-primary link-sweep underline-offset-4"
           >
             Upoznajte tim <ArrowRight className="w-4 h-4" />
           </Link>
@@ -71,7 +71,7 @@ export function ServiceOffers({ offers }: { offers: Offer[] }) {
                   <p className="mt-3 text-[15px] leading-relaxed text-foreground/80">{o.description}</p>
                   <Link
                     href="/kontakt"
-                    className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4"
+                    className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-primary link-sweep underline-offset-4"
                   >
                     Pošaljite upit <ArrowRight className="w-4 h-4" />
                   </Link>
@@ -96,7 +96,7 @@ export function ServiceOffers({ offers }: { offers: Offer[] }) {
           <div className="mt-10 text-center">
             <Link
               href="/usluge"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary link-sweep underline-offset-4"
             >
               Detaljno o uslugama <ArrowRight className="w-4 h-4" />
             </Link>

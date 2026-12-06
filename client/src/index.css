@@ -502,15 +502,18 @@ html {
 }
 .roll-text > span + span { transform: translateY(100%); }
 @media (hover: hover) {
-  button:hover .roll-text > span,
-  a:hover > button .roll-text > span { transform: translateY(-100%); }
-  button:hover .roll-text > span + span,
-  a:hover > button .roll-text > span + span { transform: translateY(0); }
+  .btn-fill:hover .roll-text > span,
+  a:hover > .btn-fill .roll-text > span { transform: translateY(-100%); }
+  .btn-fill:hover .roll-text > span + span,
+  a:hover > .btn-fill .roll-text > span + span { transform: translateY(0); }
 }
-button:focus-visible .roll-text > span,
-a:focus-visible > button .roll-text > span { transform: translateY(-100%); }
-button:focus-visible .roll-text > span + span,
-a:focus-visible > button .roll-text > span + span { transform: translateY(0); }
+.btn-fill:focus-visible .roll-text > span,
+a:focus-visible > .btn-fill .roll-text > span { transform: translateY(-100%); }
+.btn-fill:focus-visible .roll-text > span + span,
+a:focus-visible > .btn-fill .roll-text > span + span { transform: translateY(0); }
+/* state roll (RollLabel): "Kopiraj link" -> "Kopirano" while data-on */
+.roll-state[data-on] > span { transform: translateY(-100%); }
+.roll-state[data-on] > span + span { transform: translateY(0); }
 /* Oak fill that sweeps in left to right under the rolling label and drains
    back on leave (one fixed origin: swapping it mid-sweep made the fill jump). Outline buttons fill with the brand oak; primary
    buttons (already oak) fill with a stronger oak so the sweep still reads. */
@@ -547,8 +550,38 @@ a:focus-visible > .btn-fill::before { transform: scaleX(1); }
 .btn-fill:not(.bg-primary):focus-visible,
 a:focus-visible > .btn-fill:not(.bg-primary) { color: hsl(var(--primary-foreground)); border-color: hsl(var(--primary)); }
 
+/* Oak underline that draws left to right under text links on hover
+   (same direction and curve as the button fill). */
+.link-sweep {
+  text-decoration: none !important;
+  background: linear-gradient(currentColor, currentColor) left bottom / 0% 1px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 380ms cubic-bezier(0.65, 0, 0.35, 1), color 150ms ease-out;
+}
+.link-sweep:hover,
+.link-sweep:focus-visible { background-size: 100% 1px; }
+
+/* Odometer digits (ui/rolling-digits.tsx) */
+.odo { display: inline-flex; }
+.odo-slot {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: top;
+}
+.odo-slot > span { grid-area: 1 / 1; }
+.odo-up > .odo-in { animation: odo-in-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.odo-up > .odo-out { animation: odo-out-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.odo-down > .odo-in { animation: odo-in-down 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.odo-down > .odo-out { animation: odo-out-down 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes odo-in-up { from { transform: translateY(100%); } }
+@keyframes odo-out-up { to { transform: translateY(-100%); } }
+@keyframes odo-in-down { from { transform: translateY(-100%); } }
+@keyframes odo-out-down { to { transform: translateY(100%); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .roll-text > span, .btn-fill::before { transition: none; }
+  .roll-text > span, .btn-fill::before, .link-sweep { transition: none; }
+  .odo-slot > span { animation: none !important; }
+  .odo-slot > .odo-out { visibility: hidden; }
 }
 
 /* Toast progress bar */

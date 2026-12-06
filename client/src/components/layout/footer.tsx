@@ -77,7 +77,7 @@ export function Footer() {
                       href={href}
                       target={external ? "_blank" : undefined}
                       rel={external ? "noopener noreferrer" : undefined}
-                      className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                      className="text-sm text-muted-foreground hover:text-primary link-sweep"
                     >
                       {label}
                     </a>
@@ -97,7 +97,7 @@ export function Footer() {
                 <li key={label}>
                   <Link
                     href={href}
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    className="text-sm text-muted-foreground hover:text-primary link-sweep"
                     data-testid={`link-footer-${label.toLowerCase()}`}
                   >
                     {label}
@@ -124,14 +124,14 @@ export function Footer() {
             © {currentYear} Studio LeFlow. Sva prava zadržana.
           </p>
           <div className="flex items-center gap-5 text-xs text-muted-foreground">
-            <Link href="/proveri" className="hover:text-primary transition-colors flex items-center gap-1" data-testid="link-footer-verify">
+            <Link href="/proveri" className="hover:text-primary link-sweep flex items-center gap-1" data-testid="link-footer-verify">
               <BadgeCheck className="w-3 h-3" /> Proveri licencu
             </Link>
-            <Link href="/zastita-brenda" className="hover:text-primary transition-colors flex items-center gap-1" data-testid="link-footer-brand-protection">
+            <Link href="/zastita-brenda" className="hover:text-primary link-sweep flex items-center gap-1" data-testid="link-footer-brand-protection">
               <ShieldCheck className="w-3 h-3" /> Zaštita brenda
             </Link>
-            <Link href="/pravila" className="hover:text-primary transition-colors" data-testid="link-footer-privacy">Pravila i česta pitanja</Link>
-            <Link href="/uslovi-koriscenja" className="hover:text-primary transition-colors" data-testid="link-footer-terms">Uslovi korišćenja</Link>
+            <Link href="/pravila" className="hover:text-primary link-sweep" data-testid="link-footer-privacy">Pravila i česta pitanja</Link>
+            <Link href="/uslovi-koriscenja" className="hover:text-primary link-sweep" data-testid="link-footer-terms">Uslovi korišćenja</Link>
           </div>
         </div>
 

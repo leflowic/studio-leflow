@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
-import { Button } from "@/components/ui/button";
+import { Button, RollLabel } from "@/components/ui/button";
 import { Copy, Check, Share2, UserPlus } from "lucide-react";
 
 // "Pozovi prijatelja". Flow: a visitor lands on any page with ?ref=CODE ->
@@ -66,7 +66,7 @@ export function InviteFriendCard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(data.link); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>
-            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? "Kopirano" : "Kopiraj"}
+            <RollLabel on={copied} from={<><Copy className="w-4 h-4" />Kopiraj</>} to={<><Check className="w-4 h-4" />Kopirano</>} />
           </Button>
           {canShare && (
             <Button onClick={() => navigator.share({ title: "Studio LeFlow", text: "Pridruži mi se na Studio LeFlow - igra, ploča dana i popusti u studiju.", url: data.link }).catch(() => {})}>

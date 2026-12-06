@@ -110,7 +110,7 @@ export default function NewsPage() {
       ) : !lead ? (
         <EmptyState
           text={category ? `U rubrici ${newsCategoryLabel(category)} još nema novosti.` : "Trenutno nema objavljenih novosti."}
-          action={category ? <button type="button" onClick={() => pick(null)} className="text-sm font-medium text-primary hover:underline underline-offset-4">Sve novosti</button> : undefined}
+          action={category ? <button type="button" onClick={() => pick(null)} className="text-sm font-medium text-primary link-sweep underline-offset-4">Sve novosti</button> : undefined}
         />
       ) : (
         <>
@@ -226,7 +226,7 @@ function ReleasesRail({ releases }: { releases: Release[] }) {
         href="https://music.studioleflow.com"
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4"
+        className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary link-sweep underline-offset-4"
       >
         Sve pesme iz studija <ArrowUpRight className="w-3.5 h-3.5" />
       </a>
