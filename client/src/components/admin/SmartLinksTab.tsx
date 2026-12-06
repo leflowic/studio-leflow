@@ -1,3 +1,4 @@
+import { ShowcasePanel } from "@/components/admin/ShowcasePanel";
 import { useState, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -541,6 +542,8 @@ export function SmartLinksTab() {
                 )}
               </div>
             </div>
+
+            <ShowcasePanel links={links} />
 
             {/* Toolbar */}
             <div className="flex flex-col sm:flex-row gap-2">

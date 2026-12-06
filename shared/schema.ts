@@ -1159,6 +1159,10 @@ export const smartLinks = pgTable("smart_links", {
   userId: integer("user_id").references(() => users.id, { onDelete: "set null" }), // "Owner" - assigned user who may edit cover/platform URLs from their dashboard
   // Staff pick for the main site (header "Najnovije izdanje" card). The music.studioleflow.com list shows every link.
   featured: boolean("featured").notNull().default(false),
+  // "Odabrani radovi" carousel on the homepage (owner, 2026-12-06): position
+  // in the carousel (null = not shown) and the studio's credit on the song.
+  showcaseOrder: integer("showcase_order"),
+  showcaseCredit: text("showcase_credit"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -12,6 +12,7 @@ import { FadeInWhenVisible } from "@/components/motion/FadeIn";
 import { EditableText } from "@/components/cms/EditableText";
 import { SEO } from "@/components/SEO";
 import { AboutStudio, ServiceOffers, ClientVoices, HomeFaq, ClosingCta } from "@/components/home/HomeSections";
+import { SelectedWorks } from "@/components/home/SelectedWorks";
 import { BeforeAfterSection } from "@/components/home/BeforeAfterPlayer";
 import { ProcessSection } from "@/components/home/ProcessSection";
 import { ForYouToday } from "@/components/home/ForYouToday";
@@ -376,6 +377,7 @@ export default function Home() {
       <PlatformStrip />
 
       <AboutStudio />
+      <SelectedWorks />
 
       <ServiceOffers offers={offers} />
 

@@ -429,6 +429,8 @@ export interface IStorage {
   getSmartLinkById(id: number): Promise<SmartLink | undefined>;
   getSmartLinkBySlug(slug: string): Promise<SmartLink | undefined>;
   listPublicSmartLinks(featuredOnly: boolean): Promise<SmartLink[]>;
+  listShowcaseSmartLinks(): Promise<SmartLink[]>;
+  setSmartLinkShowcase(items: Array<{ id: number; credit: string | null }>): Promise<void>;
   getSmartLinksByUserId(userId: number): Promise<Array<SmartLink & { uniqueClicks: number; uniqueByPlatform: Record<string, number>; weekUnique: number; prevWeekUnique: number }>>;
   updateSmartLink(id: number, data: Partial<InsertSmartLink>): Promise<SmartLink>;
   deleteSmartLink(id: number): Promise<void>;
@@ -3518,6 +3520,20 @@ export class DatabaseStorage implements IStorage {
   async getSmartLinkById(id: number): Promise<SmartLink | undefined> {
     const [link] = await db.select().from(smartLinks).where(eq(smartLinks.id, id));
     return link || undefined;
+  }
+
+  async listShowcaseSmartLinks(): Promise<SmartLink[]> {
+    return db.select().from(smartLinks).where(isNotNull(smartLinks.showcaseOrder)).orderBy(smartLinks.showcaseOrder);
+  }
+
+  /** Replaces the whole homepage selection: the given links in this order, every other link out. */
+  async setSmartLinkShowcase(items: Array<{ id: number; credit: string | null }>): Promise<void> {
+    await db.transaction(async tx => {
+      await tx.update(smartLinks).set({ showcaseOrder: null }).where(isNotNull(smartLinks.showcaseOrder));
+      for (const [i, it] of items.entries()) {
+        await tx.update(smartLinks).set({ showcaseOrder: i, showcaseCredit: it.credit }).where(eq(smartLinks.id, it.id));
+      }
+    });
   }
 
   async listPublicSmartLinks(featuredOnly: boolean): Promise<SmartLink[]> {

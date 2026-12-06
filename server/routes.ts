@@ -5309,6 +5309,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Homepage "Odabrani radovi": the full ordered selection replaces the old one.
+  app.put("/api/admin/smart-links/showcase", requireRole("producer", "marketing"), async (req, res) => {
+    const parsed = z.object({
+      items: z.array(z.object({
+        id: z.number().int().positive(),
+        credit: z.string().trim().max(60).nullable().optional(),
+      })).max(12, "Najviše 12 pesama"),
+    }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.errors[0]?.message || "Neispravni podaci" });
+    const ids = parsed.data.items.map(i => i.id);
+    if (new Set(ids).size !== ids.length) return res.status(400).json({ error: "Pesma je dodata dva puta" });
+    try {
+      await storage.setSmartLinkShowcase(parsed.data.items.map(i => ({ id: i.id, credit: i.credit || null })));
+      res.json({ success: true });
+    } catch (e) {
+      console.error("[SmartLink] Showcase save error:", e);
+      res.status(500).json({ error: "Čuvanje nije uspelo" });
+    }
+  });
+
   app.get("/api/admin/smart-links", requireRole("producer", "marketing"), async (_req, res) => {
     try {
       const links = await storage.getAllSmartLinks();
@@ -5434,6 +5454,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Public: lightweight list of all smart links, for the music.studioleflow.com
   // root hub page (no click stats/platform URLs - those are admin-only fields).
+  // Public: "Odabrani radovi" carousel on the homepage, in the order staff set.
+  app.get("/api/smart-links/showcase", async (_req, res) => {
+    try {
+      const links = await storage.listShowcaseSmartLinks();
+      res.json(links.map(l => ({ slug: l.slug, title: l.title, artist: l.artist, coverUrl: l.coverUrl, credit: l.showcaseCredit })));
+    } catch (e) {
+      console.error("[SmartLink] Showcase list error:", e);
+      res.status(500).json({ error: "Greška na serveru" });
+    }
+  });
+
   app.get("/api/smart-links", async (req, res) => {
     try {
       // music.studioleflow.com lists every song; ?featured=1 is the main site's header card,
