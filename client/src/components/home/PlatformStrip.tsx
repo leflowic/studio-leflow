@@ -1,9 +1,7 @@
 import { PLATFORM_ICONS } from "@/lib/platform-icons";
 
-// Infinite logo marquee of streaming platforms, single color (muted, brightens
-// on hover). The list is rendered twice and the track slides by -50%, so the
-// loop is seamless. Pauses on hover; edges fade out via a mask. With
-// prefers-reduced-motion the global rule in index.css stops the animation.
+// Streaming platforms the master is prepared for. Static on purpose: an
+// endlessly scrolling logo strip is a template-site tell (owner, 2026-12).
 
 function Row({ hidden = false }: { hidden?: boolean }) {
   return (
@@ -20,17 +18,14 @@ function Row({ hidden = false }: { hidden?: boolean }) {
   );
 }
 
-export function PlatformMarquee() {
+export function PlatformStrip() {
   return (
     <section className="relative z-10 bg-background border-b border-border/40 py-10" aria-label="Striming servisi">
       <p className="text-center text-sm text-muted-foreground mb-7 px-4">
         Master pripremljen za objavu na striming servisima
       </p>
-      <div className="marquee group relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-        <div className="marquee-track flex w-max">
-          <Row />
-          <Row hidden />
-        </div>
+      <div className="max-w-5xl mx-auto px-4 [&_ul]:flex-wrap [&_ul]:justify-center [&_ul]:gap-x-10 [&_ul]:gap-y-5 [&_ul]:pr-0 [&_ul]:shrink">
+        <Row />
       </div>
     </section>
   );

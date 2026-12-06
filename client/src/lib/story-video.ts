@@ -90,8 +90,10 @@ type Prepared = { bg: HTMLCanvasElement; record: HTMLCanvasElement; fg: HTMLCanv
 
 async function prepare(link: SmartLink): Promise<Prepared> {
   await Promise.all([
-    document.fonts?.load?.('600 84px "Geist"'),
-    document.fonts?.load?.('400 44px "Geist"'),
+    document.fonts?.load?.('600 84px "Clash Display"'),
+    document.fonts?.load?.('400 44px "Satoshi"'),
+    document.fonts?.load?.('500 30px "Satoshi"'),
+    document.fonts?.load?.('600 34px "Satoshi"'),
     document.fonts?.load?.('500 34px "Geist Mono"'),
   ].filter(Boolean)).catch(() => {});
 
@@ -155,12 +157,12 @@ async function prepare(link: SmartLink): Promise<Prepared> {
   f.save(); roundRect(f, COVER_X, COVER_Y, COVER, COVER, 28); f.strokeStyle = "rgba(255,255,255,0.12)"; f.lineWidth = 2; f.stroke(); f.restore();
 
   f.textAlign = "center"; f.fillStyle = "#fff";
-  f.font = '600 84px "Geist", system-ui, sans-serif';
+  f.font = '600 84px "Clash Display", "Satoshi", system-ui, sans-serif';
   const titleLines = wrap(f, link.title, W - 160).slice(0, 2);
   let y = 1140;
   titleLines.forEach((line, i) => f.fillText(line, W / 2, y + i * 92));
   y += (titleLines.length - 1) * 92 + 70;
-  f.font = '400 44px "Geist", system-ui, sans-serif';
+  f.font = '400 44px "Satoshi", system-ui, sans-serif';
   f.fillStyle = "rgba(255,255,255,0.66)";
   f.fillText(link.artist, W / 2, y);
 
@@ -172,7 +174,7 @@ async function prepare(link: SmartLink): Promise<Prepared> {
   let cx = (W - rowW) / 2;
   const chipY = 1530;
   if (plats.length) {
-    f.font = '500 30px "Geist", system-ui, sans-serif';
+    f.font = '500 30px "Satoshi", system-ui, sans-serif';
     f.fillStyle = "rgba(255,255,255,0.5)";
     f.fillText("Slušaj na", W / 2, chipY - 34);
   }
@@ -199,7 +201,7 @@ async function prepare(link: SmartLink): Promise<Prepared> {
     const lw = 64, lh = lw * (logo.height / logo.width);
     f.globalAlpha = 0.55;
     f.drawImage(logo, W / 2 - lw / 2 - 118, H - 116 - lh / 2, lw, lh);
-    f.font = '600 34px "Geist", system-ui, sans-serif';
+    f.font = '600 34px "Satoshi", system-ui, sans-serif';
     f.textAlign = "left"; f.fillStyle = "#fff";
     f.fillText("Studio LeFlow", W / 2 - 118 + lw / 2 + 16, H - 104);
     f.globalAlpha = 1; f.textAlign = "center";

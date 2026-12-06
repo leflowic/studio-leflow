@@ -10,13 +10,12 @@ import { motion } from "framer-motion";
 import { FadeInWhenVisible } from "@/components/motion/FadeIn";
 import { EditableText } from "@/components/cms/EditableText";
 import { SEO } from "@/components/SEO";
-import { HeroSpectrum } from "@/components/home/HeroSpectrum";
 import { AboutStudio, ServiceOffers, ClientVoices, HomeFaq, ClosingCta, CTA_GLOW } from "@/components/home/HomeSections";
 import { BeforeAfterSection } from "@/components/home/BeforeAfterPlayer";
 import { ProcessSection } from "@/components/home/ProcessSection";
 import { ForYouToday } from "@/components/home/ForYouToday";
 import leflowLogo from "@/assets/leflow-logo.png";
-import { PlatformMarquee } from "@/components/home/PlatformMarquee";
+import { PlatformStrip } from "@/components/home/PlatformStrip";
 
 import type { CmsContent } from "@shared/schema";
 
@@ -303,11 +302,7 @@ export default function Home() {
             </motion.div>
           )}
 
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          >
+          <div>
             <EditableText
               page="home"
               section="hero"
@@ -324,14 +319,9 @@ export default function Home() {
               as="p"
               className="mt-5 text-lg md:text-2xl text-muted-foreground font-medium max-w-2xl mx-auto"
             />
-          </motion.div>
+          </div>
 
-          <motion.div
-            className="mt-9 flex flex-col sm:flex-row gap-3 justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
+          <div className="mt-9 flex flex-col sm:flex-row gap-3 justify-center">
             <Link href="/kontakt" className="w-full sm:w-auto">
               <Button size="lg" className={`w-full sm:w-auto text-base px-8 py-6 ${CTA_GLOW}`} data-testid="button-book-session">
                 Zakažite termin
@@ -361,9 +351,9 @@ export default function Home() {
                 </Button>
               </Link>
             )}
-          </motion.div>
+          </div>
 
-          <p className="mt-6 font-mono text-xs text-muted-foreground tracking-wide flex flex-wrap justify-center gap-x-4 gap-y-1">
+          <p className="mt-6 text-sm font-medium text-muted-foreground flex flex-wrap justify-center gap-x-5 gap-y-1">
             <span>Odgovor u roku od 24h</span><span>2 besplatne revizije</span><span>Od 2020.</span>
           </p>
 
@@ -382,13 +372,12 @@ export default function Home() {
             decoding="async"
             className="absolute inset-0 w-full h-full object-cover grayscale opacity-80 [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_60%,transparent)] md:[mask-image:radial-gradient(ellipse_70%_75%_at_50%_55%,black_35%,transparent_78%)]"
           />
-          <HeroSpectrum className="!opacity-50" />
         </div>
       </section>
 
       {user?.emailVerified && <ForYouToday gameData={gameData} />}
 
-      <PlatformMarquee />
+      <PlatformStrip />
 
       <AboutStudio />
 

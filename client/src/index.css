@@ -1,3 +1,50 @@
+/* ------------------------------------------------------------------
+   Type system (2026-12). Three families, all self-hosted variable WOFF2
+   in client/public/fonts (Satoshi + Clash Display preloaded in index.html):
+   - Clash Display  display: h1/h2, hero, branding, marketing  (500-700)
+   - Satoshi        everything else in the UI                    (400-700)
+   - Geist Mono     data only: BPM, durations, timestamps, stats
+   Serbian latin (č ć š ž đ + capitals) is covered by all three. The
+   fallbacks are plain system sans fonts, never serif.
+   ------------------------------------------------------------------ */
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/satoshi-variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/satoshi-variable-italic.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Clash Display";
+  src: url("/fonts/clash-display-variable.woff2") format("woff2");
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-latin-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -93,9 +140,9 @@ html {
   --chart-4: 40 88% 30%;
   --chart-5: 160 70% 28%;
 
-  --font-sans: Geist, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: Georgia, serif;
-  --font-mono: Menlo, monospace;
+  --font-sans: "Satoshi", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Clash Display", "Satoshi", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius: .5rem; /* 8px */
   --shadow-2xs: 0px 2px 0px 0px hsl(0 0% 0% / 0.00);
   --shadow-xs: 0px 2px 0px 0px hsl(0 0% 0% / 0.00);
@@ -372,17 +419,15 @@ html {
 }
 /* Page transition animations - Lightweight CSS replacement for Framer Motion */
 .page-transition {
-  animation: pageEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pageEnter 0.2s ease-out;
 }
 
 @keyframes pageEnter {
   from {
     opacity: 0;
-    transform: scale(0.98);
   }
   to {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
@@ -404,35 +449,68 @@ html {
   }
 }
 
-/* Type: Geist throughout (headings + body), Geist Mono via `font-mono`.
-   Cloudflare-style headings: same family as body, tight tracking, and a
-   semibold weight instead of heavy bold. */
+/* Base type. Headings h1/h2 are display (Clash), h3-h6 stay Satoshi so
+   card and panel titles in the app read as UI, not as posters. */
 @layer base {
   body {
-    font-family: Geist, system-ui, -apple-system, "Segoe UI", sans-serif;
-    font-feature-settings: "ss01" off;
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+    line-height: 1.55;
   }
-  h1, h2, h3, h4, h5, h6 {
-    font-family: Geist, system-ui, -apple-system, "Segoe UI", sans-serif;
-    letter-spacing: -0.025em;
+  h1, h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    /* Clash's word space is narrow; with negative tracking words ran
+       together ("Prijavitese") at 24-32px. */
+    word-spacing: 0.14em;
+    line-height: 1.08;
+  }
+  h3, h4, h5, h6 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.012em;
+    line-height: 1.25;
+  }
+  /* numbers in mono line up in tables, timers and stats */
+  .font-mono, code, kbd, samp, pre {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
   }
 }
 
-/* Typography Scale - Consistent heading hierarchy */
+/* Fluid type scale - one place for every big heading on the site.
+   display-*: marketing/hero headlines. heading-*: page and section titles.
+   Big sizes get tighter tracking (-0.02em .. -0.04em); word-spacing keeps
+   Clash's tight words from running together at -0.03em. */
 @layer components {
-  /* Display type (2026-12, after edo.gg): condensed uppercase Anton for the
-     big public headlines only. Anton ships a single weight - never bold it. */
   .display-xl,
   .display-lg,
-  .display-md {
-    font-family: Anton, Geist, system-ui, sans-serif;
-    font-weight: 400;
-    text-transform: uppercase;
-    letter-spacing: 0.005em;
+  .display-md,
+  .heading-xl,
+  .heading-lg,
+  .heading-md,
+  .heading-sm {
+    font-family: var(--font-display);
+    font-weight: 600;
+    word-spacing: 0.14em;
+    text-wrap: balance;
   }
-  .display-xl { font-size: clamp(3rem, 9vw, 7.75rem); line-height: 0.92; }
-  .display-lg { font-size: clamp(2.5rem, 5.6vw, 4.25rem); line-height: 0.96; }
-  .display-md { font-size: clamp(1.75rem, 3vw, 2.25rem); line-height: 1; }
+  .display-xl { font-size: clamp(3rem, 1.6rem + 6.2vw, 7.25rem); line-height: 0.95; letter-spacing: -0.04em; word-spacing: 0.12em; }
+  .display-lg { font-size: clamp(2.25rem, 1.6rem + 3vw, 3.75rem); line-height: 1.02; letter-spacing: -0.03em; }
+  .display-md { font-size: clamp(1.5rem, 1.3rem + 0.9vw, 1.875rem); line-height: 1.08; letter-spacing: -0.02em; }
+
+  .heading-xl { font-size: clamp(2.5rem, 1.7rem + 3.6vw, 4.5rem); line-height: 1; letter-spacing: -0.035em; }
+  .heading-lg { font-size: clamp(2.25rem, 1.65rem + 2.6vw, 3.75rem); line-height: 1.04; letter-spacing: -0.03em; }
+  .heading-md { font-size: clamp(1.875rem, 1.5rem + 1.7vw, 3rem); line-height: 1.08; letter-spacing: -0.025em; }
+  .heading-sm { font-size: clamp(1.5rem, 1.3rem + 0.9vw, 1.875rem); line-height: 1.15; letter-spacing: -0.02em; }
+  .heading-xs {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
 
   /* a key fact inside running text, marked like a highlighter */
   .hl {
@@ -442,26 +520,6 @@ html {
     padding: 0 0.2em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
-  }
-
-  .heading-xl {
-    @apply text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight;
-  }
-  
-  .heading-lg {
-    @apply text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight;
-  }
-  
-  .heading-md {
-    @apply text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight;
-  }
-  
-  .heading-sm {
-    @apply text-2xl md:text-3xl font-semibold;
-  }
-  
-  .heading-xs {
-    @apply text-xl md:text-2xl font-semibold;
   }
 }
 
@@ -528,34 +586,8 @@ img {
 }
 
 /* Headings never go heavier than semibold - many pages still carry
-   font-bold/font-black from before the Geist switch; this keeps them all on
-   the calmer Cloudflare-style weight without touching every page. */
+   font-bold/font-black from older passes; this keeps Clash/Satoshi headings
+   on one weight without touching every page. */
 :is(h1, h2, h3):is(.font-bold, .font-extrabold, .font-black) {
   font-weight: 600;
-}
-
-/* Platform logo marquee (components/home/PlatformMarquee.tsx) */
-@keyframes marquee-x {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.marquee-track { animation: marquee-x 50s linear infinite; }
-.marquee:hover .marquee-track { animation-play-state: paused; }
-
-/* Live level-meter bars (hero spectrum, header game card, process stepper).
-   Each bar sets its own --eq-dur / --eq-delay / --eq-min inline. Only
-   transform is animated, so it stays on the compositor (no layout work). */
-@keyframes eq-bounce {
-  0%, 100% { transform: scaleY(var(--eq-min, 0.25)); }
-  50% { transform: scaleY(1); }
-}
-.eq-bar {
-  transform-origin: bottom;
-  animation: eq-bounce var(--eq-dur, 1.2s) ease-in-out var(--eq-delay, 0s) infinite;
-  will-change: transform;
-}
-.eq-paused .eq-bar { animation-play-state: paused; }
-.group:hover .eq-paused .eq-bar { animation-play-state: running; }
-@media (prefers-reduced-motion: reduce) {
-  .eq-bar { animation: none; }
 }

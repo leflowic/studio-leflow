@@ -11,10 +11,11 @@ export default {
       // Brand type (2026-11): Geist for everything, Geist Mono for numbers,
       // codes and timestamps - a free stand-in for Cloudflare's STK Bureau
       // Sans + Apercu Mono pairing (both commercial).
+      // Single source: the CSS variables in index.css (type system 2026-12).
       fontFamily: {
-        sans: ['Geist', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
-        mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-        display: ['Anton', 'Geist', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)'],
+        display: ['var(--font-display)'],
+        mono: ['var(--font-mono)'],
       },
       borderRadius: {
         lg: "var(--radius)",

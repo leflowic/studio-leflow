@@ -767,8 +767,8 @@ app.use((req, res, next) => {
     'Content-Security-Policy',
     "default-src 'self'; " +
     "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://accounts.google.com https://www.googletagmanager.com; " +
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-    "font-src 'self' https://fonts.gstatic.com; " +
+    "style-src 'self' 'unsafe-inline'; " +
+    "font-src 'self'; " +
     "img-src 'self' data: https:; " +
     "media-src 'self' https://res.cloudinary.com; " +
     "connect-src 'self' https://api.cloudinary.com https://res.cloudinary.com https://accounts.google.com https://www.googletagmanager.com https://*.google-analytics.com; " +

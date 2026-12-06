@@ -21,18 +21,10 @@ export function FadeIn({ children, delay = 0, duration = 0.5, className }: FadeI
   );
 }
 
-export function FadeInWhenVisible({ children, delay = 0, className }: Omit<FadeInProps, 'duration'>) {
-  return (
-    <motion.div
-      // Deliberately small and quick: a long 30px float-up on every section is
-      // one of the most recognizable "template site" tells.
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+// Scroll-reveal was removed sitewide (owner, 2026-12): content that floats in
+// as you scroll is decoration, not information. Kept as a plain wrapper so the
+// existing call sites don't change. Motion is only for state, progress and
+// feedback - see CLAUDE.md "Motion".
+export function FadeInWhenVisible({ children, className }: Omit<FadeInProps, 'duration'>) {
+  return <div className={className}>{children}</div>;
 }

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { motion, useReducedMotion } from "framer-motion";
-import { Music2 } from "lucide-react";
+import { Music2, Play } from "lucide-react";
 
 type SmartLinkSummary = { slug: string; title: string; artist: string; coverUrl: string | null };
 
@@ -96,20 +96,12 @@ export default function MusicHubPage() {
                     className="track-row group flex items-center gap-4 py-3 px-2 -mx-2 rounded-xl transition-colors duration-200 hover:bg-white/[0.035]"
                     style={{ borderBottom: i < links.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none" }}
                   >
-                    {/* number swaps to a small "now playing" meter on hover */}
+                    {/* number swaps to a play arrow on hover: the row opens the song */}
                     <span className="relative w-5 h-4 shrink-0 font-mono text-[11px] text-white/25">
                       <span className="absolute inset-0 flex items-center justify-end transition-opacity duration-200 group-hover:opacity-0">
                         {String(i + 1).padStart(2, "0")}
                       </span>
-                      <span className="eq-paused absolute inset-0 flex items-end justify-end gap-[2px] opacity-0 transition-opacity duration-200 group-hover:opacity-100" aria-hidden="true">
-                        {[0, 1, 2].map(b => (
-                          <span
-                            key={b}
-                            className="eq-bar w-[2px] h-3 rounded-full bg-[#c9a27a]"
-                            style={{ ["--eq-dur" as string]: `${0.7 + b * 0.17}s`, ["--eq-delay" as string]: `${-b * 0.25}s`, ["--eq-min" as string]: 0.3 }}
-                          />
-                        ))}
-                      </span>
+                      <Play className="absolute right-0 top-0.5 w-3 h-3 fill-[#c9a27a] text-[#c9a27a] opacity-0 transition-opacity duration-200 group-hover:opacity-100" aria-hidden="true" />
                     </span>
 
                     <div
