@@ -1,3 +1,4 @@
+import { Status, type StatusTone } from "@/components/ui/status";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -76,8 +77,8 @@ function rankBadge(rank: string) {
 
 function projectStatusBadge(approved: boolean) {
   return approved
-    ? <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs">Odobren</Badge>
-    : <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-xs">Na čekanju</Badge>;
+    ? <Status tone="positive">Odobren</Status>
+    : <Status tone="pending">Na čekanju</Status>;
 }
 
 function contractTypeBadge(type: string) {
@@ -91,14 +92,14 @@ function contractTypeBadge(type: string) {
 }
 
 function invoiceStatusBadge(status: string) {
-  const map: Record<string, string> = {
-    paid:      "bg-green-500/20 text-green-400 border-green-500/30",
-    pending:   "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
-    overdue:   "bg-red-500/20 text-red-400 border-red-500/30",
-    cancelled: "bg-muted text-muted-foreground border-border",
+  const map: Record<string, { tone: StatusTone; label: string }> = {
+    paid:      { tone: "positive", label: "Plaćeno" },
+    pending:   { tone: "pending", label: "Na čekanju" },
+    overdue:   { tone: "negative", label: "Prekoračeno" },
+    cancelled: { tone: "neutral", label: "Otkazano" },
   };
-  const cls = map[status] ?? "bg-muted text-muted-foreground border-border";
-  return <Badge className={`${cls} text-xs`}>{status}</Badge>;
+  const r = map[status] ?? { tone: "neutral" as const, label: status };
+  return <Status tone={r.tone}>{r.label}</Status>;
 }
 
 function ClientDetail({ userId, onBack }: { userId: number; onBack: () => void }) {
@@ -150,7 +151,7 @@ function ClientDetail({ userId, onBack }: { userId: number; onBack: () => void }
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-lg font-bold">{user.username}</h3>
                 {rankBadge(user.rank)}
-                {user.banned && <Badge variant="destructive" className="text-xs">Banovan</Badge>}
+                {user.banned && <Status tone="negative">Banovan</Status>}
               </div>
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
                 <Mail className="w-3.5 h-3.5" />

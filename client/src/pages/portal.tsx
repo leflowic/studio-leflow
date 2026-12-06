@@ -1,9 +1,9 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -188,7 +188,7 @@ function WaveformPlayer({ version, comments, onAddComment, addingComment, onSeek
               className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 group z-10"
               style={{ left: `${(c.timestampSeconds / duration) * 100}%` }}
             >
-              <div className={`w-3 h-3 rounded-full border-2 border-zinc-900 transition-transform ${c.authorType === "producer" ? "bg-amber-500" : c.resolved ? "bg-zinc-500" : "bg-primary"}`} />
+              <MarkerTick className={`transition-[height] group-hover:h-5 ${c.authorType === "producer" ? "text-amber-500" : c.resolved ? "text-zinc-500" : "text-primary"}`} />
               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 hidden group-hover:block z-20 pointer-events-none">
                 <div className="bg-zinc-800 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs whitespace-nowrap max-w-[200px] text-left shadow-md">
                   <span className="font-mono text-amber-400">{formatTime(c.timestampSeconds)}</span>
@@ -203,7 +203,7 @@ function WaveformPlayer({ version, comments, onAddComment, addingComment, onSeek
           {/* Pending comment marker */}
           {pendingComment && (
             <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20" style={{ left: `${pendingComment.pct}%` }}>
-              <div className="w-3 h-3 rounded-full bg-green-400 border-2 border-zinc-900 animate-pulse" />
+              <MarkerTick active className="text-foreground" />
             </div>
           )}
         </div>
@@ -272,7 +272,7 @@ function WaveformPlayer({ version, comments, onAddComment, addingComment, onSeek
 function CommentRow({ comment, onJump }: { comment: PortalComment; onJump: (ts: number) => void }) {
   return (
     <div className={`flex gap-3 p-3 rounded-xl border transition-colors hover:border-zinc-700 ${comment.resolved ? "border-zinc-800/50 opacity-60" : "border-zinc-800"}`}>
-      <div className={`w-2.5 h-2.5 rounded-full mt-1 flex-shrink-0 ${comment.authorType === "producer" ? "bg-amber-500" : "bg-primary"}`} />
+      <div aria-hidden="true" className={`w-[2px] rounded-[1px] self-stretch flex-shrink-0 ${comment.authorType === "producer" ? "bg-amber-500" : "bg-primary"}`} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1 flex-wrap">
           <button
@@ -284,12 +284,10 @@ function CommentRow({ comment, onJump }: { comment: PortalComment; onJump: (ts: 
           </button>
           <span className="text-sm font-medium">{comment.authorName}</span>
           {comment.authorType === "producer" && (
-            <Badge className="text-[10px] h-4 bg-amber-500/10 text-amber-400 border-amber-500/20">Studio</Badge>
+            <span className="text-[11px] font-medium text-amber-400">Studio</span>
           )}
           {comment.resolved && (
-            <Badge className="text-[10px] h-4 bg-green-500/10 text-green-400 border-green-500/20">
-              <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" /> Rešeno
-            </Badge>
+            <Status tone="positive">Rešeno</Status>
           )}
         </div>
         <p className="text-sm text-zinc-200 leading-relaxed">{comment.text}</p>

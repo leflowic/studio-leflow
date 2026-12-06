@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useAuth } from "@/hooks/use-auth";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -815,13 +816,13 @@ function NewsletterTab() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "confirmed":
-        return <Badge className="bg-green-500">Potvrđeno</Badge>;
+        return <Status tone="positive">Potvrđeno</Status>;
       case "pending":
-        return <Badge variant="outline">Na čekanju</Badge>;
+        return <Status tone="pending">Na čekanju</Status>;
       case "unsubscribed":
-        return <Badge variant="destructive">Odjavljeno</Badge>;
+        return <Status tone="neutral">Odjavljeno</Status>;
       default:
-        return <Badge variant="secondary">{status}</Badge>;
+        return <Status tone="neutral">{status}</Status>;
     }
   };
 
@@ -1758,10 +1759,10 @@ function DashboardTab() {
 
 function rankMeta(rank: string) {
   const map: Record<string, { label: string; icon: LucideIcon; className: string }> = {
-    user: { label: "Korisnik", icon: Users, className: "bg-muted text-muted-foreground border-border" },
-    vip: { label: "VIP", icon: Crown, className: "bg-primary/15 text-primary border-primary/30" },
-    legend: { label: "Legenda", icon: Trophy, className: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30" },
-    admin: { label: "Admin", icon: Shield, className: "bg-red-500/15 text-red-400 border-red-500/30" },
+    user: { label: "Korisnik", icon: Users, className: "text-muted-foreground" },
+    vip: { label: "VIP", icon: Crown, className: "text-primary" },
+    legend: { label: "Legenda", icon: Trophy, className: "text-amber-500" },
+    admin: { label: "Admin", icon: Shield, className: "text-foreground" },
   };
   return map[rank] ?? map.user!;
 }
@@ -1770,8 +1771,8 @@ function RankBadge({ rank }: { rank: string }) {
   const r = rankMeta(rank);
   const Icon = r.icon;
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${r.className}`}>
-      <Icon className="w-3 h-3" />{r.label}
+    <span className={`inline-flex items-center gap-1 text-xs font-medium ${r.className}`}>
+      <Icon className="w-3.5 h-3.5" />{r.label}
     </span>
   );
 }
@@ -2029,7 +2030,7 @@ function UsersTab() {
                       </a>
                       <RankBadge rank={user.rank} />
                       {user.banned && (
-                        <Badge variant="destructive" className="text-xs" data-testid={`badge-banned-${user.id}`}>Banovan</Badge>
+                        <Status tone="negative" data-testid={`badge-banned-${user.id}`}>Banovan</Status>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground truncate mt-0.5" data-testid={`cell-email-${user.id}`}>{user.email}</p>
@@ -2113,15 +2114,15 @@ function UserDetailPanel({
                 <h3 className="text-lg font-bold">{user.username}</h3>
                 <RankBadge rank={user.rank} />
                 {user.role === 'admin' && (
-                  <Badge className="bg-red-500/15 text-red-400 border-red-500/30 text-xs">
-                    <Shield className="w-3 h-3 mr-1" />Admin nalog
-                  </Badge>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <Shield className="w-3.5 h-3.5" />Admin nalog
+                  </span>
                 )}
-                {user.banned && <Badge variant="destructive" className="text-xs">Banovan</Badge>}
+                {user.banned && <Status tone="negative">Banovan</Status>}
                 {user.isVerifiedArtist && (
-                  <Badge className="bg-primary/15 text-primary border-primary/30 text-xs">
-                    <BadgeCheck className="w-3 h-3 mr-1" />Verifikovan
-                  </Badge>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                    <BadgeCheck className="w-3.5 h-3.5" />Verifikovan
+                  </span>
                 )}
               </div>
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
@@ -2441,12 +2442,10 @@ function ProjectsTab() {
         {pendingProjects && pendingProjects.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {pendingProjects.map((project) => (
-              <Card key={project.id} data-testid={`card-pending-project-${project.id}`} className="border-yellow-500">
+              <Card key={project.id} data-testid={`card-pending-project-${project.id}`}>
                 <CardHeader>
                   <div className="flex items-center justify-between mb-2">
-                    <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500">
-                      Na čekanju
-                    </Badge>
+                    <Status tone="pending">Na čekanju</Status>
                   </div>
                   <CardTitle className="text-lg" data-testid={`title-pending-project-${project.id}`}>
                     {project.title}
@@ -2556,9 +2555,7 @@ function ProjectsTab() {
               <Card key={project.id} data-testid={`card-approved-project-${project.id}`}>
                 <CardHeader>
                   <div className="flex items-center justify-between mb-2">
-                    <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500">
-                      Odobreno
-                    </Badge>
+                    <Status tone="positive">Odobreno</Status>
                   </div>
                   <CardTitle className="text-lg" data-testid={`title-approved-project-${project.id}`}>
                     {project.title}
@@ -2722,9 +2719,7 @@ function UserSongsTab() {
                         <CardTitle className="text-base" data-testid={`title-song-${song.id}`}>
                           {song.songTitle}
                         </CardTitle>
-                        <Badge variant="secondary" data-testid={`status-song-${song.id}`}>
-                          Na čekanju
-                        </Badge>
+                        <Status tone="pending" data-testid={`status-song-${song.id}`}>Na čekanju</Status>
                       </div>
                       <CardDescription data-testid={`artist-song-${song.id}`}>
                         {song.artistName}
@@ -2794,9 +2789,7 @@ function UserSongsTab() {
                         <CardTitle className="text-base" data-testid={`title-approved-song-${song.id}`}>
                           {song.songTitle}
                         </CardTitle>
-                        <Badge variant="default" data-testid={`status-approved-song-${song.id}`}>
-                          Odobreno
-                        </Badge>
+                        <Status tone="positive" data-testid={`status-approved-song-${song.id}`}>Odobreno</Status>
                         <Badge variant="secondary" className="flex items-center gap-1" data-testid={`votes-song-${song.id}`}>
                           <Heart className="h-3 w-3" />
                           {song.votesCount} glasova
@@ -3186,18 +3179,12 @@ function InvoicesTab() {
                         {invoice.amount} {invoice.currency}
                       </td>
                       <td className="p-2">
-                        <Badge
-                          variant={
-                            invoice.status === "paid"
-                              ? "default"
-                              : invoice.status === "overdue"
-                              ? "destructive"
-                              : "secondary"
-                          }
+                        <Status
+                          tone={invoice.status === "paid" ? "positive" : invoice.status === "overdue" ? "negative" : invoice.status === "cancelled" ? "neutral" : "pending"}
                           data-testid={`badge-invoice-status-${invoice.id}`}
                         >
-                          {invoice.status}
-                        </Badge>
+                          {({ paid: "Plaćeno", pending: "Na čekanju", overdue: "Prekoračeno", cancelled: "Otkazano" } as Record<string, string>)[invoice.status] ?? invoice.status}
+                        </Status>
                       </td>
                       <td className="p-2">
                         {new Date(invoice.dueDate).toLocaleDateString("sr-RS")}

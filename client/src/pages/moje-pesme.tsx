@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -9,7 +10,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Music, Trash2, CheckCircle2, Clock, AlertCircle, Youtube, Plus, ExternalLink } from "lucide-react";
 import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import {
@@ -218,15 +218,9 @@ export default function MojePesme() {
                           <div className="flex items-center gap-2 flex-wrap mb-1">
                             <p className="font-semibold truncate" data-testid={`song-title-${song.id}`}>{song.songTitle}</p>
                             {song.approved ? (
-                              <Badge className="gap-1 bg-green-500/10 text-green-600 border-green-500/20 hover:bg-green-500/10 text-[11px] px-2 py-0.5" data-testid={`badge-approved-${song.id}`}>
-                                <CheckCircle2 className="h-3 w-3" />
-                                Odobreno
-                              </Badge>
+                              <Status tone="positive" data-testid={`badge-approved-${song.id}`}>Odobreno</Status>
                             ) : (
-                              <Badge variant="secondary" className="gap-1 text-[11px] px-2 py-0.5" data-testid={`badge-pending-${song.id}`}>
-                                <Clock className="h-3 w-3" />
-                                Na čekanju
-                              </Badge>
+                              <Status tone="pending" data-testid={`badge-pending-${song.id}`}>Na čekanju</Status>
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground truncate">

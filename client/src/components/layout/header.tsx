@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import {
@@ -521,7 +522,7 @@ export function Header() {
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                 {!mobileMenuOpen && unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-destructive rounded-full" />
+                  <span aria-hidden="true" className="absolute bottom-1 left-1/2 -translate-x-1/2 w-3 h-[2px] rounded-[1px] bg-primary" />
                 )}
               </button>
             </div>

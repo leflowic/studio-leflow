@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { lazy, Suspense, useRef, useState } from "react";
 import { NEWS_CATEGORIES } from "@shared/news";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -10,7 +11,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
   Select,
@@ -91,8 +91,8 @@ type FormState = typeof emptyForm;
 
 function statusBadge(status: string) {
   return status === "published"
-    ? <Badge className="bg-green-500/15 text-green-400 border-green-500/30 text-xs">Objavljeno</Badge>
-    : <Badge className="bg-muted text-muted-foreground border-border text-xs">Nacrt</Badge>;
+    ? <Status tone="positive">Objavljeno</Status>
+    : <Status tone="neutral">Nacrt</Status>;
 }
 
 export function NewsTab() {

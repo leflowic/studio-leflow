@@ -202,10 +202,10 @@ export function CalendarTab() {
                       {day}
                     </span>
                     {cfg && (
-                      <span className={cn("w-1.5 h-1.5 rounded-full", cfg.dot)} />
+                      <span className={cn("w-2.5 h-[2px] rounded-[1px]", cfg.dot)} />
                     )}
                     {existing?.note && (
-                      <span className="absolute bottom-1 right-1 w-1 h-1 rounded-full bg-white/30" />
+                      <span className="absolute bottom-1 right-1 w-[2px] h-1.5 rounded-[1px] bg-foreground/30" />
                     )}
                   </button>
                 );
@@ -219,12 +219,12 @@ export function CalendarTab() {
           <div className="flex flex-wrap gap-4 pt-3">
             {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
               <div key={key} className="flex items-center gap-1.5">
-                <span className={cn("w-2 h-2 rounded-full", cfg.dot)} />
+                <span className={cn("w-3 h-[2px] rounded-[1px]", cfg.dot)} />
                 <span className="text-xs text-muted-foreground">{cfg.label}</span>
               </div>
             ))}
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-primary" />
+              <span className="w-3 h-[2px] rounded-[1px] bg-primary" />
               <span className="text-xs text-muted-foreground">Danas</span>
             </div>
           </div>

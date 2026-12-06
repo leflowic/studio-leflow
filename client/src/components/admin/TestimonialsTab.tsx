@@ -1,8 +1,8 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -70,9 +70,9 @@ export function TestimonialsTab() {
                   <p className="text-xs text-muted-foreground">o poslu: {t.jobTitle}</p>
                 </div>
               </div>
-              <Badge variant={t.status === "approved" ? "default" : t.status === "rejected" ? "destructive" : "secondary"}>
+              <Status tone={t.status === "approved" ? "positive" : t.status === "rejected" ? "negative" : "pending"}>
                 {STATUS_LABEL[t.status]}
-              </Badge>
+              </Status>
             </div>
           </CardHeader>
           <CardContent className="space-y-3">

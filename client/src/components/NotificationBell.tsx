@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -115,7 +116,7 @@ export function NotificationBell() {
                   href={n.postId ? "/zajednica" : "/zajednica"}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    "flex items-start gap-3 px-4 py-3 hover:bg-muted/50 transition-colors border-b border-border/20 last:border-0",
+                    "relative flex items-start gap-3 px-4 py-3 hover:bg-muted/50 transition-colors border-b border-border/20 last:border-0",
                     !n.read && "bg-primary/5"
                   )}
                 >
@@ -144,7 +145,7 @@ export function NotificationBell() {
                       {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true, locale: srLatn })}
                     </p>
                   </div>
-                  {!n.read && <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0 mt-1.5" />}
+                  {!n.read && <><UnreadRail /><span className="sr-only">Nepročitano</span></>}
                 </Link>
               ))
             )}

@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { Lock, User, KeyRound, MessageCircle, Phone, Mail, Instagram, ArrowUpRight } from "lucide-react";
 import leflowLogo from "@/assets/leflow-logo.png";
 import { motion } from "framer-motion";
@@ -227,10 +228,7 @@ export default function MaintenancePage() {
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
           <section>
-            <p className="inline-flex items-center gap-2 text-sm font-medium text-amber-600 dark:text-amber-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              Planirano održavanje
-            </p>
+            <Status tone="pending" className="text-sm">Planirano održavanje</Status>
             <h1 className="mt-6 text-4xl md:text-6xl font-semibold tracking-[-0.035em] leading-[1.05]">
               Sajt je trenutno u održavanju
             </h1>
@@ -270,10 +268,7 @@ export default function MaintenancePage() {
                         <span className="block text-sm font-medium">{s.label}</span>
                         <span className="block text-xs text-muted-foreground mt-0.5">{s.note}</span>
                       </span>
-                      <span className={`inline-flex items-center gap-1.5 text-xs font-medium shrink-0 ${s.ok ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${s.ok ? "bg-emerald-500" : "bg-amber-500"}`} />
-                        {s.ok ? "Dostupno" : "Održavanje"}
-                      </span>
+                      <Status tone={s.ok ? "positive" : "pending"} className="shrink-0">{s.ok ? "Dostupno" : "Održavanje"}</Status>
                     </>
                   );
                   return (

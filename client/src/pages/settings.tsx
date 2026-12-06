@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useMutation } from "@tanstack/react-query";
@@ -9,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import {
   User, Mail, Lock, AlertCircle, Camera, Loader2, Trash2,
   ShieldCheck, ShieldX, Calendar, Crown, CheckCircle2, Eye, EyeOff, Users,
@@ -298,13 +298,13 @@ export default function Settings() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-xl font-bold truncate">{user?.username}</h1>
                   {isAdmin && (
-                    <Badge variant="default" className="gap-1 text-xs">
-                      <Crown className="w-3 h-3" /> Admin
-                    </Badge>
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                      <Crown className="w-3.5 h-3.5" /> Admin
+                    </span>
                   )}
                   {user?.emailVerified
-                    ? <Badge variant="outline" className="gap-1 text-xs text-green-600 border-green-500/30 bg-green-500/10"><ShieldCheck className="w-3 h-3" /> Verifikovano</Badge>
-                    : <Badge variant="outline" className="gap-1 text-xs text-red-500 border-red-500/30 bg-red-500/10"><ShieldX className="w-3 h-3" /> Nije verifikovano</Badge>
+                    ? <Status tone="positive">Verifikovano</Status>
+                    : <Status tone="negative">Nije verifikovano</Status>
                   }
                 </div>
                 <p className="text-sm text-muted-foreground">{user?.email}</p>

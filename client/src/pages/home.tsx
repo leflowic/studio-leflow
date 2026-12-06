@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Music, ArrowRight, Play, AlertCircle, Gamepad2, X } from "lucide-react";
@@ -337,18 +338,10 @@ export default function Home() {
             </Link>
             {user?.emailVerified && (
               <Link href="/igra" className="w-full sm:w-auto">
-                <Button size="lg" variant="outline" className="w-full sm:w-auto text-base bg-transparent relative">
+                <Button size="lg" variant="outline" className="w-full sm:w-auto text-base bg-transparent">
                   <Gamepad2 className="mr-2 w-5 h-5" />
                   Pogodi Pesmu
-                  {gameIsLive && (
-                    <span className="absolute -top-1.5 -right-1.5 flex items-center gap-0.5 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                      <span className="relative flex h-1.5 w-1.5">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
-                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white" />
-                      </span>
-                      LIVE
-                    </span>
-                  )}
+                  {gameIsLive && <Status tone="live" className="ml-1">Uživo</Status>}
                 </Button>
               </Link>
             )}

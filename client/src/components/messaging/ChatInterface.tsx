@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -747,23 +748,13 @@ export default function ChatInterface({ selectedUserId, onBack }: ChatInterfaceP
               userId={selectedUserId}
               className="w-10 h-10"
             />
-            {otherUser?.online && (
-              <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-card" aria-label="Online" />
-            )}
           </span>
           <span className="min-w-0">
             <span className="block font-semibold text-[15px] truncate leading-tight">{otherUser?.username || "Učitavanje..."}</span>
             <span className="block text-xs text-muted-foreground leading-tight mt-0.5 h-4">
               {otherUserTyping ? (
-                <span className="inline-flex items-center gap-1 text-primary">
-                  piše
-                  <span className="inline-flex gap-0.5 items-end">
-                    {[0, 1, 2].map(i => (
-                      <span key={i} className="w-1 h-1 bg-primary rounded-full animate-bounce" style={{ animationDelay: `${i * 0.15}s` }} />
-                    ))}
-                  </span>
-                </span>
-              ) : otherUser?.online ? "Online" : otherUser?.lastSeen ? formatLastSeen(otherUser.lastSeen) : ""}
+                <span className="text-primary">piše...</span>
+              ) : otherUser?.online ? <Status tone="live">Na mreži</Status> : otherUser?.lastSeen ? formatLastSeen(otherUser.lastSeen) : ""}
             </span>
           </span>
         </a>

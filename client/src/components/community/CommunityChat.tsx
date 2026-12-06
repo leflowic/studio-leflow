@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -56,8 +57,8 @@ function RankBadge({ rank }: { rank: string }) {
   if (!cfg.label) return null;
   const Icon = cfg.icon;
   return (
-    <span className={cn("inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full", cfg.light, cfg.color)}>
-      {Icon && <Icon className="w-2.5 h-2.5" />}
+    <span className={cn("inline-flex items-center gap-1 text-[11px] font-medium", cfg.color)}>
+      {Icon && <Icon className="w-3 h-3" />}
       {cfg.label}
     </span>
   );
@@ -319,10 +320,7 @@ export function CommunityChat() {
             <h3 className="font-semibold text-sm">Chat zajednice</h3>
             <p className="text-xs text-muted-foreground">Real-time razgovor</p>
           </div>
-          <div className="ml-auto flex items-center gap-1.5 text-xs text-green-500 font-medium">
-            <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-            LIVE
-          </div>
+          <Status tone="live" className="ml-auto">Uživo</Status>
         </div>
         <div className="py-14 px-6 text-center">
           <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center mx-auto mb-3">
@@ -348,10 +346,7 @@ export function CommunityChat() {
           <p className="text-[11px] text-muted-foreground">{messages.length} poruk{messages.length === 1 ? "a" : "a"}</p>
         </div>
         <div className="ml-auto flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-green-500 font-medium">
-            <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-            LIVE
-          </div>
+          <Status tone="live">Uživo</Status>
           {isAdmin && messages.length > 0 && (
             <AlertDialog>
               <AlertDialogTrigger asChild>

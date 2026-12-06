@@ -1,10 +1,10 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -47,8 +47,8 @@ type VersionWithCount = PortalVersion & { commentCount: number };
 
 function CommentItem({ comment, onResolve }: { comment: PortalComment; onResolve: (id: number) => void }) {
   return (
-    <div className={`flex items-start gap-3 p-3 rounded-lg border ${comment.resolved ? "border-border opacity-50" : "border-border bg-card"}`}>
-      <div className={`mt-1 w-2.5 h-2.5 rounded-full flex-shrink-0 ${comment.authorType === "producer" ? "bg-primary" : "bg-muted-foreground"}`} />
+    <div className={`flex items-stretch gap-3 p-3 rounded-lg border ${comment.resolved ? "border-border opacity-50" : "border-border bg-card"}`}>
+      <div aria-hidden="true" className={`w-[2px] rounded-[1px] flex-shrink-0 ${comment.authorType === "producer" ? "bg-primary" : "bg-muted-foreground/50"}`} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
           <span className="text-xs font-mono text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">
@@ -110,17 +110,15 @@ function VersionPanel({ version, token, onDelete }: { version: VersionWithCount;
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-sm">{version.versionName}</span>
             {version.approved ? (
-              <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs">
-                <CheckCircle2 className="w-3 h-3 mr-1" /> Odobreno
-              </Badge>
+              <Status tone="positive">Odobreno</Status>
             ) : (
-              <Badge variant="outline" className="text-xs text-muted-foreground">Na čekanju</Badge>
+              <Status tone="pending">Na čekanju</Status>
             )}
             {comments.filter(c => !c.resolved).length > 0 && (
-              <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-xs">
-                <MessageCircle className="w-3 h-3 mr-1" />
-                {comments.filter(c => !c.resolved).length} novih
-              </Badge>
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span className="font-mono">{comments.filter(c => !c.resolved).length}</span> novih
+              </span>
             )}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -452,9 +450,9 @@ export function PortalTab() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-semibold truncate">{p.name}</h3>
                       {p.unresolvedComments > 0 && (
-                        <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-xs">
-                          <MessageCircle className="w-3 h-3 mr-1" /> {p.unresolvedComments} nov{p.unresolvedComments === 1 ? "i" : "ih"}
-                        </Badge>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                          <MessageCircle className="w-3.5 h-3.5" /> <span className="font-mono">{p.unresolvedComments}</span> nov{p.unresolvedComments === 1 ? "i" : "ih"}
+                        </span>
                       )}
                     </div>
                     <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground">

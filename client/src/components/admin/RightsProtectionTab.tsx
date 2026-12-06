@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest, getAuthToken } from "@/lib/queryClient";
@@ -305,9 +306,9 @@ export function RightsProtectionTab() {
                     <p className="text-[10px] truncate text-muted-foreground">{m.creatorName}</p>
                   </div>
                   {m.exactMatch ? (
-                    <span className="text-[10px] font-semibold px-2 py-1 rounded-lg shrink-0 bg-red-500/15 text-red-400">Isti fajl</span>
+                    <Status tone="negative" className="shrink-0">Isti fajl</Status>
                   ) : (
-                    <span className="text-[10px] font-semibold px-2 py-1 rounded-lg shrink-0 bg-primary/10 text-primary">{m.similarity}% sličnost</span>
+                    <span className="text-xs font-medium shrink-0 text-primary"><span className="font-mono">{m.similarity}%</span> sličnost</span>
                   )}
                 </div>
               ))}

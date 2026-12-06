@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -5,7 +6,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { AvatarWithInitials } from "@/components/ui/avatar-with-initials";
 import { SEO } from "@/components/SEO";
 import { useToast } from "@/hooks/use-toast";
@@ -367,12 +367,6 @@ export default function IgraPage() {
 
             {/* Play button */}
             <div className="relative">
-              {playing && (
-                <>
-                  <span className="absolute inset-0 rounded-full bg-primary/20 animate-ping" style={{ margin: '-16px' }} />
-                  <span className="absolute inset-0 rounded-full bg-primary/10 animate-ping [animation-delay:0.3s]" style={{ margin: '-28px' }} />
-                </>
-              )}
               <button
                 onClick={playClip}
                 disabled={!canPlay}
@@ -626,12 +620,10 @@ export default function IgraPage() {
                   <span className="font-bold text-sm">Dnevni izazov</span>
                 </div>
                 {data?.available && !alreadyPlayed && (
-                  <Badge className="bg-primary/15 hover:bg-primary/15 text-primary border border-primary/30 text-xs">
-                    Otvoreno
-                  </Badge>
+                  <Status tone="live">Otvoreno</Status>
                 )}
                 {alreadyPlayed && (
-                  <Badge variant="outline" className="text-xs">Odigrano</Badge>
+                  <Status tone="positive">Odigrano</Status>
                 )}
               </div>
               <div className="p-6">
@@ -651,7 +643,7 @@ export default function IgraPage() {
                       <span className="font-bold text-sm">Nedeljna tabela</span>
                     </div>
                     {leaderboardData.prize ? (
-                      <span className="text-[11px] text-muted-foreground bg-muted/60 rounded-full px-2.5 py-1 font-medium">
+                      <span className="text-xs text-muted-foreground font-medium">
                         Nagrada: {leaderboardData.prize.prizeDescription}
                       </span>
                     ) : leaderboardData.coinRewards?.length ? (

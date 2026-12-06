@@ -1,3 +1,4 @@
+import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -81,17 +82,17 @@ type DashboardOverview = {
 };
 
 const statusConfig = {
-  waiting:     { label: "Čekanje",  Icon: Clock,        bg: "bg-yellow-500/10", text: "text-yellow-500", dot: "bg-yellow-500" },
-  in_progress: { label: "U toku",   Icon: Loader2,      bg: "bg-primary/10",    text: "text-primary",    dot: "bg-primary" },
-  completed:   { label: "Završeno", Icon: CheckCircle2, bg: "bg-green-500/10",  text: "text-green-500",  dot: "bg-green-500" },
-  cancelled:   { label: "Otkazano", Icon: XCircle,      bg: "bg-red-500/10",    text: "text-red-500",    dot: "bg-red-500" },
+  waiting:     { label: "Čekanje",  Icon: Clock,        tone: "pending" as const },
+  in_progress: { label: "U toku",   Icon: Loader2,      tone: "progress" as const },
+  completed:   { label: "Završeno", Icon: CheckCircle2, tone: "positive" as const },
+  cancelled:   { label: "Otkazano", Icon: XCircle,      tone: "neutral" as const },
 };
 
 const invoiceStatusConfig = {
-  pending:   { label: "Na čekanju",  bg: "bg-yellow-500/10", text: "text-yellow-500" },
-  paid:      { label: "Plaćeno",     bg: "bg-green-500/10",  text: "text-green-500" },
-  overdue:   { label: "Prekoračeno", bg: "bg-red-500/10",    text: "text-red-500" },
-  cancelled: { label: "Otkazano",    bg: "bg-zinc-500/10",   text: "text-zinc-400" },
+  pending:   { label: "Na čekanju",  tone: "pending" as const },
+  paid:      { label: "Plaćeno",     tone: "positive" as const },
+  overdue:   { label: "Prekoračeno", tone: "negative" as const },
+  cancelled: { label: "Otkazano",    tone: "neutral" as const },
 };
 
 const contractTypeLabel: Record<string, string> = {
@@ -298,14 +299,14 @@ export default function Dashboard() {
                       const s = invoiceStatusConfig[key];
                       return (
                         <div key={inv.id} className="flex items-center gap-3 p-3 rounded-xl border border-border/40 hover:border-border hover:bg-muted/30 transition-colors">
-                          {isOverdue && <AlertCircle className={`w-4 h-4 shrink-0 ${s.text}`} />}
+                          {isOverdue && <AlertCircle className={`w-4 h-4 shrink-0 text-destructive`} />}
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium truncate">Faktura <span className="font-mono">#{inv.invoiceNumber}</span></p>
                             <p className="text-xs text-muted-foreground">Rok: <span className="font-mono">{format(new Date(inv.dueDate), "dd.MM.yyyy.")}</span></p>
                           </div>
                           <div className="text-right shrink-0">
                             <p className="text-sm font-semibold font-mono">{parseFloat(inv.amount).toLocaleString("sr-RS", { minimumFractionDigits: 2 })} {inv.currency}</p>
-                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${s.bg} ${s.text}`}>{s.label}</span>
+                            <Status tone={s.tone} className="mt-1">{s.label}</Status>
                           </div>
                         </div>
                       );
@@ -334,10 +335,7 @@ export default function Dashboard() {
                         <p className="text-sm font-medium truncate">{project.title}</p>
                         <p className="text-xs text-muted-foreground">{project.genre} · <span className="font-mono">{format(new Date(project.uploadDate), "dd.MM.yyyy.")}</span></p>
                       </div>
-                      <div className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${s.bg} ${s.text}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-                        {s.label}
-                      </div>
+                      <Status tone={s.tone}>{s.label}</Status>
                     </div>
                   );
                 })}
