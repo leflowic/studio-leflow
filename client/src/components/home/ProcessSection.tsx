@@ -1,3 +1,4 @@
+import { SectionIndex } from "@/components/home/HomeSections";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -223,6 +224,7 @@ export function ProcessSection() {
       <div className="max-w-7xl mx-auto px-4 md:px-6">
         <div className="grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-20 items-start">
           <div>
+            <SectionIndex n={3} />
             <h2 className="display-lg mb-5">Kako izgleda saradnja</h2>
             <p className="text-lg text-muted-foreground mb-10 max-w-xl">
               Sa nalogom na sajtu posao pratite sami, bez jurenja producenta porukama. Nalog je besplatan.

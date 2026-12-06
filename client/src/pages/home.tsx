@@ -366,6 +366,8 @@ export default function Home() {
             decoding="async"
             className="absolute inset-0 w-full h-full object-cover grayscale opacity-80 [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_60%,transparent)] md:[mask-image:radial-gradient(ellipse_70%_75%_at_50%_55%,black_35%,transparent_78%)]"
           />
+          {/* analog grain, masked like the photo so it never shows past it */}
+          <div aria-hidden="true" className="grain absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_60%,transparent)] md:[mask-image:radial-gradient(ellipse_70%_75%_at_50%_55%,black_35%,transparent_78%)]" />
         </div>
       </section>
 

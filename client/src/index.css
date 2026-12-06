@@ -522,6 +522,29 @@ a:focus-visible > .btn-fill .roll-text > span + span { transform: translateY(0);
   overflow: hidden;
   --btn-fill: hsl(var(--primary));
 }
+/* Signature CTA (owner's "Refined Industrial Editorial" spec, 2026-12-06):
+   near-square corners, and filled CTAs get the logo's slanted right edge.
+   The arrow at the end nudges forward on hover. Keyboard focus drops the
+   cut so the focus ring isn't clipped. */
+.btn-fill.btn-fill { border-radius: 2px; }
+.btn-fill.bg-primary {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  padding-right: calc(1.5rem + 8px);
+}
+.btn-fill.bg-primary:focus-visible { clip-path: none; }
+.btn-fill > svg:last-child { transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (hover: hover) {
+  .btn-fill:hover > svg:last-child,
+  a:hover > .btn-fill > svg:last-child { transform: translateX(3px); }
+}
+
+/* Analog grain over studio photos (.grain on an absolutely placed layer). */
+.grain {
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+}
 /* text and border change color at the pace of the sweep, not instantly */
 .btn-fill:not(.bg-primary) {
   transition: color 420ms cubic-bezier(0.65, 0, 0.35, 1), border-color 420ms cubic-bezier(0.65, 0, 0.35, 1);
