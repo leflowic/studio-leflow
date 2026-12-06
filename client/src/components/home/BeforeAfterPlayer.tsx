@@ -7,7 +7,6 @@ import { useEditMode } from "@/contexts/EditModeContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, getAuthToken } from "@/lib/queryClient";
 import { FadeInWhenVisible } from "@/components/motion/FadeIn";
-import { WaveDivider } from "@/components/WaveDivider";
 
 // Before/after A/B player. Data lives in cms_content (page "home", section
 // "beforeafter", keys ba_<n>_title / _artist / _before / _after), edited in
@@ -236,8 +235,8 @@ export function BeforeAfterSection({ getCms }: { getCms: GetCms }) {
         <FadeInWhenVisible>
           <div className="grid lg:grid-cols-[1fr_1.4fr] gap-10 lg:gap-16 items-start">
             <div>
-              <WaveDivider className="mb-6" align="start" />
-              <h2 className="heading-lg mb-4">Čujte razliku</h2>
+
+              <h2 className="display-lg mb-5">Čujte razliku</h2>
               <p className="text-lg text-muted-foreground">
                 Isti snimak pre i posle miksa i masteringa. Pustite pesmu i prebacujte između verzija dok svira.
               </p>

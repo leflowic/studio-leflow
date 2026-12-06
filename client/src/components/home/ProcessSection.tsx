@@ -135,7 +135,7 @@ export function ProcessSection() {
         <FadeInWhenVisible>
           <div className="grid lg:grid-cols-[1.2fr_1fr] gap-12 lg:gap-20 items-start">
             <div>
-              <h2 className="heading-lg mb-4">Kako izgleda saradnja</h2>
+              <h2 className="display-lg mb-5">Kako izgleda saradnja</h2>
               <p className="text-lg text-muted-foreground mb-10 max-w-xl">
                 Sa nalogom na sajtu posao pratite sami, bez jurenja producenta porukama. Nalog je besplatan.
               </p>

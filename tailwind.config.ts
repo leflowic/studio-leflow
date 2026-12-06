@@ -14,6 +14,7 @@ export default {
       fontFamily: {
         sans: ['Geist', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
         mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        display: ['Anton', 'Geist', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         lg: "var(--radius)",

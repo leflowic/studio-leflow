@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { FAQ } from "@/lib/faq";
 
 interface SEOProps {
   title?: string;
@@ -288,55 +289,10 @@ export const pageStructuredData = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "name": "Česta Pitanja - Studio LeFlow",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "Da li moram da dođem sa gotovim tekstom?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Da, obavezno. Sesija snimanja je tu da snimimo ono što si kreirao, ne da pišemo pesmu. Dođi potpuno spreman."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Mogu li da dođem kao potpuni početnik?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Tehnički da, ali ne preporučujemo. Studio je opremljen vrhunskom profesionalnom opremom. Ako si početnik, stekni iskustvo na pristupačnijoj opremi, pa kad si spreman - vrata su otvorena."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Šta dobijam na kraju sesije?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Zavisi od dogovorene usluge. Za snimanje dobijaš minimalno obrađen demo. Za snimanje + mix/master dobijaš demo spreman za dalju distribuciju."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Koliko revizija je uključeno?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Za sve usluge uključene su 2 besplatne revizije. Dodatne revizije se naplaćuju posebno."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Kako da zakažem termin?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Najbrže putem WhatsApp-a ili Instagram DM-a. Kontakt informacije su dostupne na stranici za kontakt na studioleflow.com/kontakt."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Da li snimate samo vokal ili i instrumente?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Primarno snimamo vokal. Za instrumentale i produkciju radimo custom bitove - žanrovi uključuju Hip-Hop, Pop, R&B, Trap i Balkan muziku."
-        }
-      }
-    ]
+    "mainEntity": FAQ.map(f => ({
+      "@type": "Question",
+      "name": f.q,
+      "acceptedAnswer": { "@type": "Answer", "text": f.a },
+    })),
   }
 };

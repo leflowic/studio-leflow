@@ -96,3 +96,9 @@ Feature reference split out of CLAUDE.md (2026-11-26). The cross-cutting rules i
 - `ProcessSection` stepper plays once when 50% in view: stages tick off up to "Mix", a 3-bar meter sits next to "u toku", then the timestamped comment slides in.
 - Header Studio menu, Pogodi Pesmu card: its bars animate only while hovered (`.eq-paused`). Same on the music.studioleflow.com hub: a track row's number turns into a 3-bar meter on hover. The 404 waveform keeps stuttering after its reveal.
 - All use `.eq-bar` / `@keyframes eq-bounce` in `index.css` (transform-only, per-bar `--eq-dur/--eq-delay/--eq-min`), and all stop under `prefers-reduced-motion`. Keep new motion to this kind of audio motif, one per section.
+
+## Homepage layout (2026-12, after edo.gg)
+
+Few sections, each with one job, centered, with a big condensed Anton heading (`.display-*`) and alternating `bg-background` / `bg-muted/40` instead of borders. Order: hero (CMS title + subtitle, glowing primary CTA `CTA_GLOW`, a mono fact line, B/W studio photo fading out under it with `HeroSpectrum`), `PlatformMarquee`, **O studiju** (one large paragraph with key facts marked `.hl`), **Usluge** (offer cards: tinted top with title + "Pošaljite upit", "Šta dobijate", "Šta nam treba od vas" - no prices), Čujte razliku, Kako izgleda saradnja, **Šta kažu klijenti** (bento, first testimonial large, plus the Google reviews button), **Česta pitanja** (accordion), closing CTA. Blocks live in `client/src/components/home/HomeSections.tsx`.
+
+The FAQ list is `client/src/lib/faq.ts` - the homepage accordion and the FAQPage JSON-LD in `SEO.tsx` both read it, so edit questions there only. The old equipment and "Kako radimo" sections and `ParallaxHero` are no longer on the homepage. Hero/services/CTA text keeps the same CMS keys.
