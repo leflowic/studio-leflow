@@ -286,9 +286,28 @@ export default function Home() {
         ]}
       />
 
-      {/* Hero: headline on top, the studio photo below it fading into the page */}
-      <section className="relative overflow-hidden">
-        <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-6 pt-10 md:pt-16 text-center">
+      {/* Hero: the studio photo fills the background and feathers into the
+          page color at the bottom (owner, 2026-12-06) */}
+      <section className="relative overflow-hidden flex items-center min-h-[calc(100svh-4rem)] md:min-h-[86vh]">
+        {/* LCP image (same small WebPs as before, preloaded in index.html) */}
+        <img
+          src="/equipment/hero-studio-background.jpg"
+          srcSet="/equipment/hero-studio-background-720.webp 720w, /equipment/hero-studio-background-1080.webp 1080w"
+          sizes="100vw"
+          alt=""
+          aria-hidden="true"
+          // @ts-expect-error - fetchpriority is valid HTML, React 18 types lag behind
+          fetchpriority="high"
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover object-[50%_60%] grayscale"
+        />
+        {/* readability scrim + feather: darker behind the text, fully the page
+            color at the bottom edge so the photo melts into the next section */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[linear-gradient(to_bottom,hsl(var(--background)/0.6)_0%,hsl(var(--background)/0.62)_45%,hsl(var(--background)/0.85)_75%,hsl(var(--background))_100%)]"
+        />
+        <div className="relative z-10 w-full max-w-6xl mx-auto px-4 md:px-6 py-16 md:py-24 text-center">
           {announcement?.isActive && announcement.message && (
             <motion.div
               className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-destructive/15 border border-destructive/40 max-w-md mx-auto mb-8"
@@ -317,7 +336,7 @@ export default function Home() {
               contentKey="subtitle"
               value={getCmsValue("hero", "subtitle", "Tvoja pesma. Radio-ready zvuk.")}
               as="p"
-              className="mt-5 text-lg md:text-2xl text-muted-foreground font-medium max-w-2xl mx-auto"
+              className="mt-5 text-lg md:text-2xl text-foreground/85 font-medium max-w-2xl mx-auto"
             />
           </div>
 
@@ -358,20 +377,6 @@ export default function Home() {
           </p>
 
           <GameAnnouncement />
-        </div>
-
-        {/* LCP image (same small WebPs as before, preloaded in index.html) */}
-        <div className="relative -mt-6 md:-mt-10 h-[44vh] md:h-[60vh] max-w-[1500px] mx-auto">
-          <img
-            src="/equipment/hero-studio-background.jpg"
-            srcSet="/equipment/hero-studio-background-720.webp 720w, /equipment/hero-studio-background-1080.webp 1080w"
-            sizes="100vw"
-            alt="Studio LeFlow, Beograd"
-            // @ts-expect-error - fetchpriority is valid HTML, React 18 types lag behind
-            fetchpriority="high"
-            decoding="async"
-            className="absolute inset-0 w-full h-full object-cover grayscale opacity-80 [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_60%,transparent)] md:[mask-image:radial-gradient(ellipse_70%_75%_at_50%_55%,black_35%,transparent_78%)]"
-          />
         </div>
       </section>
 
