@@ -119,7 +119,7 @@ export function PlatformStrip() {
     if (!el) return;
     if (!("IntersectionObserver" in window)) { setLive(true); return; }
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { setLive(true); io.disconnect(); }
+      if (e?.isIntersecting) { setLive(true); io.disconnect(); }
     }, { threshold: 0.45 });
     io.observe(el);
     return () => io.disconnect();
