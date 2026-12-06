@@ -30,7 +30,7 @@ test("weekly report email: correct Serbian plurals and escaped titles", () => {
   assert.match(html, />\s*1<\/span>\s*<span[^>]*> posetilac</);
   assert.match(html, />\s*3<\/span>\s*<span[^>]*> posetioca</);
   assert.match(html, />\s*12<\/span>\s*<span[^>]*> posetilaca</);
-  assert.match(html, /imali 16 posetilaca/);
+  assert.match(html, />16<\/td>[\s\S]*?posetilaca ukupno/);
   assert.ok(!html.includes("<script>alert(1)</script>"), "link titles must be HTML-escaped");
   assert.ok(html.includes("&lt;script&gt;"));
   assert.match(html, /najviše preko Spotify/);

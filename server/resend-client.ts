@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { htmlToText } from './email/design-system';
 
 // Cache credentials to avoid repeated API calls
 let cachedCredentials: { apiKey: string; fromEmail: string } | null = null;
@@ -77,7 +78,10 @@ export async function getResendClient() {
 
 // Helper function to extract verification code from HTML
 function extractVerificationCode(html: string): string | null {
-  // Try to extract 6-digit code from HTML
+  // The OTP panel marks its code (email/design-system.ts EmailOTP); fall back
+  // to the first 6-digit number for anything else
+  const marked = html.match(/data-otp="(\d{6})"/);
+  if (marked?.[1]) return marked[1];
   const codeMatch = html.match(/\b(\d{6})\b/);
   return codeMatch?.[1] ?? null;
 }
@@ -87,6 +91,7 @@ export async function sendEmail({
   to,
   subject,
   html,
+  text,
   attachments,
   replyTo,
   headers,
@@ -94,6 +99,8 @@ export async function sendEmail({
   to: string;
   subject: string;
   html: string;
+  /** Plain-text part; derived from the HTML when omitted. */
+  text?: string;
   replyTo?: string;
   headers?: Record<string, string>;
   attachments?: Array<{
@@ -119,6 +126,7 @@ export async function sendEmail({
       to,
       subject,
       html,
+      text: text ?? htmlToText(html),
       // The SDK maps camelCase options to the API's snake_case itself - passing
       // reply_to / content_type directly was silently dropped (replies used to
       // go to the noreply address).

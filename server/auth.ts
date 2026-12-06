@@ -209,7 +209,7 @@ export function setupAuth(app: Express) {
         const result = await sendEmail({
           to: validatedData.email,
           subject: 'Verifikacioni kod za Studio LeFlow',
-          html: verificationEmail(verificationCode, validatedData.username),
+          html: verificationEmail(verificationCode, validatedData.username, expiresAt),
         });
         console.log(`[AUTH] Verification email sent successfully to ${validatedData.email}. Message ID: ${result.messageId}`);
       } catch (emailError: any) {

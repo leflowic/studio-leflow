@@ -806,7 +806,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await sendEmail({
           to: email,
           subject: 'Novi verifikacioni kod - Studio LeFlow',
-          html: resendVerificationEmail(verificationCode),
+          html: resendVerificationEmail(verificationCode, new Date(pendingUser.expiresAt)),
         });
         return res.json({ success: true, message: "Novi verifikacioni kod je poslat" });
       } catch (emailError) {
