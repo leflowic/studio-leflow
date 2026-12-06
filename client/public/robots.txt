@@ -26,3 +26,4 @@ Disallow: /settings/*
 Disallow: /u/
 Disallow: /api/
 Disallow: /api/*
+Disallow: /demo

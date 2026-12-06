@@ -6,6 +6,10 @@ import { initAnalytics } from "./lib/analytics";
 import { installClientErrorReporting } from "./lib/error-reporting";
 import { disableReactDevTools } from "@fvilers/disable-react-devtools";
 import DisableDevtool from "disable-devtool";
+import { installDemoMode } from "./lib/demo/mode";
+
+// /demo: fictional data only, must patch fetch before anything loads
+installDemoMode();
 
 // Register PWA Service Worker
 registerServiceWorker();

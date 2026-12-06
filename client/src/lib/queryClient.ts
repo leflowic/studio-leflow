@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { isDemoMode } from "@/lib/demo/mode";
 
 const TOKEN_KEY = "auth_token";
 
@@ -7,6 +8,8 @@ export function setAuthToken(token: string) {
 }
 
 export function getAuthToken(): string | null {
+  // demo mode never sends a real token, even on a logged-in browser
+  if (isDemoMode()) return null;
   return localStorage.getItem(TOKEN_KEY);
 }
 

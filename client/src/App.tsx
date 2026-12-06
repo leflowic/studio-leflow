@@ -23,6 +23,7 @@ import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { CookieConsent } from "@/components/CookieConsent";
 import { DebugConsole } from "@/components/admin/DebugConsole";
+import { DemoBanner } from "@/components/DemoBanner";
 import { ReferralClaimer } from "@/components/referral/Referral";
 
 class ChunkErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean; errorMsg: string }> {
@@ -294,6 +295,7 @@ function App() {
                     <WhatsAppButton />
                     <CookieConsent />
                     <DebugConsole />
+                    <DemoBanner />
                     <ReferralClaimer />
                     <Router />
                   </TooltipProvider>

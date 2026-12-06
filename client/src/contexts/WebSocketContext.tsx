@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback, ReactNode } from "react";
+import { isDemoMode } from "@/lib/demo/mode";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import notificationSound from "@assets/universfield-new-notification-035-485894.mp3";
@@ -95,7 +96,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
   const connect = useCallback(() => {
     // CRITICAL: Read from ref, not closure, to prevent stale reconnects
     const currentUser = userRef.current;
-    if (!currentUser) return;
+    if (!currentUser || isDemoMode()) return;
     
     // Only prevent connection if socket is currently open or connecting
     if (ws.current?.readyState === WebSocket.OPEN || ws.current?.readyState === WebSocket.CONNECTING) {
