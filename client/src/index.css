@@ -504,8 +504,43 @@ button:focus-visible .roll-text > span,
 a:focus-visible > button .roll-text > span { transform: translateY(-100%); }
 button:focus-visible .roll-text > span + span,
 a:focus-visible > button .roll-text > span + span { transform: translateY(0); }
+/* Oak fill that sweeps in left to right under the rolling label, and out to
+   the right on leave. Outline buttons fill with the brand oak; primary
+   buttons (already oak) fill with a stronger oak so the sweep still reads. */
+.btn-fill {
+  isolation: isolate;
+  overflow: hidden;
+  --btn-fill: hsl(var(--primary));
+}
+/* text and border change color at the pace of the sweep, not instantly */
+.btn-fill:not(.bg-primary) {
+  transition: color 420ms cubic-bezier(0.65, 0, 0.35, 1), border-color 420ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.btn-fill.bg-primary { --btn-fill: color-mix(in hsl, hsl(var(--primary)) 78%, white); }
+:root:not(.dark) .btn-fill.bg-primary { --btn-fill: color-mix(in hsl, hsl(var(--primary)) 75%, black); }
+.btn-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--btn-fill);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 420ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+@media (hover: hover) {
+  .btn-fill:hover::before,
+  a:hover > .btn-fill::before { transform: scaleX(1); transform-origin: left center; }
+  .btn-fill:not(.bg-primary):hover,
+  a:hover > .btn-fill:not(.bg-primary) { color: hsl(var(--primary-foreground)); border-color: hsl(var(--primary)); }
+}
+.btn-fill:focus-visible::before,
+a:focus-visible > .btn-fill::before { transform: scaleX(1); transform-origin: left center; }
+.btn-fill:not(.bg-primary):focus-visible,
+a:focus-visible > .btn-fill:not(.bg-primary) { color: hsl(var(--primary-foreground)); border-color: hsl(var(--primary)); }
+
 @media (prefers-reduced-motion: reduce) {
-  .roll-text > span { transition: none; }
+  .roll-text > span, .btn-fill::before { transition: none; }
 }
 
 /* Toast progress bar */

@@ -80,7 +80,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(buttonVariants({ variant, size, className }), rollTo && "btn-fill")}
         ref={ref}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
