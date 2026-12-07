@@ -59,6 +59,10 @@ Lossless, 24-bit    nekompresovano, za slušaoce na brzoj vezi (~2,3 Mb/s
 Utišaj za slušaoce  klijenti privremeno ne čuju, prenos ostaje otvoren.
 Poruka slušaocima   kratka poruka na ekranu klijenta ("Sad ide verzija B").
 Komentari           klijent šalje komentar sa telefona, stiže u plugin.
+Talkback            klijent drži dugme "Držite za razgovor" i vi ga čujete
+                    kroz plugin (klizač desno podešava jačinu). Govori jedan
+                    po jedan; glas ne ide nazad u prenos niti u offline
+                    eksport. Isključite prekidač ako ne želite da vas zovu.
 Nedavno             poslednji pozvani klijenti, jedan klik za ponovni poziv.
 Izlaz ka slušaocima merač levo/desno onoga što ide klijentima.
 
@@ -83,7 +87,7 @@ na "Povezivanje"). Neka proba drugu mrežu (Wi-Fi umesto mobilnog ili
 obrnuto).
 
 
-OGRANIČENJA (verzija 0.6.3)
+OGRANIČENJA (verzija 0.7.0)
 ---------------------------
 - Do 10 slušalaca istovremeno (svaki ~260 kb/s upload-a studija, na lossless-u ~2,3 Mb/s).
 - Novi deploy sajta prekida prenos; plugin se sam vrati, ali sa novim linkom.

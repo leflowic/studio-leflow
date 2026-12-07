@@ -7,7 +7,7 @@
   #define BuildDir "C:\lfbuild\plugin\LeFlowLive_artefacts\Release"
 #endif
 #define AppName "Flowline"
-#define AppVersion "0.6.3"
+#define AppVersion "0.7.0"
 #define Publisher "Studio LeFlow"
 
 [Setup]

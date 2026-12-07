@@ -89,7 +89,14 @@ struct Net : std::enable_shared_from_this<Net>
         std::shared_ptr<rtc::Track> track;
         std::shared_ptr<rtc::DataChannel> pcm; // lossless side channel
         bool wantsPcm = false;                 // the page asked for it
+        std::shared_ptr<rtc::DataChannel> talk; // talkback from the listener (0.7)
+        std::string name;                       // site username, shown as "talking"
     };
+
+    // talkback floor: who is talking and when their last packet came
+    std::string talkerId;
+    juce::int64 talkerLastMs = 0;
+    static constexpr int kTalkHoldMs = 400; // no packet this long = they let go
 
     // past this much unsent data the listener's connection can't keep up
     static constexpr size_t kPcmBacklogLimit = 1500 * 1024;
@@ -201,9 +208,12 @@ struct Net : std::enable_shared_from_this<Net>
         graveyard.swap (peers);
         owner.listeners = 0;
         owner.losslessListeners = 0;
+        talkerId.clear();
+        owner.talkActive = false;
         {
             const juce::ScopedLock sl (owner.textLock);
             owner.listenerNames.clear();
+            owner.talker.clear();
         }
         reconnectAt = juce::Time::currentTimeMillis() + 3000;
         owner.setStatus (LiveStreamer::State::Reconnecting, tr ("Lost the connection to the server. Playback in the studio is unaffected.", "Veza sa serverom je prekinuta. Reprodukcija u studiju radi normalno."));
@@ -243,7 +253,7 @@ struct Net : std::enable_shared_from_this<Net>
         }
         else if (type == "listener-join")
         {
-            createPeer (msg["listener"].toString().toStdString(), graveyard);
+            createPeer (msg["listener"].toString().toStdString(), msg["name"].toString().toStdString(), graveyard);
         }
         else if (type == "answer")
         {
@@ -262,6 +272,8 @@ struct Net : std::enable_shared_from_this<Net>
                 graveyard.push_back (std::move (it->second));
                 peers.erase (it);
                 countLossless();
+                if (talkerId == msg["listener"].toString().toStdString())
+                    setTalker ({}, {});
             }
         }
         else if (type == "listeners")
@@ -348,7 +360,7 @@ struct Net : std::enable_shared_from_this<Net>
         catch (...) {}
     }
 
-    void createPeer (const std::string& listenerId, std::vector<Peer>& graveyard) // m held
+    void createPeer (const std::string& listenerId, const std::string& name, std::vector<Peer>& graveyard) // m held
     {
         if (auto it = peers.find (listenerId); it != peers.end()) // a retry replaces the old connection
         {
@@ -404,6 +416,40 @@ struct Net : std::enable_shared_from_this<Net>
                 it->second.wantsPcm = (bool) v["pcm"];
             self->countLossless();
         });
+        // talkback: late voice is useless, so no retransmits and no ordering
+        rtc::DataChannelInit talkInit;
+        talkInit.reliability.unordered = true;
+        talkInit.reliability.maxRetransmits = 0;
+        auto talk = pc->createDataChannel ("talk", talkInit);
+        std::weak_ptr<rtc::DataChannel> weakTalk = talk;
+        talk->onOpen ([weak, weakTalk]
+        {
+            auto self = weak.lock();
+            auto d = weakTalk.lock();
+            if (! self || ! d)
+                return;
+            std::lock_guard<std::recursive_mutex> lock (self->m);
+            if (! self->closed)
+                self->sendTalkState (d);
+        });
+        talk->onMessage ([weak, listenerId, weakTalk] (rtc::message_variant msg)
+        {
+            auto self = weak.lock();
+            if (! self)
+                return;
+            std::lock_guard<std::recursive_mutex> lock (self->m);
+            auto it = self->peers.find (listenerId);
+            if (self->closed || it == self->peers.end() || it->second.talk != weakTalk.lock())
+                return;
+            if (auto* bin = std::get_if<rtc::binary> (&msg))
+                self->onTalkPacket (listenerId, *bin);
+            else if (auto* text = std::get_if<std::string> (&msg))
+            {
+                const auto v = juce::JSON::parse (juce::String::fromUTF8 (text->c_str()));
+                if (v.hasProperty ("talk") && ! (bool) v["talk"] && self->talkerId == listenerId)
+                    self->setTalker ({}, {});
+            }
+        });
         pc->onGatheringStateChange ([weak, weakPc, listenerId] (rtc::PeerConnection::GatheringState state)
         {
             if (state != rtc::PeerConnection::GatheringState::Complete)
@@ -423,9 +469,80 @@ struct Net : std::enable_shared_from_this<Net>
                                    { "sdp", juce::String (std::string (*desc)) } }));
         });
 
-        peers[listenerId] = Peer { pc, track, dc, false };
+        peers[listenerId] = Peer { pc, track, dc, false, talk, name };
         countLossless();
         pc->setLocalDescription(); // creates the offer, starts gathering
+    }
+
+    // ---- talkback (m held in all of these)
+    void sendTalkState (const std::shared_ptr<rtc::DataChannel>& dc)
+    {
+        if (! dc || ! dc->isOpen())
+            return;
+        juce::String name;
+        if (auto it = peers.find (talkerId); it != peers.end())
+            name = juce::String::fromUTF8 (it->second.name.c_str());
+        try { dc->send (juce::JSON::toString (obj ({ { "type", "talkback" }, { "on", owner.talkback.load() }, { "talker", name } }), true).toStdString()); }
+        catch (...) {}
+    }
+
+    void broadcastTalkState()
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (closed)
+            return;
+        for (auto& [id, peer] : peers)
+            sendTalkState (peer.talk);
+    }
+
+    void setTalker (const std::string& id, const std::string& name)
+    {
+        talkerId = id;
+        owner.talkActive = ! id.empty();
+        {
+            const juce::ScopedLock sl (owner.textLock);
+            owner.talker = juce::String::fromUTF8 (name.c_str());
+        }
+        broadcastTalkState();
+    }
+
+    // packet: 'F','T', version 1, flags, u32 seq (LE), then int16 LE mono samples at 16 kHz
+    void onTalkPacket (const std::string& from, const rtc::binary& bin)
+    {
+        if (! owner.talkback.load() || bin.size() < 10 || bin.size() > 8 + 2 * 1600
+            || bin[0] != std::byte { 'F' } || bin[1] != std::byte { 'T' } || bin[2] != std::byte { 1 })
+            return;
+        const auto now = juce::Time::currentTimeMillis();
+        if (talkerId != from)
+        {
+            if (! talkerId.empty() && now - talkerLastMs < kTalkHoldMs)
+                return; // someone else has the floor
+            auto it = peers.find (from);
+            setTalker (from, it != peers.end() ? it->second.name : std::string());
+        }
+        talkerLastMs = now;
+        const int n = (int) (bin.size() - 8) / 2;
+        std::vector<int16_t> s ((size_t) n);
+        std::memcpy (s.data(), bin.data() + 8, (size_t) n * 2); // little-endian on every target
+        owner.writeTalk (s.data(), n);
+        ++owner.talkPackets;
+    }
+
+    void releaseTalk()
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (! closed && ! talkerId.empty())
+            setTalker ({}, {});
+    }
+
+    // encoder thread, every loop: let go of the floor when the packets stop
+    void talkTick()
+    {
+        if (! owner.talkActive.load())
+            return;
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (! closed && ! talkerId.empty() && juce::Time::currentTimeMillis() - talkerLastMs > kTalkHoldMs)
+            setTalker ({}, {});
     }
 
     void sendFrame (const unsigned char* data, int size, double seconds)
@@ -633,6 +750,7 @@ struct LiveStreamer::Impl : private juce::Thread
             }
             if (net->dueForReconnect())
                 net->connect();
+            net->talkTick();
 
             if (! drainFifo())
             {
@@ -847,7 +965,9 @@ void LiveStreamer::stop()
     {
         const juce::ScopedLock sl (textLock);
         listenerNames.clear();
+        talker.clear();
     }
+    talkActive = false;
     if (wasActive || state.load() != State::Error)
         setStatus (State::Off, {});
 }
@@ -878,6 +998,87 @@ void LiveStreamer::setLossless (bool on)
     lossless = on;
     if (impl->net)
         impl->net->broadcastLosslessState();
+}
+
+void LiveStreamer::setTalkback (bool on)
+{
+    talkback = on;
+    if (impl->net)
+    {
+        if (! on)
+            impl->net->releaseTalk();
+        impl->net->broadcastTalkState();
+    }
+}
+
+juce::String LiveStreamer::getTalker() const
+{
+    const juce::ScopedLock sl (textLock);
+    return talker;
+}
+
+void LiveStreamer::writeTalk (const int16_t* samples, int n) noexcept
+{
+    const uint32_t w = talkWrite.load (std::memory_order_relaxed);
+    const uint32_t r = talkRead.load (std::memory_order_acquire);
+    if (w - r + (uint32_t) n >= kTalkRing)
+        return; // the studio side fell behind: drop rather than add delay
+    for (int i = 0; i < n; ++i)
+        talkRing[(w + (uint32_t) i) & (kTalkRing - 1)] = (float) samples[i] * (1.0f / 32768.0f);
+    talkWrite.store (w + (uint32_t) n, std::memory_order_release);
+}
+
+void LiveStreamer::mixTalkback (float* left, float* right, int numSamples) noexcept
+{
+    const double rate = hostSampleRate.load();
+    const float target = talkback.load() && talkActive.load() ? talkGain.load() : 0.0f;
+    uint32_t r = talkRead.load (std::memory_order_relaxed);
+    const uint32_t w = talkWrite.load (std::memory_order_acquire);
+    uint32_t avail = w - r;
+
+    if (! talkPlaying && target == 0.0f && talkEnv < 1.0e-4f)
+    {
+        talkRead.store (w, std::memory_order_release); // nothing to play: forget stale voice
+        return;
+    }
+    // keep the delay short: start after 60 ms of voice, catch up past 250 ms
+    if (! talkPlaying && avail >= 960)
+        talkPlaying = true;
+    if (avail > 4000)
+    {
+        r = w - 1280;
+        avail = 1280;
+    }
+
+    const double step = kTalkRate / (rate > 0.0 ? rate : 48000.0);
+    const float coef = (float) (1.0 / (0.008 * (rate > 0.0 ? rate : 48000.0))); // ~8 ms fade
+    for (int i = 0; i < numSamples; ++i)
+    {
+        float v = 0.0f;
+        if (talkPlaying)
+        {
+            talkFrac += step;
+            while (talkFrac >= 1.0)
+            {
+                talkFrac -= 1.0;
+                talkPrev = talkNext;
+                if (r != w)
+                    talkNext = talkRing[r++ & (kTalkRing - 1)];
+                else
+                {
+                    talkPlaying = false; // ran dry: wait for 60 ms again
+                    talkNext *= 0.5f;
+                }
+            }
+            v = talkPrev + (talkNext - talkPrev) * (float) talkFrac;
+        }
+        talkEnv += (target - talkEnv) * coef;
+        const float out = v * talkEnv;
+        left[i] += out;
+        if (right != nullptr && right != left)
+            right[i] += out;
+    }
+    talkRead.store (r, std::memory_order_release);
 }
 
 void LiveStreamer::setMutedForListeners (bool on)

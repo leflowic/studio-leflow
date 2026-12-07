@@ -125,6 +125,10 @@ private:
     juce::String trialError;
     void startTrial();
     juce::ToggleButton muteToggle, losslessToggle;
+    // talkback (0.7): on/off, how loud the client's voice is here, who is talking
+    juce::ToggleButton talkToggle;
+    juce::Slider talkSlider;
+    juce::Label talkLabel;
 
     // listeners
     juce::Label listenersCountLabel, hintLabel;

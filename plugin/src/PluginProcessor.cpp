@@ -22,6 +22,8 @@ LeFlowLiveProcessor::LeFlowLiveProcessor()
     settings->removeValue ("key"); // the old shared stream key is gone
     streamer.setBitrate (settings->getIntValue ("bitrate", 256000));
     streamer.setLossless (settings->getBoolValue ("lossless", false));
+    streamer.setTalkback (settings->getBoolValue ("talkback", true));
+    streamer.setTalkbackGain ((float) settings->getDoubleValue ("talkVolume", 0.8));
     i18n::setEnglish (settings->getValue ("lang", "en") != "sr");
 }
 
@@ -103,6 +105,20 @@ void LeFlowLiveProcessor::saveLossless (bool on)
     settings->saveIfNeeded();
 }
 
+void LeFlowLiveProcessor::saveTalkback (bool on)
+{
+    streamer.setTalkback (on);
+    settings->setValue ("talkback", on);
+    settings->saveIfNeeded();
+}
+
+void LeFlowLiveProcessor::saveTalkVolume (float gain)
+{
+    streamer.setTalkbackGain (gain);
+    settings->setValue ("talkVolume", (double) gain);
+    settings->saveIfNeeded();
+}
+
 void LeFlowLiveProcessor::saveBitrate (int bps)
 {
     streamer.setBitrate (bps);
@@ -137,7 +153,9 @@ void LeFlowLiveProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 {
     juce::ScopedNoDenormals noDenormals;
 
-    // pass-through: the buffer is not modified at all
+    // pass-through: the signal itself is never changed. The only addition is
+    // talkback (a listener's voice), mixed in AFTER the stream tap below so it
+    // never goes back to the listeners, and never during an offline render.
     const int n = buffer.getNumSamples();
     if (n <= 0 || buffer.getNumChannels() == 0)
         return;
@@ -154,6 +172,9 @@ void LeFlowLiveProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     if (pr > peaks[1].load (std::memory_order_relaxed)) peaks[1].store (pr, std::memory_order_relaxed);
 
     streamer.pushAudio (left, right, n); // lock-free, drops if the encoder falls behind
+
+    if (! isNonRealtime())
+        streamer.mixTalkback (buffer.getWritePointer (0), buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr, n);
 }
 
 juce::AudioProcessorEditor* LeFlowLiveProcessor::createEditor()

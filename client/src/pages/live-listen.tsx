@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useRoute } from "wouter";
-import { Headphones, Languages, LogIn, MessageSquare, Play, Send, Square, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Headphones, Languages, LogIn, MessageSquare, Mic, Play, Send, Square, Volume1, Volume2, VolumeX } from "lucide-react";
 import { Button, RollLabel } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -30,6 +30,12 @@ import { getAuthToken } from "@/lib/queryClient";
 // (public/flowline-pcm-worklet.js) and mute the Opus copy, which keeps
 // arriving as a fallback. Three underruns in 10 s, or the plugin saying the
 // connection is too slow, switch back to Opus without a gap.
+// Talkback (0.7): plugins >= 0.7 also open a data channel "talk". "Držite za
+// razgovor" captures the mic (public/flowline-talk-worklet.js, 16 kHz mono
+// Int16, 20 ms packets with an 8-byte "FT" header) only while held, and the
+// mix is muted here meanwhile (studio-style dim, and no feedback into the
+// mic). The plugin says {type:"talkback", on, talker}; one person talks at a
+// time. The mic is released on Stop. Needs Permissions-Policy microphone=(self).
 
 type Phase = "idle" | "connecting" | "live" | "paused" | "ended" | "error" | "login";
 
@@ -61,6 +67,11 @@ const TEXT = {
     losslessOff: "Opus, compressed. Lighter on the connection.",
     losslessSlow: "The connection couldn't keep up with lossless, so you're on Opus now.",
     tryAgain: "Try lossless again",
+    talk: "Hold to talk", talking: "Talking...",
+    talkHint: "While you hold the button, the studio hears you and the mix goes quiet on your side.",
+    talkOff: "The studio has turned talkback off.",
+    talkBusy: (name: string) => `${name} is talking`,
+    talkMic: "The microphone is blocked. Allow it in your browser's settings, then try again.",
     choose: "Choose your language", chooseSr: "Izaberite jezik",
     msg: {
       retrying: "Connection dropped, trying again.",
@@ -103,6 +114,11 @@ const TEXT = {
     losslessOff: "Opus, kompresovano. Lakše za vezu.",
     losslessSlow: "Veza nije stigla lossless, pa sada slušate Opus.",
     tryAgain: "Probaj lossless ponovo",
+    talk: "Držite za razgovor", talking: "Govorite...",
+    talkHint: "Dok držite dugme, studio vas čuje, a miks se kod vas utiša.",
+    talkOff: "Studio je isključio razgovor.",
+    talkBusy: (name: string) => `${name} govori`,
+    talkMic: "Mikrofon nije dozvoljen. Dozvolite ga u podešavanjima pregledača, pa probajte ponovo.",
     choose: "Choose your language", chooseSr: "Izaberite jezik",
     msg: {
       retrying: "Veza je prekinuta, pokušavamo ponovo.",
@@ -249,6 +265,9 @@ export default function LiveListenPage() {
   const [losslessActive, setLosslessActive] = useState(false);
   const [losslessFellBack, setLosslessFellBack] = useState(false);
   const [losslessLevel, setLosslessLevel] = useState<number | null>(null);
+  const [talkback, setTalkback] = useState<{ on: boolean; talker: string } | null>(null); // null = plugin without talkback
+  const [talking, setTalking] = useState(false);
+  const [talkError, setTalkError] = useState(false);
   const signedIn = !!getAuthToken();
 
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -271,6 +290,11 @@ export default function LiveListenPage() {
   const losslessWantedRef = useRef(losslessWanted);
   const fellBackRef = useRef(false);
   losslessWantedRef.current = losslessWanted;
+  const talkChannelRef = useRef<RTCDataChannel | null>(null);
+  const micRef = useRef<{ stream: MediaStream; node: AudioWorkletNode } | null>(null);
+  const talkingRef = useRef(false);
+  const talkSeqRef = useRef(0);
+  const talkEndedAtRef = useRef(0);
 
   useEffect(() => {
     document.title = "Flowline - Studio LeFlow";
@@ -286,11 +310,12 @@ export default function LiveListenPage() {
   useEffect(() => {
     const a = audioRef.current;
     if (!a) return;
-    a.muted = muted || losslessActive; // Opus stays the silent fallback while lossless plays
+    // while talking the mix goes quiet here, like studio talkback (and the mic doesn't pick it up)
+    a.muted = muted || losslessActive || talking; // Opus stays the silent fallback while lossless plays
     if (volumeSupported) a.volume = volume / 100;
-    if (pcmGainRef.current) pcmGainRef.current.gain.value = muted ? 0 : volume / 100;
+    if (pcmGainRef.current) pcmGainRef.current.gain.value = muted || talking ? 0 : volume / 100;
     localStorage.setItem(VOLUME_KEY, String(volume));
-  }, [volume, muted, volumeSupported, losslessActive]);
+  }, [volume, muted, volumeSupported, losslessActive, talking]);
 
   // session timer (a real live value)
   const listening = phase === "connecting" || phase === "live" || phase === "paused";
@@ -448,6 +473,87 @@ export default function LiveListenPage() {
     };
   }
 
+  // ---- talkback (0.7): hold the button, voice goes to the studio over the "talk" channel
+  function setupTalkChannel(ch: RTCDataChannel) {
+    ch.binaryType = "arraybuffer";
+    talkChannelRef.current = ch;
+    ch.onmessage = ev => {
+      if (typeof ev.data !== "string") return;
+      let m: any;
+      try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.type !== "talkback") return;
+      setTalkback({ on: m.on === true, talker: typeof m.talker === "string" ? m.talker : "" });
+      if (m.on !== true && talkingRef.current) stopTalk();
+    };
+    ch.onclose = () => { if (talkChannelRef.current === ch) { talkChannelRef.current = null; setTalkback(null); stopTalk(); } };
+  }
+
+  function sendTalkFrame(buf: ArrayBuffer) {
+    const ch = talkChannelRef.current;
+    if (!talkingRef.current || !ch || ch.readyState !== "open" || ch.bufferedAmount > 64 * 1024) return;
+    const samples = new Uint8Array(buf);
+    const packet = new Uint8Array(8 + samples.length);
+    const view = new DataView(packet.buffer);
+    packet[0] = 70; packet[1] = 84; packet[2] = 1; packet[3] = 0; // "FT", version 1, flags
+    view.setUint32(4, talkSeqRef.current++ >>> 0, true);
+    packet.set(samples, 8);
+    ch.send(packet.buffer);
+  }
+
+  async function ensureMic(): Promise<boolean> {
+    if (micRef.current) return true;
+    const ctx = ctxRef.current;
+    if (!ctx || !ctx.audioWorklet || !navigator.mediaDevices?.getUserMedia) return false;
+    try {
+      // iOS: recording needs this session type (playback alone would refuse the mic)
+      try { const session = (navigator as any).audioSession; if (session) session.type = "play-and-record"; } catch { /* older Safari */ }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      });
+      await ctx.audioWorklet.addModule("/flowline-talk-worklet.js");
+      const node = new AudioWorkletNode(ctx, "flowline-talk", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+      const sink = ctx.createGain();
+      sink.gain.value = 0; // keeps the node running, plays nothing
+      ctx.createMediaStreamSource(stream).connect(node).connect(sink).connect(ctx.destination);
+      node.port.onmessage = e => sendTalkFrame(e.data as ArrayBuffer);
+      micRef.current = { stream, node };
+      return true;
+    } catch (err) {
+      console.error("[Live] microphone failed", err);
+      return false;
+    }
+  }
+
+  async function startTalk() {
+    if (talkingRef.current || !talkback?.on) return;
+    if (talkback.talker && Date.now() - talkEndedAtRef.current > 1500) return; // someone else has the floor
+    talkingRef.current = true;
+    setTalking(true);
+    setTalkError(false);
+    await ctxRef.current?.resume().catch(() => {});
+    const ok = await ensureMic();
+    if (!ok) { talkingRef.current = false; setTalking(false); setTalkError(true); return; }
+    if (!talkingRef.current) return; // let go while the permission prompt was open
+    micRef.current?.node.port.postMessage({ type: "on", on: true });
+  }
+
+  function stopTalk() {
+    if (!talkingRef.current) return;
+    talkingRef.current = false;
+    talkEndedAtRef.current = Date.now();
+    setTalking(false);
+    micRef.current?.node.port.postMessage({ type: "on", on: false });
+    const ch = talkChannelRef.current;
+    if (ch && ch.readyState === "open") ch.send(JSON.stringify({ talk: false }));
+  }
+
+  function releaseMic() {
+    stopTalk();
+    micRef.current?.stream.getTracks().forEach(t => t.stop());
+    micRef.current?.node.disconnect();
+    micRef.current = null;
+  }
+
   function toggleLossless(on: boolean) {
     setLosslessWanted(on);
     localStorage.setItem(LOSSLESS_KEY, on ? "1" : "0");
@@ -457,6 +563,9 @@ export default function LiveListenPage() {
 
   function closePeer() {
     pcmChannelRef.current = null;
+    stopTalk();
+    talkChannelRef.current = null;
+    setTalkback(null);
     stopLossless();
     setLosslessOffer(null);
     pcRef.current?.close();
@@ -485,7 +594,7 @@ export default function LiveListenPage() {
     closePeer();
     const pc = new RTCPeerConnection({ iceServers: iceRef.current });
     pcRef.current = pc;
-    pc.ondatachannel = e => setupPcmChannel(e.channel);
+    pc.ondatachannel = e => (e.channel.label === "talk" ? setupTalkChannel(e.channel) : setupPcmChannel(e.channel));
     pc.ontrack = e => {
       // as little buffering as the browser allows: the point is to hear changes now
       const r = e.receiver as RTCRtpReceiver & { jitterBufferTarget?: number; playoutDelayHint?: number };
@@ -606,6 +715,7 @@ export default function LiveListenPage() {
   function stop() {
     activeRef.current = false;
     closePeer();
+    releaseMic(); // the browser's "microphone in use" indicator goes away
     wsRef.current?.close();
     wsRef.current = null;
     audioRef.current?.pause();
@@ -779,6 +889,37 @@ export default function LiveListenPage() {
                     <Switch checked={losslessWanted} onCheckedChange={toggleLossless} aria-label={t.lossless} data-testid="switch-lossless" />
                   </div>
                 )}
+
+                {talkback && (() => {
+                  const otherTalking = !talking && !!talkback.talker && Date.now() - talkEndedAtRef.current > 1500;
+                  const disabled = !talkback.on || otherTalking || phase !== "live";
+                  return (
+                    <div className="pt-1">
+                      <Button
+                        type="button"
+                        size="lg"
+                        variant={talking ? "default" : "outline"}
+                        disabled={disabled}
+                        aria-pressed={talking}
+                        className="w-full select-none touch-none [-webkit-touch-callout:none]"
+                        onPointerDown={e => { if (e.button !== 0) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); startTalk(); }}
+                        onPointerUp={stopTalk}
+                        onPointerCancel={stopTalk}
+                        onLostPointerCapture={stopTalk}
+                        onKeyDown={e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startTalk(); } }}
+                        onKeyUp={e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); stopTalk(); } }}
+                        onBlur={stopTalk}
+                        onContextMenu={e => e.preventDefault()}
+                        data-testid="button-talk"
+                      >
+                        <Mic className="w-4 h-4" /> {talking ? t.talking : t.talk}
+                      </Button>
+                      <p className={`mt-2 text-xs ${talkError ? "text-destructive" : otherTalking ? "text-primary" : "text-muted-foreground"}`} role="status">
+                        {talkError ? t.talkMic : !talkback.on ? t.talkOff : otherTalking ? t.talkBusy(talkback.talker) : t.talkHint}
+                      </p>
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </section>

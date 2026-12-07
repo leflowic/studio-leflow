@@ -418,6 +418,19 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     };
     muteToggle.setToggleState (processor.getStreamer().isMutedForListeners(), juce::dontSendNotification);
     muteToggle.onClick = [this] { processor.getStreamer().setMutedForListeners (muteToggle.getToggleState()); refresh(); };
+    talkToggle.setToggleState (processor.getStreamer().isTalkback(), juce::dontSendNotification);
+    talkToggle.onClick = [this] { processor.saveTalkback (talkToggle.getToggleState()); refresh(); };
+    talkSlider.setSliderStyle (juce::Slider::LinearHorizontal);
+    talkSlider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+    talkSlider.setRange (0.0, 1.5, 0.01);
+    talkSlider.setValue (processor.getStreamer().getTalkbackGain(), juce::dontSendNotification);
+    talkSlider.setColour (juce::Slider::trackColourId, palette::oak);
+    talkSlider.setColour (juce::Slider::backgroundColourId, palette::border);
+    talkSlider.setColour (juce::Slider::thumbColourId, palette::text);
+    talkSlider.onValueChange = [this] { processor.getStreamer().setTalkbackGain ((float) talkSlider.getValue()); };
+    talkSlider.onDragEnd = [this] { processor.saveTalkVolume ((float) talkSlider.getValue()); };
+    talkSlider.setDoubleClickReturnValue (true, 0.8);
+    styleLabel (talkLabel, fonts::ui (12.5f), palette::oak);
 
     // listeners
     styleLabel (listenersCountLabel, fonts::mono (11.5f), palette::muted, juce::Justification::centredRight);
@@ -484,6 +497,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
              &accountLabel, &licenseLabel, &logoutButton, &languageButton, &englishButton, &serbianButton,
              &loginIntro, &userCaption, &passCaption, &userEditor, &passEditor, &loginButton, &loginMessage, &registerLink,
              &statusLabel, &timerLabel, &messageLabel, &linkLabel, &startButton, &stopButton, &copyButton, &trialButton, &moveButton, &muteToggle,
+             &talkToggle, &talkSlider, &talkLabel,
              &listenersCountLabel, &searchEditor, &recentRow, &allowedRows, &hintLabel,
              &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle,
              &noteEditor, &noteButton, &noteClear, &noteCurrent, &commentsCountLabel, &commentList,
@@ -511,6 +525,10 @@ void LeFlowLiveEditor::applyLanguage()
     registerLink.setButtonText (tr ("No account? Create one on the site", "Nemate nalog? Napravite ga na sajtu"));
     muteToggle.setButtonText (tr ("Mute for listeners", "Utišaj za slušaoce"));
     muteToggle.setTooltip (tr ("Listeners hear nothing for now, the stream stays open. Nothing changes in the studio.", "Slušaoci privremeno ne čuju ništa, prenos ostaje otvoren. U studiju se ništa ne menja."));
+    talkToggle.setButtonText (tr ("Talkback", "Talkback"));
+    talkToggle.setTooltip (tr ("Listeners can hold a button on their page and talk to you; you hear them here. Their voice never goes back into the stream or into an offline export.",
+                               "Slušaoci mogu da drže dugme na svojoj stranici i da vam se obrate, a vi ih čujete ovde. Glas se ne vraća u prenos niti ulazi u offline eksport."));
+    talkSlider.setTooltip (tr ("How loud the client's voice is in the studio", "Koliko se glas klijenta čuje u studiju"));
     hintLabel.setText (tr ("Only the people you pick can listen, signed in. They get the link on the site.", "Izabrani dobijaju obaveštenje na sajtu sa linkom. Slušaju samo oni, prijavljeni na svoj nalog."), juce::dontSendNotification);
     searchEditor.setTextToShowWhenEmpty (tr ("Find a client by their site username", "Pronađite klijenta po imenu sa sajta"), palette::faint);
     resultRows.actionText = tr ("Add", "Dodaj");
@@ -564,7 +582,7 @@ void LeFlowLiveEditor::showScreen()
         c->setVisible (! in && ! picking);
     for (auto* c : std::initializer_list<juce::Component*> {
              &accountLabel, &licenseLabel, &logoutButton, &statusLabel, &timerLabel, &messageLabel, &linkLabel,
-             &startButton, &stopButton, &copyButton, &trialButton, &moveButton, &muteToggle, &listenersCountLabel, &searchEditor, &allowedRows,
+             &startButton, &stopButton, &copyButton, &trialButton, &moveButton, &muteToggle, &talkToggle, &talkSlider, &talkLabel, &listenersCountLabel, &searchEditor, &allowedRows,
              &hintLabel, &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle, &noteEditor,
              &noteButton, &commentsCountLabel, &commentList })
         c->setVisible (in);
@@ -905,6 +923,15 @@ void LeFlowLiveEditor::refresh()
     const auto state = s.getState();
 
     accountLabel.setText (acc.me.username, juce::dontSendNotification);
+    talkToggle.setToggleState (s.isTalkback(), juce::dontSendNotification);
+    talkSlider.setEnabled (s.isTalkback());
+    talkSlider.setAlpha (s.isTalkback() ? 1.0f : 0.4f);
+    {
+        const auto talker = s.getTalker();
+        const auto text = talker.isEmpty() ? juce::String() : talker + tr (" is talking", " govori");
+        if (talkLabel.getText() != text)
+            talkLabel.setText (text, juce::dontSendNotification);
+    }
     // the one-hour trial runs out while the window is open: stop offering Start (the server cuts a running stream)
     if (acc.licenseKnown && acc.license.active && acc.license.trial && acc.license.until.isNotEmpty()
         && juce::Time::fromISO8601 (acc.license.until).toMilliseconds() <= juce::Time::currentTimeMillis())
@@ -1165,7 +1192,10 @@ void LeFlowLiveEditor::resized()
     trialButton.setBounds (pad, 228, 340, 44);
     moveButton.setBounds (pad, 228, 340, 44);
     stopButton.setBounds (pad + 220, 228, 120, 44);
-    muteToggle.setBounds (pad, 286, 300, 28);
+    muteToggle.setBounds (pad, 286, 190, 28);
+    talkToggle.setBounds (pad + 200, 286, 104, 28);
+    talkSlider.setBounds (pad + 308, 286, leftW - 308, 28);
+    talkLabel.setBounds (pad, 311, leftW, 17);
 
     // left: listeners
     listenersCountLabel.setBounds (colSplit - 12 - 160, 342, 160, 20);

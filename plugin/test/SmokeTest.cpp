@@ -58,6 +58,7 @@ int main (int argc, char** argv)
     std::vector<float> l ((size_t) block), r ((size_t) block);
     double phase = 0.0;
     juce::String last;
+    float talkPeak = 0.0f;
     const auto t0 = juce::Time::getMillisecondCounterHiRes();
     for (int i = 0; i < seconds * 100; ++i)
     {
@@ -67,6 +68,12 @@ int main (int argc, char** argv)
             r[(size_t) n] = 0.3f * (float) std::sin (2.0 * juce::MathConstants<double>::pi * 660.0 * phase / rate);
         }
         s.pushAudio (l.data(), r.data(), block);
+        // talkback: what a listener says is added after the stream tap; measure it on silence
+        std::fill (l.begin(), l.end(), 0.0f);
+        std::fill (r.begin(), r.end(), 0.0f);
+        s.mixTalkback (l.data(), r.data(), block);
+        for (float v : l)
+            talkPeak = std::max (talkPeak, std::abs (v));
 
         if (removeAfter >= 0 && i == removeAfter * 100)
         {
@@ -76,7 +83,10 @@ int main (int argc, char** argv)
 
         const juce::String now = "state=" + juce::String ((int) s.getState()) + " listeners=" + juce::String (s.getListenerCount()) + " lossless=" + juce::String (s.getLosslessListenerCount())
                                + " names=[" + s.getListenerNames().joinIntoString (",") + "] link=" + s.getLink()
-                               + " msg=" + s.getMessage() + " code=" + s.getErrorCode();
+                               + " msg=" + s.getMessage() + " code=" + s.getErrorCode()
+                               + " talker=" + s.getTalker() + " talkPackets=" + juce::String (s.getTalkPackets() / 25 * 25)
+                               + " talkPeak=" + juce::String (talkPeak, 2);
+        talkPeak = 0.0f;
         if (now != last)
         {
             last = now;

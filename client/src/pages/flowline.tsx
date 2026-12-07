@@ -26,7 +26,7 @@ import phoneSr from "@/assets/flowline/phone-sr.webp";
 type PlanKey = "month" | "half" | "year";
 // installer, served from client/public/downloads (same name every version, so links keep working)
 const DOWNLOAD_URL = "/downloads/Flowline-Setup.exe";
-const DOWNLOAD_VERSION = "0.6.3";
+const DOWNLOAD_VERSION = "0.7.0";
 const DOWNLOAD_MB = "10,7";
 
 const PLANS: Record<PlanKey, { total: number; months: number }> = {
@@ -74,6 +74,7 @@ const T = {
       { t: "Note to listeners", d: "Put a line on their screen, like \"Version B is up next\"." },
       { t: "Comments", d: "Clients answer from their phone and it lands in the plugin, with their name and the time." },
       { t: "Recent clients", d: "The people you work with most are one click away. Each one shows if they are listening right now." },
+      { t: "Talkback", d: "Your client holds a button on their phone and you hear them in the studio, through the plugin. Their voice never goes back into the stream or into an offline export." },
     ],
     priceTitle: "Five dollars. That's what it takes to keep it on.",
     priceLead: "No tiers, no counting hours, no cap on how long you stream. What you pay keeps the servers, the site and the plugin running. That's the whole deal.",
@@ -108,6 +109,7 @@ const T = {
       "A level meter, so they can see the mix is moving",
       "Session timer and your note from the studio",
       "A comment box that goes straight to you",
+      "Hold to talk: they speak, you hear them in the studio",
       "English or Serbian, their choice",
     ],
     privateTitle: "Private by default",
@@ -175,6 +177,7 @@ const T = {
       { t: "Poruka slušaocima", d: "Ispišite im red na ekranu, npr. „Sad ide verzija B“." },
       { t: "Komentari", d: "Klijenti odgovaraju sa telefona i to stiže u plugin, sa imenom i vremenom." },
       { t: "Nedavni klijenti", d: "Ljudi sa kojima najčešće radite su na jedan klik. Kod svakog piše da li trenutno sluša." },
+      { t: "Talkback", d: "Klijent drži dugme na telefonu, a vi ga čujete u studiju, kroz plugin. Njegov glas se ne vraća u prenos niti ulazi u offline eksport." },
     ],
     priceTitle: "Pet dolara. Toliko košta da sve radi.",
     priceLead: "Bez paketa, bez brojanja sati, bez ograničenja koliko dugo emitujete. Ono što platite održava servere, sajt i plugin. To je ceo dogovor.",
@@ -209,6 +212,7 @@ const T = {
       "Merač nivoa, da vidi da se miks pomera",
       "Trajanje prenosa i vaša poruka iz studija",
       "Polje za komentar koje stiže pravo vama",
+      "Držite za razgovor: klijent govori, vi ga čujete u studiju",
       "Srpski ili engleski, kako izabere",
     ],
     privateTitle: "Privatno, uvek",
@@ -392,7 +396,7 @@ export default function FlowlinePage() {
           <Words as="h2" key={lang} className="heading-md" text={t.toolsTitle} />
           <Up as="p" delay={300} className="mt-4 text-lg text-muted-foreground max-w-2xl">{t.toolsLead}</Up>
           <div className="mt-12 grid lg:grid-cols-2 gap-x-16">
-            {[t.tools.slice(0, 3), t.tools.slice(3)].map((col, c) => (
+            {[t.tools.slice(0, Math.ceil(t.tools.length / 2)), t.tools.slice(Math.ceil(t.tools.length / 2))].map((col, c) => (
               <ul key={c} data-reveal className="fl-draw divide-y divide-border/70 border-t border-border/70 lg:border-b" style={{ "--d": `${c * 150}ms` } as React.CSSProperties}>
                 {col.map((item, i) => (
                   <li key={item.t} style={{ "--d": `${c * 150 + 150 + i * 110}ms` } as React.CSSProperties} className="fl-up py-6 grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 sm:gap-6">
