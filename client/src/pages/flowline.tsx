@@ -332,7 +332,7 @@ export default function FlowlinePage() {
                 src={lang === "sr" ? phoneSr : phoneEn}
                 alt={t.phoneAlt}
                 width={390}
-                height={600}
+                height={690}
                 className="w-[170px] lg:w-[190px] h-auto rounded-xl border border-border bg-background"
                 loading="lazy"
               />
@@ -535,7 +535,7 @@ export default function FlowlinePage() {
               src={lang === "sr" ? phoneSr : phoneEn}
               alt={t.phoneAlt}
               width={390}
-              height={600}
+              height={690}
               className="w-full h-auto rounded-xl border border-border"
               loading="lazy"
             />

@@ -63,7 +63,7 @@ export function FlowlineSection() {
               src={phoneSr}
               alt="Stranica za slušanje uživo na telefonu: prenos je uživo, merač nivoa, jačina zvuka i komentar za studio"
               width={390}
-              height={600}
+              height={690}
               loading="lazy"
               decoding="async"
               className="w-[260px] md:w-[300px] h-auto rounded-xl border border-border"

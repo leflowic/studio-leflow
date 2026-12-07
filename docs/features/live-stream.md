@@ -34,6 +34,10 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## Screenshots on /flowline and the homepage (retaken 2026-12-07, higher resolution)
+
+`client/src/assets/flowline/{plugin,phone}-{en,sr}.webp` are real captures, not mock-ups. Plugin: the standalone app started with **`FLOWLINE_UI_SCALE=1.6`** (env var read in the editor constructor, 1-3, ignored when unset; hosts set their own scale) so the 780x610 UI renders at 1248x977, captured with PrintWindow (window only), against a local harness with a test account; input stays muted (no microphone). Phone: listener page in Playwright at 390 px wide, deviceScaleFactor 3, scrollbar hidden, cropped to 1170x2070 (shows the talk button and stream stats). Retake them when either UI changes.
+
 ## Plugin and installer metadata + look (0.7.0, 2026-12-07)
 
 Owner wanted it "regular and professional", matching the site.

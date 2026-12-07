@@ -506,6 +506,11 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
 
     applyLanguage();
     setSize (W, H);
+    // Screenshots for the website: FLOWLINE_UI_SCALE=1.6 draws the window bigger and sharp.
+    // Hosts set their own scale; this only matters when the variable is set.
+    if (const auto uiScale = juce::SystemStats::getEnvironmentVariable ("FLOWLINE_UI_SCALE", {}).getFloatValue();
+        uiScale >= 1.0f && uiScale <= 3.0f)
+        setScaleFactor (uiScale);
     showScreen();
     if (loggedIn())
         fetchAccount(); // licence may have changed since last time
