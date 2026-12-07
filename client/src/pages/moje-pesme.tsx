@@ -134,7 +134,7 @@ export default function MojePesme() {
   return (
     <>
       <SEO
-        title="Moje Pesme"
+        title="Moje pesme"
         description="Podelite svoju objavljenu pesmu sa Studio LeFlow zajednicom"
         keywords={["pesme", "muzika", "youtube", "studio leflow"]}
       />
@@ -346,7 +346,7 @@ export default function MojePesme() {
                   disabled={submitSongMutation.isPending}
                   data-testid="button-submit-form"
                 >
-                  {submitSongMutation.isPending ? "Dodavanje..." : "Dodaj Pesmu"}
+                  {submitSongMutation.isPending ? "Dodavanje..." : "Dodaj pesmu"}
                 </Button>
               </DialogFooter>
             </form>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useLocation, Link } from "wouter";
 import { SEO } from "@/components/SEO";
 import { useForm } from "react-hook-form";
@@ -643,8 +643,10 @@ export default function AuthPage() {
         noIndex={true}
       />
 
+      {/* Separate keys: both branches have the same component tree, so without them React
+          reused the login form's fields for registration and typing there did nothing. */}
       {isLogin ? (
-        <>
+        <Fragment key="login">
           <AuthHeading title="Prijavite se na Studio LeFlow" />
           <GoogleAuthButton label="Nastavi sa Google nalogom" />
           <OrDivider />
@@ -707,9 +709,9 @@ export default function AuthPage() {
             Nemate nalog?{" "}
             <button type="button" onClick={() => goTo("register")} className={LINK}>Napravite ga besplatno</button>
           </p>
-        </>
+        </Fragment>
       ) : (
-        <>
+        <Fragment key="register">
           <AuthHeading
             title="Napravite nalog"
             subtitle="Besplatno. Pratite status svoje pesme, igrajte Pogodi Pesmu i budite deo zajednice."
@@ -800,7 +802,7 @@ export default function AuthPage() {
             Već imate nalog?{" "}
             <button type="button" onClick={() => goTo("login")} className={LINK}>Prijavite se</button>
           </p>
-        </>
+        </Fragment>
       )}
 
       {registeredUser && (

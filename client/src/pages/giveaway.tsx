@@ -510,7 +510,7 @@ export default function Giveaway() {
                   disabled={isUploading || !uploadForm.file || !uploadForm.title.trim() || !uploadForm.genre}
                   data-testid="button-upload-submit"
                 >
-                  {isUploading ? "Upload..." : "Upload Projekat"}
+                  {isUploading ? "Upload..." : "Upload projekat"}
                 </Button>
               </DialogFooter>
             </DialogContent>

@@ -62,14 +62,14 @@ interface ClientProfile {
 
 function rankBadge(rank: string) {
   const map: Record<string, { label: string; className: string; icon: JSX.Element }> = {
-    admin:   { label: "Admin",   className: "bg-red-500/20 text-red-400 border-red-500/30",    icon: <Crown className="w-3 h-3" /> },
-    legend:  { label: "Legenda",  className: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30", icon: <Trophy className="w-3 h-3" /> },
-    vip:     { label: "VIP",     className: "bg-primary/20 text-primary border-primary/30", icon: <Star className="w-3 h-3" /> },
-    user:    { label: "Korisnik",    className: "bg-muted text-muted-foreground border-border",  icon: <User className="w-3 h-3" /> },
+    admin:   { label: "Admin",   className: "text-red-500 dark:text-red-400",    icon: <Crown className="w-3 h-3" /> },
+    legend:  { label: "Legenda",  className: "text-amber-600 dark:text-amber-400", icon: <Trophy className="w-3 h-3" /> },
+    vip:     { label: "VIP",     className: "text-primary", icon: <Star className="w-3 h-3" /> },
+    user:    { label: "Korisnik",    className: "text-muted-foreground",  icon: <User className="w-3 h-3" /> },
   };
   const r = map[rank] ?? map["user"]!;
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${r.className}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-medium ${r.className}`}>
       {r.icon}{r.label}
     </span>
   );
@@ -335,16 +335,14 @@ export function KatastarTab() {
             className="pl-9"
           />
         </div>
-        <div className="flex gap-1">
+        <div className="flex gap-1 flex-wrap">
           {["all", "admin", "legend", "vip", "user"].map(r => (
             <Button
               key={r}
-              size="sm"
               variant={rankFilter === r ? "default" : "outline"}
               onClick={() => setRankFilter(r)}
-              className="capitalize"
             >
-              {r === "all" ? "Svi" : r}
+              {({ all: "Svi", admin: "Admin", legend: "Legenda", vip: "VIP", user: "Korisnik" } as Record<string, string>)[r]}
             </Button>
           ))}
         </div>

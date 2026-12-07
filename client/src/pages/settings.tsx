@@ -165,7 +165,11 @@ export default function Settings() {
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
+    code: "",
   });
+  // Google sign-ups never had a password: they confirm with a code sent to their email instead.
+  const [useCode, setUseCode] = useState(!!user?.googleId);
+  const [codeSent, setCodeSent] = useState(false);
 
   const handleAvatarUpload = async (file: File) => {
     if (!file) return;
@@ -217,11 +221,21 @@ export default function Settings() {
     onError: (e: Error) => toast({ title: "Greška", description: e.message, variant: "destructive" }),
   });
 
-  const changePasswordMutation = useMutation({
-    mutationFn: (data: { currentPassword: string; newPassword: string }) => apiRequest("PUT", "/api/user/change-password", data),
+  const sendCodeMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/user/password-code"),
     onSuccess: () => {
-      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
-      toast({ title: "Lozinka promenjena", description: "Vaša lozinka je uspešno promenjena" });
+      setCodeSent(true);
+      toast({ title: "Kod je poslat", description: `Proverite ${user?.email ?? "email"}. Kod važi 15 minuta.` });
+    },
+    onError: (e: Error) => toast({ title: "Greška", description: e.message, variant: "destructive" }),
+  });
+
+  const changePasswordMutation = useMutation({
+    mutationFn: (data: { currentPassword?: string; code?: string; newPassword: string }) => apiRequest("PUT", "/api/user/change-password", data),
+    onSuccess: () => {
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "", code: "" });
+      setCodeSent(false);
+      toast({ title: "Lozinka sačuvana", description: "Sada možete da se prijavite i lozinkom, i u Flowline pluginu." });
     },
     onError: (e: Error) => toast({ title: "Greška", description: e.message, variant: "destructive" }),
   });
@@ -238,7 +252,7 @@ export default function Settings() {
   };
 
   const handlePasswordChange = () => {
-    if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
+    if ((useCode ? !passwordForm.code : !passwordForm.currentPassword) || !passwordForm.newPassword || !passwordForm.confirmPassword) {
       toast({ title: "Popunite sva polja", description: "Sva polja su obavezna", variant: "destructive" }); return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
@@ -247,7 +261,9 @@ export default function Settings() {
     if (passwordForm.newPassword.length < 8) {
       toast({ title: "Lozinka je prekratka", description: "Minimum 8 karaktera", variant: "destructive" }); return;
     }
-    changePasswordMutation.mutate({ currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword });
+    changePasswordMutation.mutate(useCode
+      ? { code: passwordForm.code.trim(), newPassword: passwordForm.newPassword }
+      : { currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword });
   };
 
   const daysSinceUsernameChange = user?.usernameLastChanged
@@ -393,19 +409,51 @@ export default function Settings() {
 
           {/* Password form */}
           <FadeInWhenVisible>
-            <PanelCard title="Promena lozinke" icon={Lock} iconBg="bg-primary/10" iconColor="text-primary">
+            <PanelCard
+              title={user?.googleId ? "Lozinka" : "Promena lozinke"}
+              desc={user?.googleId ? "Nalog je preko Google-a - lozinka treba za Flowline" : undefined}
+              icon={Lock} iconBg="bg-primary/10" iconColor="text-primary"
+            >
               <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="currentPassword" className="text-xs font-medium text-muted-foreground">Trenutna lozinka</Label>
-                  <PasswordInput
-                    id="currentPassword"
-                    value={passwordForm.currentPassword}
-                    onChange={v => setPasswordForm({ ...passwordForm, currentPassword: v })}
-                    placeholder="••••••••"
-                    autoComplete="current-password"
-                    disabled={changePasswordMutation.isPending}
-                  />
-                </div>
+                {useCode ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="passwordCode" className="text-xs font-medium text-muted-foreground">Kod iz emaila</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="passwordCode"
+                        value={passwordForm.code}
+                        onChange={e => setPasswordForm({ ...passwordForm, code: e.target.value.replace(/\D/g, "").slice(0, 6) })}
+                        placeholder="6 cifara"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        className="font-mono"
+                        disabled={changePasswordMutation.isPending}
+                      />
+                      <Button variant="outline" className="shrink-0" onClick={() => sendCodeMutation.mutate()} loading={sendCodeMutation.isPending}>
+                        {codeSent ? "Pošalji ponovo" : "Pošalji kod"}
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Šaljemo ga na {user?.email}.{" "}
+                      <button type="button" className="text-primary hover:underline underline-offset-4" onClick={() => setUseCode(false)}>Znam trenutnu lozinku</button>
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="currentPassword" className="text-xs font-medium text-muted-foreground">Trenutna lozinka</Label>
+                    <PasswordInput
+                      id="currentPassword"
+                      value={passwordForm.currentPassword}
+                      onChange={v => setPasswordForm({ ...passwordForm, currentPassword: v })}
+                      placeholder="••••••••"
+                      autoComplete="current-password"
+                      disabled={changePasswordMutation.isPending}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      <button type="button" className="text-primary hover:underline underline-offset-4" onClick={() => setUseCode(true)}>Ne znate lozinku? Potvrdite kodom iz emaila</button>
+                    </p>
+                  </div>
+                )}
 
                 <Separator />
 
@@ -449,7 +497,7 @@ export default function Settings() {
                 >
                   {changePasswordMutation.isPending
                     ? <><Loader2 className="w-4 h-4 animate-spin" /> Promena...</>
-                    : <><Lock className="w-4 h-4" /> Promeni lozinku</>
+                    : <><Lock className="w-4 h-4" /> {useCode ? "Sačuvaj lozinku" : "Promeni lozinku"}</>
                   }
                 </Button>
               </div>

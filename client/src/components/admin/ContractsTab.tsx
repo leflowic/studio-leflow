@@ -764,7 +764,7 @@ function MixMasterForm({ onSubmit, isSubmitting }: { onSubmit: (data: any) => vo
       </div>
 
       <Button type="submit" disabled={isSubmitting} className="w-full" data-testid="button-generate-contract">
-        {isSubmitting ? "Generiše se..." : "Generiši Licencu"}
+        {isSubmitting ? "Generiše se..." : "Generiši licencu"}
       </Button>
     </form>
   );
@@ -968,7 +968,7 @@ function CopyrightTransferForm({ onSubmit, isSubmitting }: { onSubmit: (data: an
       </div>
 
       <Button type="submit" disabled={isSubmitting} className="w-full" data-testid="button-generate-contract-copyright">
-        {isSubmitting ? "Generiše se..." : "Generiši Licencu"}
+        {isSubmitting ? "Generiše se..." : "Generiši licencu"}
       </Button>
     </form>
   );
@@ -1150,7 +1150,7 @@ function InstrumentalSaleForm({ onSubmit, isSubmitting }: { onSubmit: (data: any
       </div>
 
       <Button type="submit" disabled={isSubmitting} className="w-full" data-testid="button-generate-contract-instrumental">
-        {isSubmitting ? "Generiše se..." : "Generiši Licencu"}
+        {isSubmitting ? "Generiše se..." : "Generiši licencu"}
       </Button>
     </form>
   );

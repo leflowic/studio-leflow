@@ -12,7 +12,7 @@ import { SPIN_REWARDS, COIN_REWARDS, STUDIO_MIN_ACCOUNT_DAYS, SETTING_SPIN_ENABL
 import { getVapidPublicKey, saveSubscription, removeSubscription, hasSubscription, sendPushToUser, sendPushToUserIfOffline, sendPushToAll } from "./push";
 import { insertContactSubmissionSchema, insertCmsContentSchema, insertCmsMediaSchema, insertVideoSpotSchema, insertUserSongSchema, insertNewsletterSubscriberSchema, insertInvoiceSchema, insertCommunityMessageSchema, insertSiteAnnouncementSchema, mixMasterContractDataSchema, copyrightTransferContractDataSchema, instrumentalSaleContractDataSchema, insertSmartLinkSchema, insertStudioJobSchema, JOB_STAGES, insertNewsArticleSchema, insertRightsProtectionSchema, insertTestimonialSchema, upsertJobBriefSchema, type CmsContent, type CmsMedia, type VideoSpot, type UserSong, type RightsProtection } from "@shared/schema";
 import { sendEmail, getLastVerificationCode } from "./resend-client";
-import { resendVerificationEmail, adminLoginEmail, contactFormEmail, newsletterConfirmEmail, licenseDeliveryEmail, customEmail, reviewRequestEmail, newsletterCampaignEmail } from "./email-templates";
+import { resendVerificationEmail, adminLoginEmail, contactFormEmail, newsletterConfirmEmail, licenseDeliveryEmail, customEmail, reviewRequestEmail, newsletterCampaignEmail, passwordResetEmail } from "./email-templates";
 
 // Signed newsletter unsubscribe links: /api/newsletter/u/<email b64url>/<hmac>.
 // No DB token needed, and nobody can unsubscribe an address they can't sign.
@@ -42,7 +42,7 @@ import multer from "multer";
 import fs from "fs";
 import path from "path";
 import { z } from "zod";
-import { randomBytes, createHmac, createHash } from "crypto";
+import { randomBytes, randomInt, createHmac, createHash } from "crypto";
 import { upload, uploadLargeFile, uploadImageToCloudinary, uploadRawImageToCloudinary, uploadRawFileToCloudinary, uploadAudioToCloudinary, uploadAudioWithMeta } from "./cloudinary";
 import { generateMixMasterPDF, generateCopyrightTransferPDF, generateInstrumentalSalePDF, generateRightsProtectionCertificatePDF, type MixMasterContract, type CopyrightTransferContract, type InstrumentalSaleContract } from "./pdf-generators";
 import { computeFingerprint, compareFingerprint } from "./audio-fingerprint";
@@ -94,6 +94,24 @@ function isOwnMessageImageUrl(url: string): boolean {
     return u.protocol === "https:" && u.hostname === "res.cloudinary.com" && u.pathname.includes("/studioleflow/messages/");
   } catch { return false; }
 }
+
+// Settings "Postavite lozinku": a code to the account's own email instead of the current password
+// (Google sign-ups never had one, and the Flowline plugin signs in with a password).
+const passwordCodeLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Previše zahteva. Pokušajte ponovo za sat vremena." },
+});
+
+const changePasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Previše pokušaja. Sačekajte malo pa pokušajte ponovo." },
+});
 
 const uploadRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 sat
@@ -1282,27 +1300,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Change password
-  app.put("/api/user/change-password", requireVerifiedEmail, async (req, res) => {
+  app.post("/api/user/password-code", requireVerifiedEmail, passwordCodeLimiter, async (req, res) => {
     try {
-      const { currentPassword, newPassword } = req.body;
+      const user = await storage.getUser(req.jwtUser!.id);
+      if (!user) return res.status(404).json({ error: "Korisnik nije pronađen" });
+      const code = String(randomInt(100000, 1000000));
+      await storage.setPasswordResetToken(user.id, code);
+      await sendEmail({ to: user.email, subject: "Kod za lozinku - Studio LeFlow", html: passwordResetEmail(code) });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("[Settings] password code failed", error);
+      res.status(500).json({ error: "Kod trenutno ne može da se pošalje. Pokušajte ponovo." });
+    }
+  });
+
+  app.put("/api/user/change-password", requireVerifiedEmail, changePasswordLimiter, async (req, res) => {
+    try {
+      const { currentPassword, newPassword, code } = req.body ?? {};
       const userId = req.jwtUser!.id;
 
-      if (!currentPassword || !newPassword) {
-        return res.status(400).json({ error: "Trenutna i nova lozinka su obavezne" });
+      if ((!currentPassword && !code) || !newPassword || typeof newPassword !== "string") {
+        return res.status(400).json({ error: code === undefined ? "Trenutna i nova lozinka su obavezne" : "Kod i nova lozinka su obavezni" });
       }
 
       if (newPassword.length < 8) {
         return res.status(400).json({ error: "Nova lozinka mora imati najmanje 8 karaktera" });
       }
 
-      // Verify current password
       const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ error: "Korisnik nije pronađen" });
       }
 
-      const isValidPassword = await comparePasswords(currentPassword, user.password);
-      if (!isValidPassword) {
+      if (code) {
+        // Code emailed by /api/user/password-code (15 min, single use)
+        if (!(await storage.verifyPasswordResetToken(userId, String(code).trim()))) {
+          return res.status(400).json({ error: "Kod nije tačan ili je istekao" });
+        }
+        await storage.clearPasswordResetToken(userId);
+      } else if (!(await comparePasswords(currentPassword, user.password))) {
         return res.status(400).json({ error: "Trenutna lozinka nije tačna" });
       }
 
@@ -1315,7 +1351,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Lozinka je uspešno promenjena" });
     } catch (error: any) {
       console.error("Change password error:", error);
-      res.status(500).json({ error: error.message || "Greška na serveru" });
+      res.status(500).json({ error: "Greška na serveru" });
     }
   });
 

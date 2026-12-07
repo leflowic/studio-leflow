@@ -420,8 +420,8 @@ export function NewsTab() {
           <h2 className="text-xl font-semibold">Novosti</h2>
           <p className="text-sm text-muted-foreground">Upravljanje člancima na /news portalu</p>
         </div>
-        <Button size="sm" onClick={openCreate} data-testid="button-new-news">
-          <Plus className="w-4 h-4 mr-1" />
+        <Button onClick={openCreate} data-testid="button-new-news">
+          <Plus className="w-4 h-4" />
           Nova vest
         </Button>
       </div>

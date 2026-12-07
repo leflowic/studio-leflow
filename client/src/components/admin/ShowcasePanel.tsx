@@ -119,7 +119,7 @@ export function ShowcasePanel({ links }: { links: SmartLink[] }) {
       {items.length < MAX && available.length > 0 && (
         <div className="flex items-center gap-2 px-5 py-4 border-t border-border/60">
           <Select value={adding} onValueChange={setAdding}>
-            <SelectTrigger className="h-9 max-w-sm"><SelectValue placeholder="Izaberite pesmu" /></SelectTrigger>
+            <SelectTrigger className="max-w-sm"><SelectValue placeholder="Izaberite pesmu" /></SelectTrigger>
             <SelectContent>
               {available.map(l => (
                 <SelectItem key={l.id} value={String(l.id)}>{l.title} - {l.artist}</SelectItem>
@@ -127,7 +127,7 @@ export function ShowcasePanel({ links }: { links: SmartLink[] }) {
             </SelectContent>
           </Select>
           <Button
-            variant="outline" size="sm" disabled={!adding}
+            variant="outline" disabled={!adding}
             onClick={() => { update([...items, { id: Number(adding), credit: "" }]); setAdding(""); }}
           >
             <Plus /> Dodaj

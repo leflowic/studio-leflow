@@ -387,13 +387,13 @@ export function PortalTab() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold">Portal za klijente</h2>
+          <h2 className="text-xl font-semibold">Portal za klijente</h2>
           <p className="text-sm text-muted-foreground">Deli mixeve sa klijentima i prikupljaj komentare</p>
         </div>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
-              <Plus className="w-4 h-4 mr-2" /> Novi portal
+            <Button>
+              <Plus className="w-4 h-4" /> Novi portal
             </Button>
           </DialogTrigger>
           <DialogContent className="bg-card border-border">

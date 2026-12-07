@@ -280,7 +280,7 @@ export default function VideoSpots() {
         <DialogContent className="sm:max-w-[525px]">
           <DialogHeader>
             <DialogTitle>
-              {editingSpot ? "Izmeni Projekat" : "Dodaj novi projekat"}
+              {editingSpot ? "Izmeni projekat" : "Dodaj novi projekat"}
             </DialogTitle>
             <DialogDescription>
               Popunite informacije o projektu. Unesite YouTube URL videa.
@@ -333,7 +333,7 @@ export default function VideoSpots() {
               Otkaži
             </Button>
             <Button onClick={handleSubmit}>
-              {editingSpot ? "Sačuvaj Izmene" : "Dodaj Projekat"}
+              {editingSpot ? "Sačuvaj izmene" : "Dodaj projekat"}
             </Button>
           </DialogFooter>
         </DialogContent>

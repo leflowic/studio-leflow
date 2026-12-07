@@ -273,10 +273,10 @@ export function SmartLinksTab() {
                 value={autoUrl}
                 onChange={e => setAutoUrl(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleAutoFill(); } }}
-                className="h-9 text-sm"
+                className="text-sm"
               />
               <Button
-                type="button" size="sm" variant="secondary" onClick={handleAutoFill}
+                type="button" variant="secondary" onClick={handleAutoFill}
                 aria-busy={autoFillPending}
                 className={`shrink-0 ${!autoUrl.trim() || autoFillPending ? "opacity-50 pointer-events-none" : ""}`}
               >

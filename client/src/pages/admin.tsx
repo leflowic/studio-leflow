@@ -688,7 +688,6 @@ function DesktopAppSection() {
             className="text-sm"
           />
           <Button
-            size="sm"
             disabled={!urlInput.trim() || setUrlMutation.isPending}
             onClick={() => setUrlMutation.mutate(urlInput.trim())}
           >
@@ -835,7 +834,7 @@ function NewsletterTab() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatTile icon={Mail} iconBg="bg-primary/10" iconColor="text-primary" label="Ukupno Pretplatnika" value={stats?.total || 0} loading={statsLoading} />
+        <StatTile icon={Mail} iconBg="bg-primary/10" iconColor="text-primary" label="Ukupno pretplatnika" value={stats?.total || 0} loading={statsLoading} />
         <StatTile icon={CheckCircle2} iconBg="bg-green-500/10" iconColor="text-green-500" label="Potvrđeno" value={stats?.confirmed || 0} loading={statsLoading} />
         <StatTile icon={Clock} iconBg="bg-orange-500/10" iconColor="text-orange-500" label="Na čekanju" value={stats?.pending || 0} loading={statsLoading} />
       </div>
@@ -887,7 +886,7 @@ function NewsletterTab() {
               className="gap-2 w-full sm:w-auto"
             >
               <Send className="w-4 h-4" />
-              {isSending ? "Slanje..." : "Pošalji Newsletter"}
+              {isSending ? "Slanje..." : "Pošalji newsletter"}
             </Button>
           </div>
         </CardContent>
@@ -1069,9 +1068,9 @@ function MessagesTab() {
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatTile icon={MessageCircle} iconBg="bg-primary/10" iconColor="text-primary" label="Ukupno poruka" value={stats?.totalMessages || 0} loading={statsLoading} />
-        <StatTile icon={Users} iconBg="bg-primary/10" iconColor="text-primary" label="Ukupno Konverzacija" value={stats?.totalConversations || 0} loading={statsLoading} />
+        <StatTile icon={Users} iconBg="bg-primary/10" iconColor="text-primary" label="Ukupno konverzacija" value={stats?.totalConversations || 0} loading={statsLoading} />
         <StatTile icon={Heart} iconBg="bg-green-500/10" iconColor="text-green-500" label="Aktivne (30 dana)" value={stats?.activeConversations || 0} loading={statsLoading} />
-        <StatTile icon={Trash2} iconBg="bg-destructive/10" iconColor="text-destructive" label="Obrisane Poruke" value={stats?.deletedMessages || 0} loading={statsLoading} />
+        <StatTile icon={Trash2} iconBg="bg-destructive/10" iconColor="text-destructive" label="Obrisane poruke" value={stats?.deletedMessages || 0} loading={statsLoading} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1168,7 +1167,7 @@ function MessagesTab() {
                 <CardTitle>
                   {selectedConversation
                     ? `${selectedConversation.user1Username} i ${selectedConversation.user2Username} - Konverzacija`
-                    : "Pregled Poruka"}
+                    : "Pregled poruka"}
                 </CardTitle>
               </div>
               {selectedConversation && (
@@ -1664,24 +1663,24 @@ function DashboardTab() {
           <StatTile
             data-testid="card-stat-active-users"
             icon={Users} iconBg="bg-green-500/10" iconColor="text-green-500"
-            label="Aktivni Korisnici" value={analytics?.activeUsers || 0} sub="Trenutno online"
+            label="Aktivni korisnici" value={analytics?.activeUsers || 0} sub="Trenutno online"
           />
           <StatTile
             data-testid="card-stat-new-users"
             icon={UserPlus} iconBg="bg-primary/10" iconColor="text-primary"
-            label="Nove Registracije" value={analytics?.newUsers.today || 0}
+            label="Nove registracije" value={analytics?.newUsers.today || 0}
             sub={`Danas • ${analytics?.newUsers.week || 0} ove nedelje • ${analytics?.newUsers.month || 0} ovog meseca`}
           />
           <StatTile
             data-testid="card-stat-approved-songs"
             icon={Music} iconBg="bg-primary/10" iconColor="text-primary"
-            label="Odobrene Pesme" value={analytics?.approvedSongs.today || 0}
+            label="Odobrene pesme" value={analytics?.approvedSongs.today || 0}
             sub={`Danas • ${analytics?.approvedSongs.week || 0} ove nedelje • ${analytics?.approvedSongs.month || 0} ovog meseca`}
           />
           <StatTile
             data-testid="card-stat-unread-messages"
             icon={MessageCircle} iconBg="bg-orange-500/10" iconColor="text-orange-500"
-            label="Nepročitane Poruke" value={analytics?.unreadConversations || 0}
+            label="Nepročitane poruke" value={analytics?.unreadConversations || 0}
             sub="Konverzacija sa nepročitanim porukama"
           />
         </div>
@@ -1693,22 +1692,22 @@ function DashboardTab() {
           <StatTile
             data-testid="card-stat-total-users"
             icon={Users} iconBg="bg-cyan-500/10" iconColor="text-cyan-500"
-            label="Ukupno Korisnika" value={stats?.totalUsers || 0} sub="Svi registrovani nalozi"
+            label="Ukupno korisnika" value={stats?.totalUsers || 0} sub="Svi registrovani nalozi"
           />
           <StatTile
             data-testid="card-stat-total-projects"
             icon={Music} iconBg="bg-pink-500/10" iconColor="text-pink-500"
-            label="Ukupno Projekata" value={stats?.totalProjects || 0} sub="Svi uploadovani projekti"
+            label="Ukupno projekata" value={stats?.totalProjects || 0} sub="Svi uploadovani projekti"
           />
           <StatTile
             data-testid="card-stat-total-contracts"
             icon={FileText} iconBg="bg-primary/10" iconColor="text-primary"
-            label="Ukupno Licenci" value={analytics?.contracts.total || 0} sub="Izdate licence"
+            label="Ukupno licenci" value={analytics?.contracts.total || 0} sub="Izdate licence"
           />
           <StatTile
             data-testid="card-stat-total-votes"
             icon={Heart} iconBg="bg-red-500/10" iconColor="text-red-500"
-            label="Ukupno Glasova" value={stats?.totalVotes || 0} sub="Svi glasovi za projekte"
+            label="Ukupno glasova" value={stats?.totalVotes || 0} sub="Svi glasovi za projekte"
           />
         </div>
       </div>
@@ -1851,9 +1850,9 @@ function LiveLicenseControl({ userId, until, trialStartedAt, deviceBoundAt }: { 
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="w-[160px]" data-testid={`input-live-license-${userId}`} />
-          <Button size="sm" onClick={() => mutation.mutate(date || null)} loading={mutation.isPending} disabled={!date}>Sačuvaj</Button>
+          <Button onClick={() => mutation.mutate(date || null)} loading={mutation.isPending} disabled={!date}>Sačuvaj</Button>
           {current && (
-            <Button size="sm" variant="ghost" onClick={() => mutation.mutate(null)} disabled={mutation.isPending}>Ukloni</Button>
+            <Button variant="ghost" onClick={() => mutation.mutate(null)} disabled={mutation.isPending}>Ukloni</Button>
           )}
         </div>
       </div>
@@ -2082,7 +2081,6 @@ function UsersTab() {
           {["all", "admin", "legend", "vip", "user"].map(r => (
             <Button
               key={r}
-              size="sm"
               variant={rankFilter === r ? "default" : "outline"}
               onClick={() => setRankFilter(r)}
             >
@@ -2529,8 +2527,8 @@ function ProjectsTab() {
     <div data-testid="content-projects" className="space-y-8">
       {/* Pending Projects Section */}
       <div>
-        <h2 className="text-2xl font-bold mb-4">Projekti na čekanju</h2>
-        <p className="text-muted-foreground mb-6">
+        <h2 className="text-xl font-semibold">Projekti na čekanju</h2>
+        <p className="text-sm text-muted-foreground mt-1 mb-6">
           Projekti koje korisnici uploaduju moraju biti odobreni pre nego što budu vidljivi ostalim korisnicima.
         </p>
         {pendingProjects && pendingProjects.length > 0 ? (
@@ -2639,8 +2637,8 @@ function ProjectsTab() {
 
       {/* Approved Projects Section */}
       <div>
-        <h2 className="text-2xl font-bold mb-4">Odobreni projekti</h2>
-        <p className="text-muted-foreground mb-6">
+        <h2 className="text-xl font-semibold">Odobreni projekti</h2>
+        <p className="text-sm text-muted-foreground mt-1 mb-6">
           Projekti koji su odobreni i vidljivi svim korisnicima.
         </p>
         {approvedProjects && approvedProjects.length > 0 ? (
@@ -3146,7 +3144,7 @@ function InvoicesTab() {
           onClick={() => setShowCreateForm(!showCreateForm)}
           data-testid="button-toggle-invoice-form"
         >
-          {showCreateForm ? "Zatvori Formu" : "Kreiraj Fakturu"}
+          {showCreateForm ? "Zatvori formu" : "Kreiraj fakturu"}
         </Button>
       </div>
 
@@ -3233,7 +3231,7 @@ function InvoicesTab() {
                 disabled={createInvoiceMutation.isPending}
                 data-testid="button-submit-invoice"
               >
-                {createInvoiceMutation.isPending ? "Kreiranje..." : "Kreiraj Fakturu"}
+                {createInvoiceMutation.isPending ? "Kreiranje..." : "Kreiraj fakturu"}
               </Button>
             </form>
           </CardContent>

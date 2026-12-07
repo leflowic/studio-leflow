@@ -147,7 +147,7 @@ export default function VerifyEmailPage() {
               className="w-full" 
               disabled={isVerifying || verificationCode.length !== 6}
             >
-              {isVerifying ? "Verifikujem..." : "Potvrdi Email"}
+              {isVerifying ? "Verifikujem..." : "Potvrdi email"}
             </Button>
           </form>
 
@@ -163,7 +163,7 @@ export default function VerifyEmailPage() {
                 className="w-full"
               >
                 <RefreshCw className={`w-4 h-4 mr-2 ${isResending ? "animate-spin" : ""}`} />
-                {isResending ? "Šaljem..." : "Pošalji Novi Kod"}
+                {isResending ? "Šaljem..." : "Pošalji novi kod"}
               </Button>
             </div>
           </div>

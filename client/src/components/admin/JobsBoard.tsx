@@ -211,8 +211,8 @@ export function JobsBoard() {
           <h2 className="text-xl font-semibold">Radna tabla</h2>
           <p className="text-sm text-muted-foreground">Pregled svih poslova kroz proizvodni proces</p>
         </div>
-        <Button size="sm" onClick={() => setShowForm(!showForm)} data-testid="button-toggle-job-form">
-          <Plus className="w-4 h-4 mr-1" />
+        <Button onClick={() => setShowForm(!showForm)} data-testid="button-toggle-job-form">
+          <Plus className="w-4 h-4" />
           {showForm ? "Zatvori" : "Dodaj posao"}
         </Button>
       </div>

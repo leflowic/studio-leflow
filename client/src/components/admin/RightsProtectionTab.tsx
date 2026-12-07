@@ -384,26 +384,19 @@ export function RightsProtectionTab() {
 
       <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-primary/10 border border-primary/20">
-              <ShieldCheck className="w-4 h-4 text-primary" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold leading-tight">Zaštita prava</h2>
-              <p className="text-[11px] text-muted-foreground leading-none mt-0.5">Interna evidencija - hash, vreme i otisak zvuka</p>
-            </div>
+          <div>
+            <h2 className="text-xl font-semibold">Zaštita prava</h2>
+            <p className="text-sm text-muted-foreground">Interna evidencija - hash, vreme i otisak zvuka</p>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => { setCompareOpen(true); setCompareResult(null); }}
-              className="flex items-center gap-2 h-9 px-4 rounded-xl text-[12px] font-semibold transition-all border border-border text-foreground/80 hover:bg-white/5">
-              <FileSearch className="w-3.5 h-3.5" />
+            <Button variant="outline" onClick={() => { setCompareOpen(true); setCompareResult(null); }}>
+              <FileSearch className="w-4 h-4" />
               Uporedi snimak
-            </button>
-            <button type="button" onClick={openCreate}
-              className="flex items-center gap-2 h-9 px-4 rounded-xl text-[12px] font-semibold transition-all bg-primary text-primary-foreground">
-              <Plus className="w-3.5 h-3.5" />
+            </Button>
+            <Button onClick={openCreate}>
+              <Plus className="w-4 h-4" />
               Nova evidencija
-            </button>
+            </Button>
           </div>
         </div>
 
