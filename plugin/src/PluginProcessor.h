@@ -59,11 +59,20 @@ public:
     void clearLogin();  // logout: forget the token, stop streaming
     void pushAllowedToStreamer();
 
+    // last invited people, for one-click re-invite (never invited automatically)
+    std::vector<SiteUser> getRecent() const;
+    void rememberRecent (const SiteUser&);
+    void saveBitrate (int bps);
+
+    // output level (what the clients get), read + reset by the editor
+    float takePeak (int channel) noexcept { return peaks[channel & 1].exchange (0.0f); }
+
 private:
     LiveStreamer streamer;
     Account account;
     std::vector<SiteUser> allowed;
     std::unique_ptr<juce::PropertiesFile> settings;
+    std::atomic<float> peaks[2] { 0.0f, 0.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LeFlowLiveProcessor)
 };

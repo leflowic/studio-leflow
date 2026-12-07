@@ -41,6 +41,16 @@ Svako pokretanje pravi novi link. Projekat otvoren kasnije nikad ne pokreće
 prenos sam od sebe, i spisak slušalaca se ne pamti između sesija.
 
 
+DODATNE OPCIJE
+--------------
+Kvalitet            128-320 kb/s; manje ako je internet u studiju spor.
+Utišaj za slušaoce  klijenti privremeno ne čuju, prenos ostaje otvoren.
+Poruka slušaocima   kratka poruka na ekranu klijenta ("Sad ide verzija B").
+Komentari           klijent šalje komentar sa telefona, stiže u plugin.
+Nedavno             poslednji pozvani klijenti, jedan klik za ponovni poziv.
+Izlaz ka slušaocima merač levo/desno onoga što ide klijentima.
+
+
 4. PROVERA CELOG PUTA ZVUKA
 ---------------------------
 1. Pustite muziku u DAW-u - mora normalno da se čuje (plugin propušta zvuk).
@@ -61,7 +71,7 @@ na "Povezivanje"). Neka proba drugu mrežu (Wi-Fi umesto mobilnog ili
 obrnuto).
 
 
-OGRANIČENJA (verzija 0.3.0)
+OGRANIČENJA (verzija 0.4.0)
 ---------------------------
 - Do 10 slušalaca istovremeno (svaki ~260 kb/s upload-a studija).
 - Novi deploy sajta prekida prenos; plugin se sam vrati, ali sa novim linkom.

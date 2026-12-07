@@ -30,10 +30,15 @@ import type { User } from "@shared/schema";
 //   server   -> {type:"answer", from, sdp}
 //   server   -> {type:"listener-leave", listener}
 //   server   -> {type:"listeners", count, names}
+//   plugin   -> {type:"note", text}                   message shown on listeners' screens ("" clears)
+//   plugin   -> {type:"mute", on}                     listeners see "utišano" (the plugin sends silence)
+//   server   -> {type:"comment", name, text, at}      a listener's comment
 //   plugin   -> {type:"stop"}
 //   listener -> {type:"listen", id, token}
 //   server   -> {type:"login-required"}                 no / expired token
-//   server   -> {type:"joined", iceServers, live, host}
+//   server   -> {type:"joined", iceServers, live, host, startedAt, note, muted}
+//   server   -> {type:"note", text} / {type:"muted", on}
+//   listener -> {type:"comment", text}                  max 300 chars, one per 3 s
 //   server   -> {type:"offer", sdp}
 //   listener -> {type:"answer", sdp} / {type:"retry"}
 //   server   -> {type:"paused"} / {type:"resumed"} / {type:"ended"} / {type:"error", error, code?}
@@ -57,6 +62,9 @@ type Session = {
   invited: Set<number>; // already notified, so re-sending the list doesn't spam
   listeners: Map<string, Listener>;
   expireTimer: NodeJS.Timeout | null;
+  startedAt: number;
+  note: string;
+  muted: boolean;
 };
 
 const sessions = new Map<string, Session>();
@@ -185,6 +193,7 @@ export function createLiveStreamServer(): WebSocketServer {
     let role: "publisher" | "listener" | "pending" | null = null;
     let session: Session | null = null;
     let listenerId: string | null = null;
+    let lastCommentAt = 0;
 
     // messages are handled one at a time: publish/listen hit the database
     let queue = Promise.resolve();
@@ -227,10 +236,11 @@ export function createLiveStreamServer(): WebSocketServer {
           session = {
             id, ownerId: user.id, ownerName: user.username, publisher: ws,
             allowed: new Map(), invited: new Set(), listeners: new Map(), expireTimer: null,
+            startedAt: Date.now(), note: "", muted: false,
           };
           sessions.set(id, session);
         }
-        send(ws, { type: "published", id: session.id, url: publicUrl(session.id), iceServers: iceServers() });
+        send(ws, { type: "published", id: session.id, url: publicUrl(session.id), iceServers: iceServers(), startedAt: session.startedAt });
         send(ws, { type: "allowed", users: [...session.allowed].map(([id, username]) => ({ id, username })) });
         send(ws, listenerSummary(session));
         for (const [lid, l] of session.listeners) {
@@ -245,6 +255,12 @@ export function createLiveStreamServer(): WebSocketServer {
           send(session.listeners.get(msg.to)?.ws, { type: "offer", sdp: msg.sdp });
         } else if (msg.type === "allow") {
           await setAllowed(session, msg.users);
+        } else if (msg.type === "note" && typeof msg.text === "string") {
+          session.note = msg.text.trim().slice(0, 200);
+          for (const l of session.listeners.values()) send(l.ws, { type: "note", text: session.note });
+        } else if (msg.type === "mute") {
+          session.muted = msg.on === true;
+          for (const l of session.listeners.values()) send(l.ws, { type: "muted", on: session.muted });
         } else if (msg.type === "stop") {
           const s = session;
           session = null;
@@ -283,7 +299,7 @@ export function createLiveStreamServer(): WebSocketServer {
         session = s;
         listenerId = newId(10);
         s.listeners.set(listenerId, { ws, userId: user.id, username: user.username });
-        send(ws, { type: "joined", iceServers: iceServers(), live: !!s.publisher, host: s.ownerName });
+        send(ws, { type: "joined", iceServers: iceServers(), live: !!s.publisher, host: s.ownerName, startedAt: s.startedAt, note: s.note, muted: s.muted });
         send(s.publisher, { type: "listener-join", listener: listenerId, name: user.username });
         send(s.publisher, listenerSummary(s));
         return;
@@ -292,6 +308,14 @@ export function createLiveStreamServer(): WebSocketServer {
       if (role === "listener" && session && listenerId) {
         if (msg.type === "answer" && typeof msg.sdp === "string") {
           send(session.publisher, { type: "answer", from: listenerId, sdp: msg.sdp });
+        } else if (msg.type === "comment" && typeof msg.text === "string") {
+          const text = msg.text.trim().slice(0, 300);
+          const now = Date.now();
+          if (!text || now - lastCommentAt < 3000) return;
+          lastCommentAt = now;
+          const l = session.listeners.get(listenerId);
+          send(session.publisher, { type: "comment", name: l?.username ?? "", text, at: now });
+          send(ws, { type: "comment-sent" });
         } else if (msg.type === "retry") {
           // the listener's connection failed - ask the plugin for a fresh offer
           const l = session.listeners.get(listenerId);

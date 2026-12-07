@@ -36,6 +36,20 @@ public:
     void stop();
     // site users allowed to listen; sent now if live, and again on every (re)connect
     void setAllowedUsers (const std::vector<int>& userIds);
+    // 128000..320000; applied by the encoder within one frame
+    void setBitrate (int bitsPerSecond);
+    int getBitrate() const noexcept { return bitrate.load(); }
+    // listeners hear silence (the studio keeps hearing everything); they see "utišano"
+    void setMutedForListeners (bool on);
+    bool isMutedForListeners() const noexcept { return mutedForListeners.load(); }
+    // a short message shown on listeners' screens ("" removes it)
+    void setNote (const juce::String& text);
+    juce::String getNote() const;
+
+    struct Comment { juce::String name, text; juce::int64 at = 0; };
+    std::vector<Comment> getComments() const; // newest first
+    int getCommentCount() const noexcept { return commentCount.load(); }
+    juce::int64 getLiveSinceMs() const noexcept { return liveSince.load(); } // 0 = not live yet
 
     // status (any thread)
     State getState() const noexcept { return state.load(); }
@@ -59,6 +73,10 @@ private:
     std::atomic<int> listeners { 0 };
     std::atomic<bool> active { false };
     std::atomic<double> hostSampleRate { 48000.0 };
+    std::atomic<int> bitrate { 256000 };
+    std::atomic<bool> mutedForListeners { false };
+    std::atomic<int> commentCount { 0 };
+    std::atomic<juce::int64> liveSince { 0 };
 
     juce::AbstractFifo fifo { 48000 }; // ~1 s at 48 kHz
     juce::AudioBuffer<float> fifoBuffer { 2, 48000 };
@@ -67,6 +85,9 @@ private:
     juce::String link, message, errorCode;
     juce::StringArray listenerNames;
     std::vector<int> allowedUsers;
+    juce::String note;
+    std::vector<Comment> comments;
+    juce::String liveSessionId;
 
     std::unique_ptr<Impl> impl;
 

@@ -19,6 +19,7 @@ LeFlowLiveProcessor::LeFlowLiveProcessor()
     account.me.username = settings->getValue ("username");
     account.me.id = settings->getIntValue ("userId");
     settings->removeValue ("key"); // the old shared stream key is gone
+    streamer.setBitrate (settings->getIntValue ("bitrate", 256000));
 }
 
 LeFlowLiveProcessor::~LeFlowLiveProcessor()
@@ -46,6 +47,44 @@ void LeFlowLiveProcessor::clearLogin()
     settings->removeValue ("token");
     settings->removeValue ("username");
     settings->removeValue ("userId");
+    settings->removeValue ("recent"); // another person may sign in on this computer
+    settings->saveIfNeeded();
+}
+
+std::vector<SiteUser> LeFlowLiveProcessor::getRecent() const
+{
+    std::vector<SiteUser> out;
+    auto list = juce::JSON::parse (settings->getValue ("recent"));
+    if (auto* arr = list.getArray())
+        for (auto& u : *arr)
+            if ((int) u["id"] > 0)
+                out.push_back ({ (int) u["id"], u["username"].toString() });
+    return out;
+}
+
+void LeFlowLiveProcessor::rememberRecent (const SiteUser& user)
+{
+    auto list = getRecent();
+    list.erase (std::remove_if (list.begin(), list.end(), [&] (const SiteUser& u) { return u.id == user.id; }), list.end());
+    list.insert (list.begin(), user);
+    if (list.size() > 6)
+        list.resize (6);
+    juce::Array<juce::var> arr;
+    for (auto& u : list)
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("id", u.id);
+        o->setProperty ("username", u.username);
+        arr.add (juce::var (o));
+    }
+    settings->setValue ("recent", juce::JSON::toString (juce::var (arr), true));
+    settings->saveIfNeeded();
+}
+
+void LeFlowLiveProcessor::saveBitrate (int bps)
+{
+    streamer.setBitrate (bps);
+    settings->setValue ("bitrate", bps);
     settings->saveIfNeeded();
 }
 
@@ -83,6 +122,15 @@ void LeFlowLiveProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
     const float* left = buffer.getReadPointer (0);
     const float* right = buffer.getNumChannels() > 1 ? buffer.getReadPointer (1) : left;
+
+    // meter: block peak, kept until the editor reads it (relaxed is fine for a display)
+    const auto rl = juce::FloatVectorOperations::findMinAndMax (left, n);
+    const auto rr = juce::FloatVectorOperations::findMinAndMax (right, n);
+    const float pl = juce::jmax (rl.getEnd(), -rl.getStart());
+    const float pr = juce::jmax (rr.getEnd(), -rr.getStart());
+    if (pl > peaks[0].load (std::memory_order_relaxed)) peaks[0].store (pl, std::memory_order_relaxed);
+    if (pr > peaks[1].load (std::memory_order_relaxed)) peaks[1].store (pr, std::memory_order_relaxed);
+
     streamer.pushAudio (left, right, n); // lock-free, drops if the encoder falls behind
 }
 

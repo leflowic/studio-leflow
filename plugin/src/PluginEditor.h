@@ -2,17 +2,19 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
+#include "FlowlineLookAndFeel.h"
 
 // A clickable list of site users (search results / chosen listeners).
 class UserRows : public juce::Component
 {
 public:
     std::function<void (const SiteUser&)> onAction;
+    std::function<juce::String (const SiteUser&)> statusFor; // e.g. "sluša" / "pozvan"
     juce::String actionText, emptyText;
 
     void setRows (std::vector<SiteUser> r);
     const std::vector<SiteUser>& getRows() const { return rows; }
-    static constexpr int rowHeight = 28;
+    static constexpr int rowHeight = 32;
 
     void paint (juce::Graphics&) override;
     void mouseMove (const juce::MouseEvent&) override;
@@ -21,6 +23,48 @@ public:
 
 private:
     std::vector<SiteUser> rows;
+    int hover = -1;
+};
+
+// Stereo output meter: what the listeners receive (a real live value).
+class LevelMeter : public juce::Component
+{
+public:
+    void push (float peakL, float peakR, double dtSeconds);
+    void paint (juce::Graphics&) override;
+
+private:
+    float level[2] { -60.0f, -60.0f }, hold[2] { -60.0f, -60.0f };
+    double holdAge[2] { 0.0, 0.0 };
+};
+
+// Newest comments from listeners.
+class CommentList : public juce::Component
+{
+public:
+    void setComments (std::vector<LiveStreamer::Comment> c);
+    void paint (juce::Graphics&) override;
+
+private:
+    std::vector<LiveStreamer::Comment> comments;
+};
+
+// "Nedavno: ana · marko" - one click re-invites.
+class RecentRow : public juce::Component
+{
+public:
+    std::function<void (const SiteUser&)> onPick;
+    void setUsers (std::vector<SiteUser> u);
+    bool isEmpty() const { return users.empty(); }
+    void paint (juce::Graphics&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+
+private:
+    int hitTestUser (int x) const;
+    std::vector<SiteUser> users;
+    std::vector<juce::Range<int>> spans;
     int hover = -1;
 };
 
@@ -47,37 +91,52 @@ private:
     void addListener (const SiteUser&);
     void removeListener (const SiteUser&);
     void updateRowLists();
+    void setQuality (int bps);
 
+    FlowlineLookAndFeel lnf;
     LeFlowLiveProcessor& processor;
+    juce::Image logo;
 
     // header
-    juce::Label accountLabel;
+    juce::Label accountLabel, licenseLabel;
     juce::TextButton logoutButton { "Odjava" };
 
     // sign-in screen
-    juce::Label loginTitle, loginIntro, userCaption, passCaption, loginMessage;
+    juce::Label loginIntro, userCaption, passCaption, loginMessage;
     juce::TextEditor userEditor, passEditor;
     juce::TextButton loginButton { "Prijavi se" };
     juce::HyperlinkButton registerLink;
     bool loginBusy = false;
 
-    // main screen
-    juce::Label licenseLabel, listenersCaption, hintLabel;
+    // stream
+    juce::Label statusLabel, timerLabel, messageLabel, linkLabel;
+    juce::TextButton startButton { "Pokreni prenos" };
+    juce::TextButton stopButton { "Zaustavi" };
+    juce::TextButton copyButton { "Kopiraj" };
+    juce::ToggleButton muteToggle;
+
+    // listeners
+    juce::Label listenersCountLabel, hintLabel;
     juce::TextEditor searchEditor;
+    RecentRow recentRow;
     UserRows resultRows, allowedRows;
     std::vector<SiteUser> searchResults;
     int searchSeq = 0;
-    bool searchAnswered = false; // results for the current text are in (shown even when empty)
+    bool searchAnswered = false;
     juce::int64 searchDueAt = 0;
 
-    juce::TextButton startButton { "Pokreni prenos" };
-    juce::TextButton copyButton { "Kopiraj link" };
-    juce::TextButton stopButton { "Zaustavi prenos" };
-    juce::Label linkLabel, statusLabel, listenersLabel, messageLabel;
+    // right column
+    LevelMeter meter;
+    juce::TextButton quality128 { "128" }, quality192 { "192" }, quality256 { "256" }, quality320 { "320" };
+    juce::Label qualityHint, noteCurrent, commentsCountLabel;
+    juce::TextEditor noteEditor;
+    juce::TextButton noteButton, noteClear { "Ukloni" };
+    CommentList commentList;
 
     int statusLevel = 0;
     juce::Colour statusColour;
     int copiedTicks = 0;
+    int tick = 0;
     juce::int64 nextAccountCheck = 0;
     juce::String lastHandledError;
 

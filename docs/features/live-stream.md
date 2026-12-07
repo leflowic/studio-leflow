@@ -22,6 +22,18 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - `LIVE_STREAM_KEY` (the old shared key) is gone.
 - **Maintenance mode:** `/api/live/` and `/api/users/search` are in `checkMaintenanceMode`'s allowlist (the plugin needs them), and `App.tsx` lets `/prijava?next=/plugin/id/...` through the maintenance gate so invited listeners can sign in.
 
+## Studio tools (0.4.0, 2026-12-07)
+
+- **Plugin UI** in the site's look: `FlowlineLookAndFeel` (anthracite/oak, 8 px radii, no shadows) with the site's own fonts embedded as static TTF instances (`fonts/`, made from `client/public/fonts/*.woff2` with fontTools; Clash Display 600, Satoshi 400/500/700, Geist Mono 400 latin) plus the white FJ logo, via `juce_add_binary_data(FlowlineAssets)`. Geist Mono's subset has no č ć š ž đ: use it for numbers only, section labels are Satoshi Bold uppercase.
+- **Output meter** (L/D, -60..0 dB, oak/amber/red, peak hold): block peaks from `processBlock` into atomics, read at 30 Hz. A real live value, so allowed motion.
+- **Kvalitet** 128/192/256/320 kb/s, saved globally, applied by the encoder within a frame even mid-stream (SDP allows up to 320k).
+- **Utišaj za slušaoce**: the encoder sends silence, listeners see "Studio je privremeno utišao prenos" (`mute` message); the studio hears everything as before.
+- **Poruka slušaocima** (`note`, max 200 chars, "" clears) shown on the listener page; re-sent after a reconnect, sent on join.
+- **Komentari**: listeners send `comment` (max 300 chars, one per 3 s per connection); the plugin lists the newest with name and time and counts unread ones.
+- **Nedavno**: the last 6 invited users (settings `recent`) for one-click re-invite. Never invited automatically; cleared on logout.
+- Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
+- **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
+
 ## Protocol
 
 The message list is at the top of `server/live-stream.ts`. Offers and answers are **complete SDP** (non-trickle: ICE gathering finishes before the send). This is simpler and costs one round trip at join time, not audio latency.

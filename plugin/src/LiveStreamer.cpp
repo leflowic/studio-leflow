@@ -17,9 +17,9 @@ namespace
 {
     constexpr int kOpusRate = 48000;
     constexpr int kFrameSamples = 480; // 10 ms: lowest latency that still sounds right
-    constexpr int kBitrate = 256000;   // stereo music, transparent for a reference listen
+
     constexpr int kPayloadType = 111;
-    const char* kOpusProfile = "minptime=10;maxaveragebitrate=256000;stereo=1;sprop-stereo=1;useinbandfec=1";
+    const char* kOpusProfile = "minptime=10;maxaveragebitrate=320000;stereo=1;sprop-stereo=1;useinbandfec=1";
 
     std::string toWsUrl (const juce::String& server)
     {
@@ -219,8 +219,19 @@ struct Net : std::enable_shared_from_this<Net>
                 for (auto& s : *list)
                     addIceServer (s);
             owner.setLink (msg["url"].toString());
+            {
+                // timer: from the first "published" of this session (a resume keeps it)
+                const juce::ScopedLock sl (owner.textLock);
+                if (owner.liveSessionId != juce::String (sessionId))
+                {
+                    owner.liveSessionId = juce::String (sessionId);
+                    owner.liveSince = juce::Time::currentTimeMillis();
+                }
+            }
             owner.setStatus (LiveStreamer::State::Live, {});
             sendAllow (owner.getAllowedUsers());
+            sendNote (owner.getNote());
+            sendMute (owner.isMutedForListeners());
         }
         else if (type == "listener-join")
         {
@@ -254,6 +265,14 @@ struct Net : std::enable_shared_from_this<Net>
             const juce::ScopedLock sl (owner.textLock);
             owner.listenerNames = names;
         }
+        else if (type == "comment")
+        {
+            const juce::ScopedLock sl (owner.textLock);
+            owner.comments.insert (owner.comments.begin(), { msg["name"].toString(), msg["text"].toString(), juce::Time::currentTimeMillis() });
+            if (owner.comments.size() > 50)
+                owner.comments.resize (50);
+            ++owner.commentCount;
+        }
         else if (type == "error")
         {
             fatal = true;
@@ -274,6 +293,20 @@ struct Net : std::enable_shared_from_this<Net>
         for (int id : ids)
             list.add (id);
         sendJson (obj ({ { "type", "allow" }, { "users", juce::var (list) } }));
+    }
+
+    void sendNote (const juce::String& text)
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (! closed && ! sessionId.empty())
+            sendJson (obj ({ { "type", "note" }, { "text", text } }));
+    }
+
+    void sendMute (bool on)
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (! closed && ! sessionId.empty())
+            sendJson (obj ({ { "type", "mute" }, { "on", on } }));
     }
 
     void addIceServer (const juce::var& s) // m held
@@ -408,6 +441,7 @@ struct LiveStreamer::Impl : private juce::Thread
     std::vector<float> interleaved = std::vector<float> (kFrameSamples * 2);
     unsigned char packet[4000];
     double seconds = 0.0, lastRate = 0.0;
+    int appliedBitrate = 0;
 
     explicit Impl (LiveStreamer& o) : juce::Thread ("Flowline"), owner (o) {}
     ~Impl() override { end(); }
@@ -419,7 +453,8 @@ struct LiveStreamer::Impl : private juce::Thread
         encoder = opus_encoder_create (kOpusRate, 2, OPUS_APPLICATION_AUDIO, &err);
         if (err != OPUS_OK || encoder == nullptr)
             return false;
-        opus_encoder_ctl (encoder, OPUS_SET_BITRATE (kBitrate));
+        appliedBitrate = owner.bitrate.load();
+        opus_encoder_ctl (encoder, OPUS_SET_BITRATE (appliedBitrate));
         opus_encoder_ctl (encoder, OPUS_SET_SIGNAL (OPUS_SIGNAL_MUSIC));
         opus_encoder_ctl (encoder, OPUS_SET_COMPLEXITY (8));
         opus_encoder_ctl (encoder, OPUS_SET_VBR (1));
@@ -532,13 +567,19 @@ struct LiveStreamer::Impl : private juce::Thread
 
     void encodeFrames()
     {
+        if (const int wanted = owner.bitrate.load(); wanted != appliedBitrate)
+        {
+            appliedBitrate = wanted;
+            opus_encoder_ctl (encoder, OPUS_SET_BITRATE (appliedBitrate));
+        }
+        const bool silent = owner.mutedForListeners.load();
         size_t offset = 0;
         while (outL.size() - offset >= (size_t) kFrameSamples)
         {
             for (int i = 0; i < kFrameSamples; ++i)
             {
-                interleaved[(size_t) i * 2] = outL[offset + (size_t) i];
-                interleaved[(size_t) i * 2 + 1] = outR[offset + (size_t) i];
+                interleaved[(size_t) i * 2] = silent ? 0.0f : outL[offset + (size_t) i];
+                interleaved[(size_t) i * 2 + 1] = silent ? 0.0f : outR[offset + (size_t) i];
             }
             const int bytes = opus_encode_float (encoder, interleaved.data(), kFrameSamples, packet, (opus_int32) sizeof (packet));
             if (bytes > 0)
@@ -595,7 +636,11 @@ void LiveStreamer::start (const juce::String& serverUrl, const juce::String& log
     {
         const juce::ScopedLock sl (textLock);
         errorCode.clear();
+        comments.clear();
+        liveSessionId.clear();
     }
+    liveSince = 0;
+    commentCount = 0;
     setLink ({});
     listeners = 0;
     fifo.reset();
@@ -613,6 +658,7 @@ void LiveStreamer::stop()
     const bool wasActive = active.exchange (false);
     impl->end();
     listeners = 0;
+    liveSince = 0;
     setLink ({});
     {
         const juce::ScopedLock sl (textLock);
@@ -636,6 +682,41 @@ void LiveStreamer::setAllowedUsers (const std::vector<int>& userIds)
     }
     if (impl->net) // message thread, like start/stop: net can't be swapped under us
         impl->net->sendAllow (userIds);
+}
+
+void LiveStreamer::setBitrate (int bps)
+{
+    bitrate = juce::jlimit (64000, 320000, bps);
+}
+
+void LiveStreamer::setMutedForListeners (bool on)
+{
+    mutedForListeners = on;
+    if (impl->net)
+        impl->net->sendMute (on);
+}
+
+void LiveStreamer::setNote (const juce::String& text)
+{
+    const auto t = text.trim().substring (0, 200);
+    {
+        const juce::ScopedLock sl (textLock);
+        note = t;
+    }
+    if (impl->net)
+        impl->net->sendNote (t);
+}
+
+juce::String LiveStreamer::getNote() const
+{
+    const juce::ScopedLock sl (textLock);
+    return note;
+}
+
+std::vector<LiveStreamer::Comment> LiveStreamer::getComments() const
+{
+    const juce::ScopedLock sl (textLock);
+    return comments;
 }
 
 std::vector<int> LiveStreamer::getAllowedUsers() const

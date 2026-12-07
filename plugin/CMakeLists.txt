@@ -42,6 +42,7 @@ target_sources(LeFlowLive PRIVATE
   src/PluginEditor.cpp
   src/LiveStreamer.cpp
   src/SiteApi.cpp
+  src/FlowlineLookAndFeel.cpp
 )
 
 target_compile_definitions(LeFlowLive PUBLIC
@@ -51,8 +52,18 @@ target_compile_definitions(LeFlowLive PUBLIC
   JUCE_STANDALONE_FILTER_WINDOW_USE_KIOSK_MODE=0
 )
 
+# Fonts (the site's: Clash Display, Satoshi, Geist Mono) and the logo
+juce_add_binary_data(FlowlineAssets SOURCES
+  fonts/ClashDisplay-Semibold.ttf
+  fonts/Satoshi-Regular.ttf
+  fonts/Satoshi-Medium.ttf
+  fonts/Satoshi-Bold.ttf
+  fonts/GeistMono-Regular.ttf
+  assets/logo-white.png)
+
 target_link_libraries(LeFlowLive
   PRIVATE
+    FlowlineAssets
     juce::juce_audio_utils
     LibDataChannel::LibDataChannel
     Opus::opus
