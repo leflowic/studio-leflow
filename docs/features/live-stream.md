@@ -49,6 +49,8 @@ Owner wanted it "regular and professional", matching the site.
 
 ## Talkback (0.7.0, 2026-12-07)
 
+**Phone as studio talkback (owner idea, on /flowline since 2026-12-07):** the stream owner may always open their own stream (`user.id === s.ownerId` passes the access check), so a producer without a talkback button (e.g. Apollo Twin style) opens their own link on the phone and holds talk; the voice is mixed into the master output, so the artist hears it in the booth. Caveats stated in the FAQ: monitors in the control room echo it back into the phone mic (no auto-dim like hardware talkback). Not yet tried in a real DAW with a real phone.
+
 Owner's idea: a client holds a button on the listener page and the producer hears them in the plugin.
 - **Transport**: the plugin creates a third data channel per peer, `"talk"` (unordered, `maxRetransmits = 0` - late voice is useless), before the offer, so no server change. Page -> plugin binary packets: `'F','T', 1, flags, u32 seq LE`, then Int16 LE mono 16 kHz, 20 ms (320 samples). Text `{"talk":false}` on release. Plugin -> page `{"type":"talkback","on","talker"}` on open and whenever it changes.
 - **Floor**: one talker at a time (`Net::talkerId`, first packet wins; released by `{"talk":false}`, by 400 ms without packets via `talkTick()` on the encoder thread, by leaving, or by turning talkback off). The plugin shows "<name> govori" (`Peer.name` from `listener-join`'s `name`); other listeners see it and their button is disabled.
