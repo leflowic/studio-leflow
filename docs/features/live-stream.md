@@ -47,6 +47,10 @@ Owner wanted it "regular and professional", matching the site.
 - **Art** from `Flowline/installer/art/make-art.py` (owner: minimal and glassy, only the logo with an oak dash under it - no waveform, no text): left image = FJ + oak dash on a frosted glass tile over anthracite, 6 DPI sizes; top-right = FJ + oak dash, transparent; `flowline.ico` 16-256 px (the site's icon: anthracite disc, oak ring, white FJ, bolder at 16-24 px).
 - **Not done: code signing.** The installer is unsigned, so Windows SmartScreen shows "Unknown publisher" on the first download. That needs a code-signing certificate in the studio's name (owner's decision and cost); `SignTool=` in the .iss is where it would plug in.
 
+## Dashboard panel (2026-12-07)
+
+`GET /api/me/flowline` (`requireVerifiedEmail`, in `registerLiveRoutes`) -> `{ license: liveLicense(user) | null (null if the account never had a licence or trial), live: { path, listeners } | null (own stream online), invites: [{ id, host, startedAt, path }] (online sessions whose `allowed` has this user) }`. Rendered by `components/dashboard/FlowlinePanel.tsx`; demo fixture in `lib/demo/data.ts`.
+
 ## Talkback (0.7.0, 2026-12-07)
 
 **Phone as studio talkback (owner idea, on /flowline since 2026-12-07):** the stream owner may always open their own stream (`user.id === s.ownerId` passes the access check), so a producer without a talkback button (e.g. Apollo Twin style) opens their own link on the phone and holds talk; the voice is mixed into the master output, so the artist hears it in the booth. Caveats stated in the FAQ: monitors in the control room echo it back into the phone mic (no auto-dim like hardware talkback). Not yet tried in a real DAW with a real phone.

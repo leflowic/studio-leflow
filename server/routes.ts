@@ -10,7 +10,7 @@ import { TESTIMONIAL_COINS, REFERRAL_COINS, REFERRAL_ACTIVE_DAYS, LEADERBOARD_CO
 import { NOTIFICATION_CATEGORIES } from "@shared/schema";
 import { SPIN_REWARDS, COIN_REWARDS, STUDIO_MIN_ACCOUNT_DAYS, SETTING_SPIN_ENABLED, SETTING_SHOP_ENABLED, SETTING_SPIN_IP_LIMIT, SETTING_GAME_IP_LIMIT, getSpinIp, type SpinReward } from "./spin";
 import { getVapidPublicKey, saveSubscription, removeSubscription, hasSubscription, sendPushToUser, sendPushToUserIfOffline, sendPushToAll } from "./push";
-import { insertContactSubmissionSchema, insertCmsContentSchema, insertCmsMediaSchema, insertVideoSpotSchema, insertUserSongSchema, insertNewsletterSubscriberSchema, insertInvoiceSchema, insertCommunityMessageSchema, insertSiteAnnouncementSchema, mixMasterContractDataSchema, copyrightTransferContractDataSchema, instrumentalSaleContractDataSchema, insertSmartLinkSchema, insertStudioJobSchema, JOB_STAGES, insertNewsArticleSchema, insertRightsProtectionSchema, insertTestimonialSchema, upsertJobBriefSchema, type CmsContent, type CmsMedia, type VideoSpot, type UserSong } from "@shared/schema";
+import { insertContactSubmissionSchema, insertCmsContentSchema, insertCmsMediaSchema, insertVideoSpotSchema, insertUserSongSchema, insertNewsletterSubscriberSchema, insertInvoiceSchema, insertCommunityMessageSchema, insertSiteAnnouncementSchema, mixMasterContractDataSchema, copyrightTransferContractDataSchema, instrumentalSaleContractDataSchema, insertSmartLinkSchema, insertStudioJobSchema, JOB_STAGES, insertNewsArticleSchema, insertRightsProtectionSchema, insertTestimonialSchema, upsertJobBriefSchema, type CmsContent, type CmsMedia, type VideoSpot, type UserSong, type RightsProtection } from "@shared/schema";
 import { sendEmail, getLastVerificationCode } from "./resend-client";
 import { resendVerificationEmail, adminLoginEmail, contactFormEmail, newsletterConfirmEmail, licenseDeliveryEmail, customEmail, reviewRequestEmail, newsletterCampaignEmail } from "./email-templates";
 
@@ -3574,7 +3574,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const contract = await storage.getContractByHash(hash);
       if (!contract) {
-        return res.json({ valid: false });
+        // the "Zaštita prava" certificate PDF prints the same /proveri/<hash> link
+        const cert = await storage.getRightsProtectionByHash(hash);
+        if (!cert) return res.json({ valid: false });
+        return res.json({
+          valid: true,
+          kind: "certificate",
+          licenseNumber: cert.certificateNumber,
+          licenseType: cert.assetType === "audio" ? "Zaštita prava - pesma" : "Zaštita prava - logo i brend",
+          issuedTo: cert.creatorName,
+          subject: cert.title,
+          issuedAt: cert.createdAt,
+        });
       }
       const contractData = contract.contractData as any;
       const issuedTo = contract.contractType === 'mix_master'
@@ -4119,32 +4130,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // one PDF for both the admin and the owning client (Dashboard)
+  async function sendRightsCertificate(res: Response, entry: RightsProtection) {
+    const pdfBuffer = await generateRightsProtectionCertificatePDF({
+      assetType: entry.assetType as "audio" | "image",
+      title: entry.title,
+      creatorName: entry.creatorName,
+      clientName: entry.clientName,
+      notes: entry.notes,
+      claimedCreationDate: entry.claimedCreationDate,
+      originalFilename: entry.originalFilename,
+      fileSizeBytes: entry.fileSizeBytes,
+      fileHash: entry.fileHash,
+      uploadedAt: formatBelgradeDateTime(entry.createdAt),
+    }, entry.certificateNumber, entry.verificationHash);
+    const filename = `sertifikat_${entry.certificateNumber.replace(/-/g, '_')}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(pdfBuffer);
+  }
+
   app.get("/api/admin/rights-protection/:id/certificate", requireRole("producer"), async (req, res) => {
     try {
       const id = parseInt(req.params.id, 10);
       if (isNaN(id)) return res.status(400).json({ error: "Nevažeći ID" });
       const entry = await storage.getRightsProtectionById(id);
       if (!entry) return res.status(404).json({ error: "Evidencija nije pronađena" });
-
-      const pdfBuffer = await generateRightsProtectionCertificatePDF({
-        assetType: entry.assetType as "audio" | "image",
-        title: entry.title,
-        creatorName: entry.creatorName,
-        clientName: entry.clientName,
-        notes: entry.notes,
-        claimedCreationDate: entry.claimedCreationDate,
-        originalFilename: entry.originalFilename,
-        fileSizeBytes: entry.fileSizeBytes,
-        fileHash: entry.fileHash,
-        uploadedAt: formatBelgradeDateTime(entry.createdAt),
-      }, entry.certificateNumber, entry.verificationHash);
-
-      const filename = `sertifikat_${entry.certificateNumber.replace(/-/g, '_')}.pdf`;
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      res.send(pdfBuffer);
+      await sendRightsCertificate(res, entry);
     } catch (error: any) {
       console.error("[RIGHTS-PROTECTION] Certificate error:", error);
+      res.status(500).json({ error: "Greška pri generisanju sertifikata" });
+    }
+  });
+
+  // assign a certificate to a client account (or clear it with userId: null)
+  app.patch("/api/admin/rights-protection/:id/owner", requireRole("producer"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id)) return res.status(400).json({ error: "Nevažeći ID" });
+      const raw = req.body?.userId;
+      const ownerId = raw === null ? null : Number(raw);
+      if (ownerId !== null && (!Number.isInteger(ownerId) || ownerId <= 0)) return res.status(400).json({ error: "Nevažeći korisnik" });
+      if (ownerId !== null && !(await storage.getUser(ownerId))) return res.status(404).json({ error: "Korisnik nije pronađen" });
+      const updated = await storage.setRightsProtectionOwner(id, ownerId);
+      if (!updated) return res.status(404).json({ error: "Evidencija nije pronađena" });
+      res.json({ id: updated.id, ownerId: updated.ownerId });
+    } catch (error: any) {
+      console.error("[RIGHTS-PROTECTION] Owner error:", error);
+      res.status(500).json({ error: "Greška pri dodeli vlasnika" });
+    }
+  });
+
+  // the client's own certificates (Dashboard)
+  app.get("/api/user/certificates", requireVerifiedEmail, async (req, res) => {
+    try {
+      res.json(await storage.getUserRightsProtections(req.jwtUser!.id));
+    } catch (error: any) {
+      console.error("[RIGHTS-PROTECTION] User list error:", error);
+      res.status(500).json({ error: "Greška pri učitavanju sertifikata" });
+    }
+  });
+
+  app.get("/api/user/certificates/:id/download", requireVerifiedEmail, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id)) return res.status(400).json({ error: "Nevažeći ID" });
+      const entry = await storage.getRightsProtectionById(id);
+      if (!entry || entry.ownerId !== req.jwtUser!.id) return res.status(404).json({ error: "Sertifikat nije pronađen" });
+      await sendRightsCertificate(res, entry);
+    } catch (error: any) {
+      console.error("[RIGHTS-PROTECTION] User download error:", error);
       res.status(500).json({ error: "Greška pri generisanju sertifikata" });
     }
   });

@@ -24,10 +24,15 @@ import {
   Music2,
   Settings,
   ChevronRight,
+  Coins,
 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { FadeInWhenVisible } from "@/components/motion/FadeIn";
 import { MySmartLinkPanel } from "@/components/dashboard/MySmartLinkPanel";
+import { FlowlinePanel } from "@/components/dashboard/FlowlinePanel";
+import { CertificatesPanel } from "@/components/dashboard/CertificatesPanel";
+import { InviteFriendCard } from "@/components/referral/Referral";
+import { RollingDigits } from "@/components/ui/rolling-digits";
 import { MyJobsPanel } from "@/components/dashboard/MyJobsPanel";
 import { RankPanel } from "@/components/dashboard/RankPanel";
 import { GettingStarted } from "@/components/dashboard/GettingStarted";
@@ -110,6 +115,8 @@ export default function Dashboard() {
   const { data: projects } = useQuery<Project[]>({ queryKey: ["/api/user/projects"] });
   const { data: contracts } = useQuery<Contract[]>({ queryKey: ["/api/user/contracts"] });
   const { data: invoices } = useQuery<Invoice[]>({ queryKey: ["/api/user/invoices"] });
+  const { data: coins } = useQuery<{ balance: number }>({ queryKey: ["/api/me/coins"], enabled: !!user?.emailVerified });
+  const coinBalance = coins && typeof coins.balance === "number" ? coins.balance : null;
   const { data: gameData } = useQuery<any>({
     queryKey: ["/api/game/today"],
     queryFn: async () => (await apiRequest("GET", "/api/game/today")).json(),
@@ -200,6 +207,15 @@ export default function Dashboard() {
             {memberSince && <p className="text-sm text-muted-foreground mt-1">Na sajtu od <span className="font-mono">{memberSince}</span></p>}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
+            {coinBalance !== null && (
+              <Link href="/prodavnica" aria-label={`Studio Coins: ${coinBalance}. Otvori prodavnicu`}>
+                <Button variant="outline" size="sm" className="gap-2" title="Studio Coins - prodavnica">
+                  <Coins className="w-4 h-4 text-primary" />
+                  <span className="font-mono"><RollingDigits value={new Intl.NumberFormat("sr-RS").format(coinBalance)} /></span>
+                  <span className="text-muted-foreground">SC</span>
+                </Button>
+              </Link>
+            )}
             <Link href="/inbox">
               <Button variant="outline" size="sm" className="gap-2">
                 <MessageCircle className="w-4 h-4" />
@@ -247,6 +263,8 @@ export default function Dashboard() {
           <MyJobsPanel />
         </FadeInWhenVisible>
 
+        <FlowlinePanel />
+
         <FadeInWhenVisible>
           <MySmartLinkPanel />
         </FadeInWhenVisible>
@@ -254,6 +272,8 @@ export default function Dashboard() {
         <FadeInWhenVisible>
           <RankPanel />
         </FadeInWhenVisible>
+
+        {user.emailVerified && <InviteFriendCard />}
 
         {/* Client paperwork - only for people who actually have some */}
         {(hasContracts || hasInvoices) && (
@@ -317,6 +337,8 @@ export default function Dashboard() {
             </div>
           </FadeInWhenVisible>
         )}
+
+        <CertificatesPanel />
 
         {/* Giveaway submissions (the `projects` table) - only if the user has entered */}
         {!!projects?.length && (

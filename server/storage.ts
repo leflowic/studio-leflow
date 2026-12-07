@@ -365,6 +365,9 @@ export interface IStorage {
   createRightsProtection(data: InsertRightsProtection & { certificateNumber: string; verificationHash: string; uploadedBy: number; fingerprint: string | null }): Promise<RightsProtection>;
   getAllRightsProtections(): Promise<Array<RightsProtection & { uploadedByUsername: string }>>;
   getRightsProtectionById(id: number): Promise<RightsProtection | undefined>;
+  getRightsProtectionByHash(hash: string): Promise<RightsProtection | undefined>;
+  setRightsProtectionOwner(id: number, ownerId: number | null): Promise<RightsProtection | undefined>;
+  getUserRightsProtections(userId: number): Promise<Array<Pick<RightsProtection, "id" | "certificateNumber" | "assetType" | "title" | "creatorName" | "verificationHash" | "createdAt">>>;
   deleteRightsProtection(id: number): Promise<void>;
 
   // Community Chat
@@ -2714,6 +2717,7 @@ export class DatabaseStorage implements IStorage {
         fingerprint: rightsProtections.fingerprint,
         verificationHash: rightsProtections.verificationHash,
         uploadedBy: rightsProtections.uploadedBy,
+        ownerId: rightsProtections.ownerId,
         createdAt: rightsProtections.createdAt,
         uploadedByUsername: users.username,
       })
@@ -2726,6 +2730,32 @@ export class DatabaseStorage implements IStorage {
   async getRightsProtectionById(id: number): Promise<RightsProtection | undefined> {
     const [result] = await db.select().from(rightsProtections).where(eq(rightsProtections.id, id));
     return result || undefined;
+  }
+
+  async getRightsProtectionByHash(hash: string): Promise<RightsProtection | undefined> {
+    const [result] = await db.select().from(rightsProtections).where(eq(rightsProtections.verificationHash, hash));
+    return result || undefined;
+  }
+
+  async setRightsProtectionOwner(id: number, ownerId: number | null): Promise<RightsProtection | undefined> {
+    const [result] = await db.update(rightsProtections).set({ ownerId }).where(eq(rightsProtections.id, id)).returning();
+    return result || undefined;
+  }
+
+  async getUserRightsProtections(userId: number) {
+    return db
+      .select({
+        id: rightsProtections.id,
+        certificateNumber: rightsProtections.certificateNumber,
+        assetType: rightsProtections.assetType,
+        title: rightsProtections.title,
+        creatorName: rightsProtections.creatorName,
+        verificationHash: rightsProtections.verificationHash,
+        createdAt: rightsProtections.createdAt,
+      })
+      .from(rightsProtections)
+      .where(eq(rightsProtections.ownerId, userId))
+      .orderBy(desc(rightsProtections.createdAt));
   }
 
   async deleteRightsProtection(id: number): Promise<void> {

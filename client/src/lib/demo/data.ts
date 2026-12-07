@@ -363,7 +363,10 @@ export function demoGet(path: string, search: URLSearchParams): Fixture | undefi
     case "/api/admin/portals": return ok(PORTALS);
     case "/api/admin/testimonials": return ok(TESTIMONIALS);
     case "/api/admin/calendar": return ok(calendar(search));
-    case "/api/admin/rights-protection": return ok([]);
+    case "/api/admin/rights-protection": return ok([
+      { id: 1, certificateNumber: "ZP-2026-0007", assetType: "audio", title: "Ponoć na Dorćolu", creatorName: "nina.beats", clientName: null, notes: null, claimedCreationDate: null, fileUrl: "", originalFilename: "ponoc-na-dorcolu.wav", fileSizeBytes: 41_200_000, mimeType: "audio/wav", fileHash: "0".repeat(64), fingerprint: "[]", verificationHash: "0".repeat(64), uploadedBy: 1, ownerId: USERS[1]?.id ?? null, createdAt: ago(12), uploadedByUsername: "demo.admin" },
+      { id: 2, certificateNumber: "ZP-2026-0006", assetType: "image", title: "Logo - Sever", creatorName: "Sever", clientName: null, notes: null, claimedCreationDate: null, fileUrl: "", originalFilename: "sever-logo.png", fileSizeBytes: 820_000, mimeType: "image/png", fileHash: "1".repeat(64), fingerprint: null, verificationHash: "1".repeat(64), uploadedBy: 1, ownerId: null, createdAt: ago(20), uploadedByUsername: "demo.admin" },
+    ]);
 
     // admin - content
     case "/api/admin/news": return ok(NEWS);
@@ -404,6 +407,10 @@ export function demoGet(path: string, search: URLSearchParams): Fixture | undefi
     case "/api/user/invoices": return ok([]);
     case "/api/user/smart-links": return ok(SMART_LINKS.slice(0, 2));
     case "/api/me/vouchers": return ok([]);
+    case "/api/me/coins": return ok({ balance: 1240, history: [] });
+    case "/api/me/referral": return ok({ code: "demo", link: "https://studioleflow.com/registracija?ref=demo", coins: 100, activeDays: 3, invited: 2, rewarded: 1, pending: 1 });
+    case "/api/me/flowline": return ok({ license: { active: true, until: ahead(23), daysLeft: 23, minutesLeft: 23 * 1440, trial: false, trialAvailable: false, trialMinutes: 60 }, live: null, invites: [] });
+    case "/api/user/certificates": return ok([{ id: 1, certificateNumber: "ZP-2026-0007", assetType: "audio", title: "Ponoć na Dorćolu", creatorName: "Demo izvođač", verificationHash: "0".repeat(64), createdAt: ago(12) }]);
     case "/api/me/activity": return ok({
       points: 1240, rank: "legend", earnedRank: "legend", next: null,
       rules: [{ label: "Tačan odgovor u Pogodi Pesmu", points: 10 }, { label: "Objava u zajednici", points: 5 }],

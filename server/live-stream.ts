@@ -505,6 +505,27 @@ export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail:
     }
   });
 
+  // Dashboard panel: the account's licence (producer side) and live streams it is invited to (client side)
+  app.get("/api/me/flowline", guards.requireVerifiedEmail, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.jwtUser!.id);
+      if (!user) return res.status(404).json({ error: "Nalog nije pronađen." });
+      const everHad = !!user.liveLicenseUntil || !!user.liveTrialStartedAt;
+      const invites = [...sessions.values()]
+        .filter(s => s.publisher && s.ownerId !== user.id && s.allowed.has(user.id))
+        .map(s => ({ id: s.id, host: s.ownerName, startedAt: new Date(s.startedAt).toISOString(), path: linkPath(s.id) }));
+      const own = [...sessions.values()].find(s => s.publisher && s.ownerId === user.id);
+      res.json({
+        license: everHad ? liveLicense(user) : null,
+        live: own ? { path: linkPath(own.id), listeners: own.listeners.size } : null,
+        invites,
+      });
+    } catch (err) {
+      console.error("[LiveStream] dashboard failed", err);
+      res.status(500).json({ error: "Greška na serveru." });
+    }
+  });
+
   // the one-time free trial, started from the plugin after signing in
   app.post("/api/live/trial", guards.requireVerifiedEmail, trialLimiter, async (req, res) => {
     try {

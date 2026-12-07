@@ -10,6 +10,7 @@ import { SEO } from "@/components/SEO";
 
 interface VerifyResult {
   valid: boolean;
+  kind?: "certificate";
   licenseNumber?: string;
   licenseType?: string;
   issuedTo?: string;
@@ -116,21 +117,21 @@ export default function VerifyLicensePage() {
                 )}
                 <div>
                   <p className={`font-bold text-lg ${data.valid ? "text-green-600 dark:text-green-400" : "text-destructive"}`}>
-                    {data.valid ? "Licenca je VAŽEĆA" : "Licenca NIJE PRONAĐENA"}
+                    {data.valid ? (data.kind === "certificate" ? "Sertifikat je VAŽEĆI" : "Licenca je VAŽEĆA") : "Dokument NIJE PRONAĐEN"}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {data.valid
-                      ? "Ova licenca je autentična i izdata od Studio LeFlow."
-                      : "Ne postoji licenca sa ovim verifikacionim kodom."}
+                      ? (data.kind === "certificate" ? "Ovaj sertifikat je autentičan i izdat od Studio LeFlow." : "Ova licenca je autentična i izdata od Studio LeFlow.")
+                      : "Ne postoji licenca ni sertifikat sa ovim verifikacionim kodom."}
                   </p>
                 </div>
               </div>
 
               {data.valid && (
                 <div className="px-6 py-5 space-y-4">
-                  <Detail label="Broj licence" value={data.licenseNumber} />
-                  <Detail label="Tip licence" value={data.licenseType} />
-                  <Detail label="Izdato korisniku" value={data.issuedTo} />
+                  <Detail label={data.kind === "certificate" ? "Broj sertifikata" : "Broj licence"} value={data.licenseNumber} />
+                  <Detail label={data.kind === "certificate" ? "Vrsta" : "Tip licence"} value={data.licenseType} />
+                  <Detail label={data.kind === "certificate" ? "Autor / vlasnik" : "Izdato korisniku"} value={data.issuedTo} />
                   {data.subject && data.subject !== "N/A" && (
                     <Detail label="Naziv dela / projekta" value={data.subject} />
                   )}

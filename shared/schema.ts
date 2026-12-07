@@ -1069,6 +1069,8 @@ export const rightsProtections = pgTable("rights_protections", {
   fingerprint: text("fingerprint"), // JSON-stringified number[] (heuristic spectral fingerprint, audio only), null if not applicable/failed
   verificationHash: varchar("verification_hash", { length: 64 }).notNull(),
   uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
+  // the client account that sees this certificate on their Dashboard (assigned in admin, optional)
+  ownerId: integer("owner_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -1078,6 +1080,7 @@ export const insertRightsProtectionSchema = createInsertSchema(rightsProtections
   certificateNumber: true,
   verificationHash: true,
   uploadedBy: true,
+  ownerId: true,
   fingerprint: true,
 }).extend({
   assetType: z.enum(["audio", "image"]),

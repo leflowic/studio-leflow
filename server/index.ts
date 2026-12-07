@@ -447,6 +447,13 @@ async function runMigrations() {
     await client9.query(`
       CREATE INDEX IF NOT EXISTS rights_protections_file_hash_idx ON rights_protections(file_hash);
     `);
+    // 2026-12-07: a certificate can be assigned to a client account (shown on their Dashboard)
+    await client9.query(`
+      ALTER TABLE rights_protections ADD COLUMN IF NOT EXISTS owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+    `);
+    await client9.query(`
+      CREATE INDEX IF NOT EXISTS rights_protections_owner_idx ON rights_protections(owner_id);
+    `);
     log('[Migrations] Rights Protection table ready', 'express');
   } catch (err: any) {
     log(`[Migrations] Warning on rights_protections table: ${err.message}`, 'express');

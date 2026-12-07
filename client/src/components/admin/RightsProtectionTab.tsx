@@ -1,5 +1,5 @@
 import { Status, LevelMark, MarkerTick, UnreadRail } from "@/components/ui/status";
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest, getAuthToken } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -11,9 +11,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   ShieldCheck, Plus, Trash2, Download, Music2, Image as ImageIcon,
-  Upload, X, Loader2, FileSearch, AlertTriangle,
+  Upload, X, Loader2, FileSearch, AlertTriangle, UserPlus,
 } from "lucide-react";
 import { Modal } from "./AdminModal";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { RightsProtection } from "@shared/schema";
 
 type RightsProtectionEntry = RightsProtection & { uploadedByUsername: string };
@@ -89,6 +91,25 @@ export function RightsProtectionTab() {
   const setUploadResult = (v: UploadResult | null) => { ssSet("zp_upload", v); setUploadResultRaw(v); };
 
   const { data: entries, isLoading } = useQuery<RightsProtectionEntry[]>({ queryKey: ["/api/admin/rights-protection"] });
+
+  // assign a certificate to a client account -> it shows on their Dashboard ("Sertifikati")
+  const { data: assignableUsers = [] } = useQuery<Array<{ id: number; username: string }>>({ queryKey: ["/api/admin/smart-links/assignable-users"] });
+  const usernameById = useMemo(() => new Map((Array.isArray(assignableUsers) ? assignableUsers : []).map(u => [u.id, u.username])), [assignableUsers]);
+  const [assigning, setAssigning] = useState<RightsProtectionEntry | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState("null");
+  const assignMutation = useMutation({
+    mutationFn: ({ id, userId }: { id: number; userId: number | null }) => apiRequest("PATCH", `/api/admin/rights-protection/${id}/owner`, { userId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/rights-protection"] });
+      setAssigning(null);
+      toast({ title: "Sačuvano" });
+    },
+    onError: () => toast({ title: "Greška", description: "Dodela nije uspela", variant: "destructive" }),
+  });
+  function openAssign(entry: RightsProtectionEntry) {
+    setSelectedUserId(entry.ownerId != null ? String(entry.ownerId) : "null");
+    setAssigning(entry);
+  }
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -321,6 +342,46 @@ export function RightsProtectionTab() {
         </div>
       </Modal>
 
+      <Modal open={!!assigning} onClose={() => setAssigning(null)} themed>
+        <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-4 border-b border-border">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">Dodeli klijentu</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Klijent vidi sertifikat na svom nalogu i može da preuzme PDF.</p>
+          </div>
+          <button type="button" onClick={() => setAssigning(null)} aria-label="Zatvori"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="px-6 py-5 space-y-4">
+          {assigning && (
+            <div className="min-w-0">
+              <p className="text-sm font-medium truncate">{assigning.title}</p>
+              <p className="text-xs text-muted-foreground truncate"><span className="font-mono">{assigning.certificateNumber}</span> · {assigning.creatorName}</p>
+            </div>
+          )}
+          <Field label="Korisnik">
+            <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+              <SelectTrigger><SelectValue placeholder="Izaberite korisnika" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="null">Nije dodeljen</SelectItem>
+                {(Array.isArray(assignableUsers) ? assignableUsers : []).map(u => <SelectItem key={u.id} value={String(u.id)}>{u.username}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+        <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-border bg-muted/30">
+          <Button variant="ghost" onClick={() => setAssigning(null)}>Otkaži</Button>
+          <Button
+            aria-busy={assignMutation.isPending}
+            className={assignMutation.isPending ? "opacity-60 pointer-events-none" : ""}
+            onClick={() => { if (assigning) assignMutation.mutate({ id: assigning.id, userId: selectedUserId === "null" ? null : parseInt(selectedUserId, 10) }); }}
+          >
+            {assignMutation.isPending ? "Čuvam..." : "Sačuvaj"}
+          </Button>
+        </div>
+      </Modal>
+
       <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
@@ -379,6 +440,9 @@ export function RightsProtectionTab() {
                     <span className="text-[10px] text-muted-foreground">
                       {new Date(entry.createdAt).toLocaleDateString("sr-RS")}
                     </span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {entry.ownerId != null ? <>klijent <span className="text-foreground/80">{usernameById.get(entry.ownerId) ?? "korisnik"}</span></> : "nije dodeljen klijentu"}
+                    </span>
                     {entry.assetType === "audio" && (
                       <span className={`text-[10px] ${entry.fingerprint ? "text-green-500" : "text-amber-500"}`}>
                         {entry.fingerprint ? "Otisak spreman" : "Otisak nedostupan"}
@@ -387,6 +451,11 @@ export function RightsProtectionTab() {
                   </div>
                 </div>
                 <div className="flex flex-col items-center justify-center gap-0.5 px-2.5 opacity-0 group-hover:opacity-100 transition-opacity border-l border-border">
+                  <button type="button" onClick={() => openAssign(entry)}
+                    className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground transition-all hover:bg-muted "
+                    title={entry.ownerId != null ? "Promeni klijenta" : "Dodeli klijentu"} aria-label={entry.ownerId != null ? "Promeni klijenta" : "Dodeli klijentu"}>
+                    <UserPlus className="w-3.5 h-3.5" />
+                  </button>
                   <button type="button" onClick={() => handleDownloadCertificate(entry)}
                     className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground transition-all hover:bg-muted "
                     title="Preuzmi sertifikat" aria-label="Preuzmi sertifikat">
