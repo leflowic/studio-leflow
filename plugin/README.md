@@ -19,7 +19,7 @@ Plugin i stranica za slušanje su na engleskom, a srpski je izbor. Pri prvom pok
 - **Izlaz ka slušaocima**: merač levo/desno pokazuje šta tačno ide klijentima (crveno = preblizu 0 dB).
 - **Kvalitet**: 128 / 192 / 256 / 320 kb/s. Ako je internet u studiju spor, izaberi manje. Menja se i dok prenos traje.
 - **Jedan računar po licenci**: prvi računar na kom pokreneš prenos postaje vezan. Na drugom plugin nudi „Prebaci licencu na ovaj računar“ (jednom u 30 dana); ranije može samo studio, u adminu (Korisnici -> Odveži računar). Proba je jednom po osobi (proverava nalog, računar i email) i ne može da se prebaci na drugi računar.
-- **Besplatna proba**: nalog koji nikad nije imao licencu posle prijave vidi dugme „Pokreni besplatnu probu“ (7 dana, jednom po nalogu, sat kreće tek na klik). Posle toga licenca kao i obično.
+- **Besplatna proba**: nalog koji nikad nije imao licencu posle prijave vidi dugme „Pokreni besplatnu probu“ (sat vremena, jednom, vreme kreće tek na klik; prenos se sam prekida kad istekne). Posle toga licenca kao i obično.
 - **Lossless, 24-bit**: nekompresovan zvuk na sample rate-u projekta (bez resamplovanja), za slušaoce koji ga uključe na stranici. Oko 2,3 Mb/s upload-a po slušaocu na 48 kHz. Ostali i dalje slušaju Opus iznad; ko ne stiže, automatski prelazi na Opus bez prekida.
 - **Utišaj za slušaoce**: klijenti privremeno ne čuju ništa (npr. dok preslušavaš nešto što ne treba da čuju), prenos ostaje otvoren. U studiju se ništa ne menja.
 - **Poruka slušaocima**: kratka poruka koja se pojavi klijentu na ekranu, npr. „Sad ide verzija B“. „Ukloni“ je skida.
@@ -32,7 +32,7 @@ Klijent na stranici ima jačinu zvuka i dugme za utišavanje (pamti se), merač,
 ## Instalacija
 
 1. Zatvori FL Studio i Cubase.
-2. Pokreni **`dist\Flowline-Setup-0.6.1.exe`** i prati korake (Windows traži administratorsku dozvolu).
+2. Pokreni **`dist\Flowline-Setup-0.6.2.exe`** i prati korake (Windows traži administratorsku dozvolu).
 3. **FL Studio:** Options → Manage plugins → **Find plugins**. **Cubase:** Studio → VST Plug-in Manager → **Rescan**.
 
 Uklanjanje: Settings → Apps → Flowline → Uninstall. Prijava ostaje zapamćena (šifrovana za tvoj Windows nalog) za sledeću instalaciju; „Odjava“ u pluginu je briše.
@@ -66,7 +66,7 @@ Neke mobilne mreže i strogi Wi-Fi blokiraju direktnu vezu, pa klijent ostaje na
 
 ```
 Flowline/
-  dist/Flowline-Setup-0.6.1.exe   installer (ovo se pokreće / šalje)
+  dist/Flowline-Setup-0.6.2.exe   installer (ovo se pokreće / šalje)
   src/                              kod plugina (C++ / JUCE)
   test/SmokeTest.cpp                test prenosa bez DAW-a
   installer/                        Inno Setup skripta, ikonica, slike, Uputstvo.txt

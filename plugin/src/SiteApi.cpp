@@ -51,6 +51,7 @@ namespace SiteApi
         if (token.isNotEmpty())
             headers << "Authorization: Bearer " << token << "\r\n";
         headers << "X-Flowline-Device: " << device::id() << "\r\n";
+        headers << "X-Flowline-Version: " << FLOWLINE_VERSION << "\r\n";
         if (const auto hw = device::hardware(); hw.isNotEmpty())
             headers << "X-Flowline-Hw: " << hw << "\r\n";
 
@@ -116,8 +117,9 @@ namespace SiteApi
         l.daysLeft = (int) lic["daysLeft"];
         l.trial = (bool) lic["trial"];
         l.trialAvailable = (bool) lic["trialAvailable"];
-        if (lic.hasProperty ("trialDays"))
-            l.trialDays = (int) lic["trialDays"];
+        l.minutesLeft = (int) lic["minutesLeft"];
+        if (lic.hasProperty ("trialMinutes"))
+            l.trialMinutes = (int) lic["trialMinutes"];
         return l;
     }
 
@@ -130,8 +132,18 @@ namespace SiteApi
     juce::String describeLicense (const LicenseInfo& l)
     {
         if (l.trialAvailable)
-            return tr ("No licence yet. You can try Flowline free for ", "Još nemate licencu. Flowline možete da probate besplatno ")
-                   + juce::String (l.trialDays) + tr (" days.", " dana.");
+            return tr ("No licence yet. Try it free for an hour.", "Nemate licencu. Probajte besplatno sat vremena.");
+        if (l.trial && l.until.isNotEmpty())
+        {
+            // an hour long: show the clock time and the minutes left, counted here so it ticks down
+            const auto end = juce::Time::fromISO8601 (l.until);
+            const auto left = (int) std::ceil ((double) (end.toMilliseconds() - juce::Time::currentTimeMillis()) / 60000.0);
+            const auto clock = end.formatted ("%H:%M");
+            if (left <= 0)
+                return tr ("Your free trial has ended. Get a licence at studioleflow.com/flowline.",
+                           "Probni period je istekao. Licenca: studioleflow.com/flowline");
+            return tr ("Free trial until ", "Probni period do ") + clock + tr (" - ", " - još ") + juce::String (left) + tr (" min left", " min");
+        }
         if (l.until.isEmpty())
             return tr ("This account has no Flowline licence. Contact the studio.", "Ovaj nalog nema licencu za Flowline. Javite se studiju.");
         const auto t = juce::Time::fromISO8601 (l.until);

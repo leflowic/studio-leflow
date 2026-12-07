@@ -3,6 +3,10 @@
 #include <juce_core/juce_core.h>
 #include "Device.h"
 
+#ifndef FLOWLINE_VERSION
+ #define FLOWLINE_VERSION "0.6.2" // keep in step with installer/flowline.iss AppVersion
+#endif
+
 // Talks to studioleflow.com's REST API with the user's site account:
 //   POST /api/login            username/email + password -> JWT (same login as the site)
 //   GET  /api/live/me          account + Flowline licence (until, days left, trial)
@@ -22,9 +26,10 @@ struct LicenseInfo
     bool active = false;
     juce::String until; // ISO date, empty = never had one
     int daysLeft = 0;
+    int minutesLeft = 0;
     bool trial = false;          // the current (or expired) licence is the free trial
     bool trialAvailable = false; // never had a trial or a licence: can start one
-    int trialDays = 7;
+    int trialMinutes = 60;
 };
 
 struct DeviceInfo

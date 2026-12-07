@@ -470,7 +470,7 @@ export interface IStorage {
    * Starts the one-time Flowline trial. Refused ("device" / "taken" / "network") when the computer, its hardware
    * or the mailbox already had one, or the network hit its limit; null when the account itself isn't eligible.
    */
-  startLiveTrial(userId: number, days: number, t: { device: string; marks: string[]; ip: string | null; perNetwork: number; networkDays: number }): Promise<User | null | "device" | "taken" | "network">;
+  startLiveTrial(userId: number, durationMs: number, t: { device: string; marks: string[]; ip: string | null; perNetwork: number; networkDays: number }): Promise<User | null | "device" | "taken" | "network">;
   /** Locks the Flowline licence to a computer (also used to move it); returns the updated user. */
   setLiveDevice(userId: number, deviceHash: string | null): Promise<User | null>;
   getNotifications(userId: number): Promise<Array<Notification & { fromUsername: string | null; fromAvatarUrl: string | null }>>;
@@ -3725,7 +3725,7 @@ export class DatabaseStorage implements IStorage {
 
   async startLiveTrial(
     userId: number,
-    days: number,
+    durationMs: number,
     t: { device: string; marks: string[]; ip: string | null; perNetwork: number; networkDays: number },
   ): Promise<User | null | "device" | "taken" | "network"> {
     const now = new Date();
@@ -3751,7 +3751,7 @@ export class DatabaseStorage implements IStorage {
       // one statement, so two quick clicks can't start it twice
       const [u] = await tx
         .update(users)
-        .set({ liveTrialStartedAt: now, liveLicenseUntil: new Date(now.getTime() + days * 86_400_000), liveDeviceHash: deviceHash, liveDeviceBoundAt: now })
+        .set({ liveTrialStartedAt: now, liveLicenseUntil: new Date(now.getTime() + durationMs), liveDeviceHash: deviceHash, liveDeviceBoundAt: now })
         .where(and(eq(users.id, userId), isNull(users.liveTrialStartedAt), isNull(users.liveLicenseUntil)))
         .returning();
       if (!u) {

@@ -294,7 +294,7 @@ struct Net : std::enable_shared_from_this<Net>
             auto errText = msg["error"].toString();
             if (i18n::english())
                 errText = code == "login"   ? juce::String ("Your sign-in has expired. Please sign in again.")
-                     : code == "license" ? juce::String ("Your Flowline licence is not active. Contact the studio.")
+                     : code == "license" ? juce::String ("Your licence or free trial has ended.")
                      : code == "busy"    ? juce::String ("Too many open connections.")
                      : code == "device"  ? juce::String ("Your licence is locked to another computer.")
                      : code == "update"  ? juce::String ("Please update Flowline from studioleflow.com/flowline.")

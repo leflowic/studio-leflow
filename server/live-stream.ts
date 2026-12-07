@@ -96,7 +96,20 @@ function iceServers() {
   return servers;
 }
 
-export const LIVE_TRIAL_DAYS = 7;
+/** Free trial length (owner, 2026-12-07: one hour). The stream is cut when it runs out. */
+export const LIVE_TRIAL_MINUTES = 60;
+/** Oldest plugin that may start a trial (it shows the trial in minutes). */
+const TRIAL_MIN_PLUGIN = [0, 6, 2];
+
+function pluginAtLeast(header: unknown, min: number[]): boolean {
+  if (typeof header !== "string") return false;
+  const v = header.trim().split(".").map(n => Number.parseInt(n, 10));
+  for (let i = 0; i < min.length; i++) {
+    const x = Number.isFinite(v[i]) ? v[i]! : 0;
+    if (x !== min[i]) return x > min[i]!;
+  }
+  return true;
+}
 /** The licence can be moved to another computer by the user once per this many days (admin can always reset it). */
 export const LIVE_DEVICE_MOVE_DAYS = 30;
 
@@ -129,9 +142,11 @@ export function liveLicense(user: Pick<User, "liveLicenseUntil"> & Partial<Pick<
   const trialStart = user.liveTrialStartedAt ? new Date(user.liveTrialStartedAt) : null;
   const active = !!until && until.getTime() > Date.now();
   const daysLeft = active ? Math.ceil((until!.getTime() - Date.now()) / 86_400_000) : 0;
-  const trial = !!until && !!trialStart && until.getTime() <= trialStart.getTime() + LIVE_TRIAL_DAYS * 86_400_000 + 60_000;
+  // a trial licence ends no later than one trial length after it started (7-day trials from 0.5.1 still count as trials)
+  const trial = !!until && !!trialStart && until.getTime() <= trialStart.getTime() + 7 * 86_400_000 + 60_000;
+  const minutesLeft = active ? Math.ceil((until!.getTime() - Date.now()) / 60_000) : 0;
   const trialAvailable = !trialStart && !until;
-  return { active, until: until ? until.toISOString() : null, daysLeft, trial, trialAvailable, trialDays: LIVE_TRIAL_DAYS };
+  return { active, until: until ? until.toISOString() : null, daysLeft, minutesLeft, trial, trialAvailable, trialMinutes: LIVE_TRIAL_MINUTES };
 }
 
 async function userFromToken(token: unknown): Promise<User | null> {
@@ -227,6 +242,7 @@ export function createLiveStreamServer(): WebSocketServer {
     let session: Session | null = null;
     let listenerId: string | null = null;
     let lastCommentAt = 0;
+    let licenseTimer: ReturnType<typeof setTimeout> | null = null;
 
     // messages are handled one at a time: publish/listen hit the database
     let queue = Promise.resolve();
@@ -286,6 +302,18 @@ export function createLiveStreamServer(): WebSocketServer {
           };
           sessions.set(id, session);
         }
+        // the licence (usually the one-hour trial) runs out mid-stream: stop it then, not at the next start
+        const untilMs = user.liveLicenseUntil ? new Date(user.liveLicenseUntil).getTime() - Date.now() : 0;
+        if (licenseTimer) clearTimeout(licenseTimer);
+        licenseTimer = untilMs > 0 && untilMs < 24 * 3_600_000
+          ? setTimeout(() => {
+              const s = session;
+              const trial = liveLicense(user).trial;
+              send(ws, { type: "error", code: "license", error: trial ? "Probni period je istekao." : "Licenca za Flowline je istekla." });
+              if (s && s.publisher === ws) endSession(s);
+              ws.close();
+            }, untilMs + 1000)
+          : null;
         send(ws, { type: "published", id: session.id, url: publicUrl(session.id), iceServers: iceServers(), startedAt: session.startedAt });
         send(ws, { type: "allowed", users: [...session.allowed].map(([id, username]) => ({ id, username })) });
         send(ws, listenerSummary(session));
@@ -371,6 +399,7 @@ export function createLiveStreamServer(): WebSocketServer {
     }
 
     ws.on("close", () => {
+      if (licenseTimer) clearTimeout(licenseTimer);
       const left = (connectionsPerIp.get(ip) ?? 1) - 1;
       if (left <= 0) connectionsPerIp.delete(ip); else connectionsPerIp.set(ip, left);
 
@@ -429,7 +458,10 @@ export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail:
         console.log(`[Flowline trial] refused user=${user.id} reason=disposable-email`);
         return res.status(409).json({ code: "email", error: "Za probni period koristite stalnu email adresu." });
       }
-      const started = await storage.startLiveTrial(user.id, LIVE_TRIAL_DAYS, {
+      if (!pluginAtLeast(req.get("x-flowline-version"), TRIAL_MIN_PLUGIN)) {
+        return res.status(400).json({ code: "update", error: "Ažurirajte Flowline na najnoviju verziju sa studioleflow.com/flowline." });
+      }
+      const started = await storage.startLiveTrial(user.id, LIVE_TRIAL_MINUTES * 60_000, {
         device,
         marks: trialMarks(device, hardware, user.email ?? `user-${user.id}`),
         ip: getTrustedClientIp(req) ?? null,

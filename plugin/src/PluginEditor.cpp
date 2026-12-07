@@ -905,6 +905,10 @@ void LeFlowLiveEditor::refresh()
     const auto state = s.getState();
 
     accountLabel.setText (acc.me.username, juce::dontSendNotification);
+    // the one-hour trial runs out while the window is open: stop offering Start (the server cuts a running stream)
+    if (acc.licenseKnown && acc.license.active && acc.license.trial && acc.license.until.isNotEmpty()
+        && juce::Time::fromISO8601 (acc.license.until).toMilliseconds() <= juce::Time::currentTimeMillis())
+        acc.license.active = false;
     if (acc.licenseKnown)
     {
         licenseLabel.setText (SiteApi::describeLicense (acc.license), juce::dontSendNotification);
@@ -941,8 +945,8 @@ void LeFlowLiveEditor::refresh()
     if (msg.isEmpty() && trialError.isNotEmpty())
         msg = trialError;
     if (msg.isEmpty() && canTry)
-        msg = juce::String (acc.license.trialDays) + tr (" days free, once per account. Starts when you press the button.",
-                                                         " dana besplatno, jednom po nalogu. Počinje kad pritisnete dugme.");
+        msg = tr ("One hour free, once. The clock starts when you press the button.",
+                  "Sat vremena besplatno, jednom. Vreme počinje kad pritisnete dugme.");
     if (msg.isEmpty() && ! s.isActive() && ! (acc.licenseKnown && acc.license.active) && acc.licenseKnown)
         msg = tr ("Streaming needs a valid licence.", "Za prenos je potrebna važeća licenca.");
     // licence locked to another computer: offer to move it here (once per 30 days)

@@ -34,6 +34,16 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## One-hour trial (0.6.2, 2026-12-07)
+
+Owner: the trial lasts **1 hour** (`LIVE_TRIAL_MINUTES = 60`), was 7 days.
+- `storage.startLiveTrial(userId, durationMs, ...)`. `liveLicense()` now also returns `minutesLeft` and `trialMinutes` (dropped `trialDays`). `trial` still recognises old 7-day trials.
+- **The stream is cut when the licence runs out**: on publish the server arms a timer to `live_license_until` (only if it's under 24 h away, so `setTimeout` can't overflow; longer licences are re-checked on every publish/resume). It sends error `license` ("Probni period je istekao." / "Licenca za Flowline je istekla."), ends the session (listeners get "ended") and closes the socket. Cleared on close.
+- Trial needs plugin >= 0.6.2: every REST call sends `X-Flowline-Version` (`FLOWLINE_VERSION` in `SiteApi.h`); older plugins get 400 `update` (0.6.1 would have shown "7 days").
+- Plugin: "Nemate licencu. Probajte besplatno sat vremena."; button hint "Sat vremena besplatno, jednom. Vreme počinje kad pritisnete dugme."; running "Probni period do 15:50 - još 60 min", counted locally at 10 Hz, and Start disables itself at 0.
+- /flowline: "Probajte sat vremena besplatno", "Prvi sat je besplatan", FAQ "Dobijate sat vremena, jednom - dovoljno za pravu sesiju sa klijentom".
+- Tested: version gate (0.6.1 -> update, 0.6.2 -> 60 min trial) on the real routes; smoke test streaming to a listener with 15 s of licence left -> plugin got `license`, listener page "Prenos je završen"; plugin header before / after starting the trial.
+
 ## Free trial security (0.6.1, 2026-12-07)
 
 Owner asked to harden the trial. Rules live in `server/live-trial.ts` (pure, tested in `server/__tests__/live-trial.test.ts`) + `storage.startLiveTrial()`. A trial is refused when any of these already had one:
