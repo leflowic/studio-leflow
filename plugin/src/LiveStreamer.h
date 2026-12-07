@@ -1,0 +1,66 @@
+#pragma once
+
+#include <juce_core/juce_core.h>
+#include <juce_audio_basics/juce_audio_basics.h>
+#include <atomic>
+#include <memory>
+
+// Streams a stereo signal to listeners of studioleflow.com/plugin/id/<id>.
+//
+//   audio thread  -> pushAudio(): copy into a lock-free FIFO, nothing else
+//   encoder thread -> resample to 48 kHz, Opus-encode 10 ms stereo frames,
+//                     hand each packet to every connected listener
+//   network threads (libdatachannel) -> signaling WebSocket to the site,
+//                     one WebRTC peer connection per listener
+//
+// If the internet drops, only the network side notices: the FIFO keeps being
+// drained (packets are dropped), the WebSocket reconnects every few seconds
+// and resumes the same session id, so the client's link keeps working.
+struct Net; // network side, LiveStreamer.cpp
+
+class LiveStreamer
+{
+public:
+    enum class State { Off, Connecting, Live, Reconnecting, Error };
+
+    LiveStreamer();
+    ~LiveStreamer();
+
+    // audio side
+    void setHostSampleRate (double sampleRate);
+    void pushAudio (const float* left, const float* right, int numSamples) noexcept;
+
+    // control (message thread)
+    void start (const juce::String& serverUrl, const juce::String& key);
+    void stop();
+
+    // status (any thread)
+    State getState() const noexcept { return state.load(); }
+    int getListenerCount() const noexcept { return listeners.load(); }
+    bool isActive() const noexcept { return active.load(); }
+    juce::String getLink() const;
+    juce::String getMessage() const;
+
+    struct Impl; // WebRTC + Opus internals, LiveStreamer.cpp
+
+private:
+    friend struct Impl;
+    friend struct Net;
+    void setStatus (State s, const juce::String& message);
+    void setLink (const juce::String& link);
+
+    std::atomic<State> state { State::Off };
+    std::atomic<int> listeners { 0 };
+    std::atomic<bool> active { false };
+    std::atomic<double> hostSampleRate { 48000.0 };
+
+    juce::AbstractFifo fifo { 48000 }; // ~1 s at 48 kHz
+    juce::AudioBuffer<float> fifoBuffer { 2, 48000 };
+
+    mutable juce::CriticalSection textLock;
+    juce::String link, message;
+
+    std::unique_ptr<Impl> impl;
+
+    JUCE_DECLARE_NON_COPYABLE (LiveStreamer)
+};

@@ -7,6 +7,7 @@ import { setupVite, serveStatic, log } from "./vite";
 import { registerHtmlMetaRoutes } from "./seo-meta";
 import { seedCmsContent } from "./seed";
 import { WebSocketServer, WebSocket } from "ws";
+import { createLiveStreamServer } from "./live-stream";
 import { storage } from "./storage";
 import { setBroadcastFunction, setNotificationFunction, setOnlineUsersAccessor } from "./websocket-helpers";
 import { pool } from "./db";
@@ -1013,7 +1014,19 @@ app.use((req, res, next) => {
     log(`[CLEANUP] Scheduled cleanup job to run every ${CLEANUP_INTERVAL / 1000 / 60} minutes`);
 
     // ===== WEBSOCKET SERVER FOR REAL-TIME MESSAGING =====
-    const wss = new WebSocketServer({ server, path: '/api/ws' });
+    // One upgrade dispatcher for every WebSocket endpoint: two servers attached
+    // with `{ server, path }` would each reject the other's path with a 400.
+    // Unknown paths are left alone (Vite's HMR socket in dev).
+    const wss = new WebSocketServer({ noServer: true });
+    const liveWss = createLiveStreamServer();
+    server.on('upgrade', (req, socket, head) => {
+      const pathname = (req.url || '').split('?')[0];
+      if (pathname === '/api/ws') {
+        wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
+      } else if (pathname === '/api/live') {
+        liveWss.handleUpgrade(req, socket, head, ws => liveWss.emit('connection', ws, req));
+      }
+    });
 
     wss.on('connection', async (ws: WebSocket, _req) => {
       try {

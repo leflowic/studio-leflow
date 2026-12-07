@@ -1,0 +1,616 @@
+#include "LiveStreamer.h"
+
+#include <rtc/rtc.hpp>
+#include <opus.h>
+
+#include <map>
+#include <mutex>
+#include <random>
+
+#if JUCE_WINDOWS
+ #include <windows.h>
+ #include <wincrypt.h>
+ #pragma comment(lib, "crypt32.lib")
+#endif
+
+namespace
+{
+    constexpr int kOpusRate = 48000;
+    constexpr int kFrameSamples = 480; // 10 ms: lowest latency that still sounds right
+    constexpr int kBitrate = 256000;   // stereo music, transparent for a reference listen
+    constexpr int kPayloadType = 111;
+    const char* kOpusProfile = "minptime=10;maxaveragebitrate=256000;stereo=1;sprop-stereo=1;useinbandfec=1";
+
+    std::string toWsUrl (const juce::String& server)
+    {
+        auto s = server.trim();
+        if (s.isEmpty())
+            s = "https://studioleflow.com";
+        while (s.endsWith ("/"))
+            s = s.dropLastCharacters (1);
+        if (s.startsWithIgnoreCase ("https://"))
+            s = "wss://" + s.substring (8);
+        else if (s.startsWithIgnoreCase ("http://"))
+            s = "ws://" + s.substring (7);
+        else if (! s.startsWithIgnoreCase ("ws"))
+            s = "wss://" + s;
+        return (s + "/api/live").toStdString();
+    }
+
+    // OpenSSL on Windows has no system CA store of its own, so certificate
+    // checks against the site would fail. Export Windows' trusted roots to a
+    // PEM file once and hand it to the TLS layer - verification stays on.
+    std::string exportSystemRoots()
+    {
+       #if JUCE_WINDOWS
+        static std::string path = []
+        {
+            HCERTSTORE store = CertOpenSystemStoreW (0, L"ROOT");
+            if (store == nullptr)
+                return std::string();
+            juce::String pem;
+            for (PCCERT_CONTEXT c = CertEnumCertificatesInStore (store, nullptr); c != nullptr;
+                 c = CertEnumCertificatesInStore (store, c))
+            {
+                auto b64 = juce::Base64::toBase64 (c->pbCertEncoded, (size_t) c->cbCertEncoded);
+                pem << "-----BEGIN CERTIFICATE-----\n";
+                for (int i = 0; i < b64.length(); i += 64)
+                    pem << b64.substring (i, i + 64) << "\n";
+                pem << "-----END CERTIFICATE-----\n";
+            }
+            CertCloseStore (store, 0);
+            auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("leflow-live-roots.pem");
+            return file.replaceWithText (pem) ? file.getFullPathName().toStdString() : std::string();
+        }();
+        return path;
+       #else
+        return {};
+       #endif
+    }
+
+    uint32_t randomSsrc()
+    {
+        static std::mt19937 rng { std::random_device {}() };
+        return std::uniform_int_distribution<uint32_t> (1, 0x7fffffff) (rng);
+    }
+}
+
+//==============================================================================
+// Network side. Lives in a shared_ptr so libdatachannel callbacks (which run
+// on its own threads and may fire late) can hold a weak reference and check
+// `closed` under the mutex before touching anything.
+struct Net : std::enable_shared_from_this<Net>
+{
+    struct Peer
+    {
+        std::shared_ptr<rtc::PeerConnection> pc;
+        std::shared_ptr<rtc::Track> track;
+    };
+
+    LiveStreamer& owner;
+    std::string url, key;
+
+    std::recursive_mutex m; // recursive: libdatachannel may call back on the same thread
+    bool closed = false;
+    bool fatal = false; // wrong key etc: don't keep retrying
+    std::shared_ptr<rtc::WebSocket> ws;
+    std::map<std::string, Peer> peers;
+    std::string sessionId;
+    std::vector<rtc::IceServer> iceServers;
+    juce::int64 reconnectAt = 0;
+
+    Net (LiveStreamer& o, std::string u, std::string k) : owner (o), url (std::move (u)), key (std::move (k)) {}
+
+    void connect()
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (closed)
+            return;
+
+        rtc::WebSocket::Configuration cfg;
+        if (auto roots = exportSystemRoots(); ! roots.empty())
+            cfg.caCertificatePemFile = roots;
+        cfg.connectionTimeout = std::chrono::milliseconds (8000);
+        cfg.pingInterval = std::chrono::milliseconds (10000);
+
+        auto socket = std::make_shared<rtc::WebSocket> (cfg);
+        std::weak_ptr<Net> weak = shared_from_this();
+
+        socket->onOpen ([weak]
+        {
+            if (auto self = weak.lock())
+                self->onOpen();
+        });
+        socket->onMessage ([weak] (rtc::message_variant msg)
+        {
+            if (auto self = weak.lock())
+                if (auto* text = std::get_if<std::string> (&msg))
+                    self->onMessage (*text);
+        });
+        socket->onClosed ([weak]
+        {
+            if (auto self = weak.lock())
+                self->onClosed();
+        });
+        socket->onError ([weak] (std::string err)
+        {
+            if (auto self = weak.lock())
+            {
+                std::lock_guard<std::recursive_mutex> lock (self->m);
+                if (! self->closed)
+                    juce::Logger::writeToLog ("LeFlow Live socket error: " + juce::String (err));
+            }
+        });
+
+        ws = socket;
+        reconnectAt = 0;
+        try
+        {
+            socket->open (url);
+        }
+        catch (const std::exception& e)
+        {
+            reconnectAt = juce::Time::currentTimeMillis() + 3000;
+            owner.setStatus (LiveStreamer::State::Reconnecting, juce::String ("Server nije dostupan: ") + e.what());
+        }
+    }
+
+    void sendJson (const juce::var& obj) // call with m held
+    {
+        if (ws && ws->isOpen())
+        {
+            try { ws->send (juce::JSON::toString (obj, true).toStdString()); }
+            catch (...) {}
+        }
+    }
+
+    static juce::var obj (std::initializer_list<std::pair<const char*, juce::var>> fields)
+    {
+        auto* o = new juce::DynamicObject();
+        for (auto& f : fields)
+            o->setProperty (f.first, f.second);
+        return juce::var (o);
+    }
+
+    void onOpen()
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (closed)
+            return;
+        auto msg = obj ({ { "type", "publish" }, { "key", juce::String (key) } });
+        if (! sessionId.empty())
+            msg.getDynamicObject()->setProperty ("id", juce::String (sessionId)); // resume: same link
+        sendJson (msg);
+    }
+
+    void onClosed()
+    {
+        std::map<std::string, Peer> graveyard; // destroyed after the lock is released
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (closed || fatal)
+            return;
+        // studio internet dropped or the server restarted: listeners keep their
+        // link, we come back to the same session id in a moment
+        graveyard.swap (peers);
+        owner.listeners = 0;
+        reconnectAt = juce::Time::currentTimeMillis() + 3000;
+        owner.setStatus (LiveStreamer::State::Reconnecting, "Veza sa serverom je prekinuta. Reprodukcija u studiju radi normalno.");
+    }
+
+    void onMessage (const std::string& text)
+    {
+        const auto msg = juce::JSON::parse (juce::String::fromUTF8 (text.c_str()));
+        const auto type = msg["type"].toString();
+
+        std::vector<Peer> graveyard; // peer connections die after the lock is released
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (closed)
+            return;
+
+        if (type == "published")
+        {
+            sessionId = msg["id"].toString().toStdString();
+            iceServers.clear();
+            if (auto* list = msg["iceServers"].getArray())
+                for (auto& s : *list)
+                    addIceServer (s);
+            owner.setLink (msg["url"].toString());
+            owner.setStatus (LiveStreamer::State::Live, {});
+        }
+        else if (type == "listener-join")
+        {
+            createPeer (msg["listener"].toString().toStdString(), graveyard);
+        }
+        else if (type == "answer")
+        {
+            auto it = peers.find (msg["from"].toString().toStdString());
+            if (it != peers.end())
+            {
+                try { it->second.pc->setRemoteDescription (rtc::Description (msg["sdp"].toString().toStdString(), "answer")); }
+                catch (const std::exception& e) { juce::Logger::writeToLog (juce::String ("LeFlow Live bad answer: ") + e.what()); }
+            }
+        }
+        else if (type == "listener-leave")
+        {
+            auto it = peers.find (msg["listener"].toString().toStdString());
+            if (it != peers.end())
+            {
+                graveyard.push_back (std::move (it->second));
+                peers.erase (it);
+            }
+        }
+        else if (type == "listeners")
+        {
+            owner.listeners = (int) msg["count"];
+        }
+        else if (type == "error")
+        {
+            fatal = true;
+            owner.setStatus (LiveStreamer::State::Error, msg["error"].toString());
+        }
+    }
+
+    void addIceServer (const juce::var& s) // m held
+    {
+        auto u = s["urls"].toString();
+        try
+        {
+            if (u.startsWith ("turn"))
+            {
+                // libdatachannel takes credentials inside the URL: turn:user:pass@host:port
+                const auto scheme = u.upToFirstOccurrenceOf (":", true, false);
+                const auto rest = u.fromFirstOccurrenceOf (":", false, false);
+                u = scheme + juce::URL::addEscapeChars (s["username"].toString(), true) + ":"
+                    + juce::URL::addEscapeChars (s["credential"].toString(), true) + "@" + rest;
+            }
+            iceServers.emplace_back (u.toStdString());
+        }
+        catch (...) {}
+    }
+
+    void createPeer (const std::string& listenerId, std::vector<Peer>& graveyard) // m held
+    {
+        if (auto it = peers.find (listenerId); it != peers.end()) // a retry replaces the old connection
+        {
+            graveyard.push_back (std::move (it->second));
+            peers.erase (it);
+        }
+
+        rtc::Configuration cfg;
+        cfg.iceServers = iceServers;
+        auto pc = std::make_shared<rtc::PeerConnection> (cfg);
+
+        const uint32_t ssrc = randomSsrc();
+        rtc::Description::Audio media ("audio", rtc::Description::Direction::SendOnly);
+        media.addOpusCodec (kPayloadType, std::string (kOpusProfile));
+        media.addSSRC (ssrc, "leflow-live", "leflow-live", "mix");
+        auto track = pc->addTrack (media);
+
+        auto rtpConfig = std::make_shared<rtc::RtpPacketizationConfig> (ssrc, "leflow-live", (uint8_t) kPayloadType,
+                                                                         rtc::OpusRtpPacketizer::DefaultClockRate);
+        auto packetizer = std::make_shared<rtc::OpusRtpPacketizer> (rtpConfig);
+        packetizer->addToChain (std::make_shared<rtc::RtcpSrReporter> (rtpConfig));
+        packetizer->addToChain (std::make_shared<rtc::RtcpNackResponder>());
+        track->setMediaHandler (packetizer);
+
+        std::weak_ptr<Net> weak = shared_from_this();
+        std::weak_ptr<rtc::PeerConnection> weakPc = pc;
+        pc->onGatheringStateChange ([weak, weakPc, listenerId] (rtc::PeerConnection::GatheringState state)
+        {
+            if (state != rtc::PeerConnection::GatheringState::Complete)
+                return;
+            auto self = weak.lock();
+            auto p = weakPc.lock();
+            if (! self || ! p)
+                return;
+            auto desc = p->localDescription();
+            if (! desc)
+                return;
+            std::lock_guard<std::recursive_mutex> lock (self->m);
+            if (self->closed)
+                return;
+            // complete SDP with all candidates (no trickle): simpler, one round trip
+            self->sendJson (obj ({ { "type", "offer" }, { "to", juce::String (listenerId) },
+                                   { "sdp", juce::String (std::string (*desc)) } }));
+        });
+
+        peers[listenerId] = Peer { pc, track };
+        pc->setLocalDescription(); // creates the offer, starts gathering
+    }
+
+    void sendFrame (const unsigned char* data, int size, double seconds)
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (closed)
+            return;
+        for (auto& [id, peer] : peers)
+        {
+            if (peer.track && peer.track->isOpen())
+            {
+                try
+                {
+                    peer.track->sendFrame (reinterpret_cast<const std::byte*> (data), (size_t) size,
+                                           rtc::FrameInfo (std::chrono::duration<double> (seconds)));
+                }
+                catch (...) {}
+            }
+        }
+    }
+
+    bool dueForReconnect()
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        return ! closed && ! fatal && reconnectAt != 0 && juce::Time::currentTimeMillis() >= reconnectAt;
+    }
+
+    bool isFatal()
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        return fatal;
+    }
+
+    void close()
+    {
+        std::shared_ptr<rtc::WebSocket> socket;
+        std::map<std::string, Peer> old;
+        {
+            std::lock_guard<std::recursive_mutex> lock (m);
+            if (closed)
+                return;
+            sendJson (obj ({ { "type", "stop" } })); // listeners see "Studio je zaustavio prenos"
+            closed = true;
+            socket = std::move (ws);
+            old.swap (peers);
+        }
+        for (auto& [id, peer] : old)
+            if (peer.pc)
+                peer.pc->close();
+        if (socket)
+            socket->close();
+    }
+};
+
+//==============================================================================
+// Encoder thread: FIFO -> 48 kHz -> 10 ms stereo Opus frames -> every listener.
+struct LiveStreamer::Impl : private juce::Thread
+{
+    LiveStreamer& owner;
+    std::shared_ptr<Net> net;
+    OpusEncoder* encoder = nullptr;
+    juce::LagrangeInterpolator resamplerL, resamplerR;
+    std::vector<float> inL, inR, outL, outR, scratchL, scratchR;
+    std::vector<float> interleaved = std::vector<float> (kFrameSamples * 2);
+    unsigned char packet[4000];
+    double seconds = 0.0, lastRate = 0.0;
+
+    explicit Impl (LiveStreamer& o) : juce::Thread ("LeFlow Live"), owner (o) {}
+    ~Impl() override { end(); }
+
+    bool begin (const juce::String& server, const juce::String& key)
+    {
+        end();
+        int err = 0;
+        encoder = opus_encoder_create (kOpusRate, 2, OPUS_APPLICATION_AUDIO, &err);
+        if (err != OPUS_OK || encoder == nullptr)
+            return false;
+        opus_encoder_ctl (encoder, OPUS_SET_BITRATE (kBitrate));
+        opus_encoder_ctl (encoder, OPUS_SET_SIGNAL (OPUS_SIGNAL_MUSIC));
+        opus_encoder_ctl (encoder, OPUS_SET_COMPLEXITY (8));
+        opus_encoder_ctl (encoder, OPUS_SET_VBR (1));
+        opus_encoder_ctl (encoder, OPUS_SET_INBAND_FEC (1));
+        opus_encoder_ctl (encoder, OPUS_SET_PACKET_LOSS_PERC (5));
+
+        inL.clear(); inR.clear(); outL.clear(); outR.clear();
+        resamplerL.reset(); resamplerR.reset();
+        seconds = 0.0;
+        lastRate = 0.0;
+
+        net = std::make_shared<Net> (owner, toWsUrl (server), key.toStdString());
+        net->connect();
+        startThread (juce::Thread::Priority::high);
+        return true;
+    }
+
+    void end()
+    {
+        stopThread (2000);
+        if (net)
+        {
+            net->close();
+            net.reset();
+        }
+        if (encoder != nullptr)
+        {
+            opus_encoder_destroy (encoder);
+            encoder = nullptr;
+        }
+    }
+
+    void run() override
+    {
+        while (! threadShouldExit())
+        {
+            if (net->isFatal())
+            {
+                owner.active = false; // wrong key etc: stop, the editor shows the error
+                return;
+            }
+            if (net->dueForReconnect())
+                net->connect();
+
+            if (! drainFifo())
+            {
+                wait (3);
+                continue;
+            }
+            resampleTo48k();
+            encodeFrames();
+        }
+    }
+
+    bool drainFifo()
+    {
+        const int ready = owner.fifo.getNumReady();
+        if (ready <= 0)
+            return false;
+        int s1, n1, s2, n2;
+        owner.fifo.prepareToRead (ready, s1, n1, s2, n2);
+        auto append = [this] (int start, int n)
+        {
+            if (n <= 0)
+                return;
+            const float* l = owner.fifoBuffer.getReadPointer (0, start);
+            const float* r = owner.fifoBuffer.getReadPointer (1, start);
+            inL.insert (inL.end(), l, l + n);
+            inR.insert (inR.end(), r, r + n);
+        };
+        append (s1, n1);
+        append (s2, n2);
+        owner.fifo.finishedRead (n1 + n2);
+        return true;
+    }
+
+    void resampleTo48k()
+    {
+        const double rate = owner.hostSampleRate.load();
+        if (rate != lastRate)
+        {
+            resamplerL.reset();
+            resamplerR.reset();
+            lastRate = rate;
+        }
+
+        if (std::abs (rate - kOpusRate) < 0.5)
+        {
+            outL.insert (outL.end(), inL.begin(), inL.end());
+            outR.insert (outR.end(), inR.begin(), inR.end());
+            inL.clear();
+            inR.clear();
+            return;
+        }
+
+        const double ratio = rate / kOpusRate; // input samples per output sample
+        const int available = (int) inL.size() - 4; // keep a few for the interpolator
+        const int produce = available > 0 ? (int) (available / ratio) : 0;
+        if (produce <= 0)
+            return;
+        scratchL.resize ((size_t) produce);
+        scratchR.resize ((size_t) produce);
+        const int used = resamplerL.process (ratio, inL.data(), scratchL.data(), produce);
+        resamplerR.process (ratio, inR.data(), scratchR.data(), produce);
+        inL.erase (inL.begin(), inL.begin() + used);
+        inR.erase (inR.begin(), inR.begin() + used);
+        outL.insert (outL.end(), scratchL.begin(), scratchL.end());
+        outR.insert (outR.end(), scratchR.begin(), scratchR.end());
+    }
+
+    void encodeFrames()
+    {
+        size_t offset = 0;
+        while (outL.size() - offset >= (size_t) kFrameSamples)
+        {
+            for (int i = 0; i < kFrameSamples; ++i)
+            {
+                interleaved[(size_t) i * 2] = outL[offset + (size_t) i];
+                interleaved[(size_t) i * 2 + 1] = outR[offset + (size_t) i];
+            }
+            const int bytes = opus_encode_float (encoder, interleaved.data(), kFrameSamples, packet, (opus_int32) sizeof (packet));
+            if (bytes > 0)
+                net->sendFrame (packet, bytes, seconds);
+            seconds += (double) kFrameSamples / kOpusRate;
+            offset += (size_t) kFrameSamples;
+        }
+        outL.erase (outL.begin(), outL.begin() + (std::ptrdiff_t) offset);
+        outR.erase (outR.begin(), outR.begin() + (std::ptrdiff_t) offset);
+    }
+};
+
+//==============================================================================
+LiveStreamer::LiveStreamer() : impl (std::make_unique<Impl> (*this)) {}
+
+LiveStreamer::~LiveStreamer()
+{
+    stop();
+}
+
+void LiveStreamer::setHostSampleRate (double sampleRate)
+{
+    if (sampleRate > 0)
+        hostSampleRate = sampleRate;
+}
+
+void LiveStreamer::pushAudio (const float* left, const float* right, int numSamples) noexcept
+{
+    if (! active.load (std::memory_order_relaxed))
+        return;
+    int s1, n1, s2, n2;
+    fifo.prepareToWrite (numSamples, s1, n1, s2, n2); // less than asked when full: the rest is dropped
+    if (n1 > 0)
+    {
+        fifoBuffer.copyFrom (0, s1, left, n1);
+        fifoBuffer.copyFrom (1, s1, right, n1);
+    }
+    if (n2 > 0)
+    {
+        fifoBuffer.copyFrom (0, s2, left + n1, n2);
+        fifoBuffer.copyFrom (1, s2, right + n1, n2);
+    }
+    fifo.finishedWrite (n1 + n2);
+}
+
+void LiveStreamer::start (const juce::String& serverUrl, const juce::String& key)
+{
+    if (key.isEmpty())
+    {
+        setStatus (State::Error, "Unesite ključ za prenos.");
+        return;
+    }
+    stop();
+    setLink ({});
+    listeners = 0;
+    fifo.reset();
+    setStatus (State::Connecting, {});
+    active = true;
+    if (! impl->begin (serverUrl, key))
+    {
+        active = false;
+        setStatus (State::Error, "Opus enkoder nije mogao da se pokrene.");
+    }
+}
+
+void LiveStreamer::stop()
+{
+    const bool wasActive = active.exchange (false);
+    impl->end();
+    listeners = 0;
+    setLink ({});
+    if (wasActive || state.load() != State::Error)
+        setStatus (State::Off, {});
+}
+
+juce::String LiveStreamer::getLink() const
+{
+    const juce::ScopedLock sl (textLock);
+    return link;
+}
+
+juce::String LiveStreamer::getMessage() const
+{
+    const juce::ScopedLock sl (textLock);
+    return message;
+}
+
+void LiveStreamer::setStatus (State s, const juce::String& m)
+{
+    {
+        const juce::ScopedLock sl (textLock);
+        message = m;
+    }
+    state = s;
+}
+
+void LiveStreamer::setLink (const juce::String& l)
+{
+    const juce::ScopedLock sl (textLock);
+    link = l;
+}

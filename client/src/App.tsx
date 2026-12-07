@@ -114,6 +114,7 @@ const MaintenancePage = lazy(() => import("@/pages/maintenance"));
 const NewsletterConfirmationPage = lazy(() => import("@/pages/newsletter-confirmation"));
 const UslugePage = lazy(() => import("@/pages/usluge"));
 const PortalPage = lazy(() => import("@/pages/portal"));
+const LiveListenPage = lazy(() => import("@/pages/live-listen"));
 const SmartLinkPage = lazy(() => import("@/pages/l"));
 const MusicHubPage = lazy(() => import("@/pages/music-hub"));
 const UserProfilePage = lazy(() => import("@/pages/user-profile"));
@@ -160,6 +161,21 @@ function Router() {
         <Suspense fallback={<div className="min-h-screen bg-[#080808] flex items-center justify-center"><div className="w-8 h-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin" /></div>}>
           <Switch location={location}>
             <Route path="/l/:slug"><SmartLinkPage /></Route>
+          </Switch>
+        </Suspense>
+      </ChunkErrorBoundary>
+    );
+  }
+
+  // LeFlow Live listener (link copied from the studio's master-bus plugin):
+  // standalone, and before the maintenance check so clients can listen even
+  // while the site is in maintenance. See docs/features/live-stream.md.
+  if (location.startsWith("/plugin/id/")) {
+    return (
+      <ChunkErrorBoundary>
+        <Suspense fallback={<div className="min-h-screen bg-background" data-route-loading />}>
+          <Switch location={location}>
+            <Route path="/plugin/id/:id"><LiveListenPage /></Route>
           </Switch>
         </Suspense>
       </ChunkErrorBoundary>

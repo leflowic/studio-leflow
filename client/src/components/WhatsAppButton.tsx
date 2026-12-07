@@ -17,7 +17,7 @@ export function WhatsAppButton() {
   const { data: maintenance } = useQuery<{ maintenanceMode: boolean }>({ queryKey: ["/api/maintenance"], retry: false, staleTime: 30000 });
 
   // /inbox: the floating button sat on top of the chat's send button
-  if (location.startsWith("/l/") || location.startsWith("/portal/") || location.startsWith("/inbox")) return null;
+  if (location.startsWith("/l/") || location.startsWith("/portal/") || location.startsWith("/plugin/") || location.startsWith("/inbox")) return null;
   // Smart link pages (music.studioleflow.com, any path) are the artist's page, not the studio's
   if (typeof window !== "undefined" && window.location.hostname === "music.studioleflow.com") return null;
   // Sign-in / sign-up pages are kept distraction-free
