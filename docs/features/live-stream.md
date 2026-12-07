@@ -34,6 +34,15 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## Plugin and installer metadata + look (0.7.0, 2026-12-07)
+
+Owner wanted it "regular and professional", matching the site.
+- **One version number**: `project(LeFlowLive VERSION x.y.z)` in `Flowline/CMakeLists.txt`. It feeds the exe/VST3 file info, the VST3 `moduleinfo.json`, `FLOWLINE_VERSION` (compile definition; the `SiteApi.h` fallback is "0.0.0") and the installer (`build.ps1` passes `/DAppVersion`). Before this, Windows showed the files as "LeFlow Live 0.1.0".
+- `juce_add_plugin`: `COMPANY_EMAIL podrska@studioleflow.com`, `COMPANY_COPYRIGHT`, `DESCRIPTION`, `ICON_BIG installer/icon-1024.png` (exe icon). Plugin/manufacturer codes and the bundle id are unchanged (changing them would break saved DAW sessions).
+- **Installer** (Inno Setup 6.6+): `WizardStyle=modern dark hidebevels includetitlebar`, `WizardBackColor=#161718` (site anthracite), welcome page on with our own Serbian/English text, finished page with the DAW steps, optional "Pokreni Flowline" / "Otvori studioleflow.com/flowline". Full Programs-and-Features info (publisher, copyright, contact, support/updates URLs, icon). `Flowline.vst3` gets a folder icon (`Plugin.ico` + `desktop.ini`, Steinberg's convention). `/DPrivileges=lowest` builds a screenshot-only preview.
+- **Art** from `Flowline/installer/art/make-art.py` (owner: minimal and glassy, only the logo with an oak dash under it - no waveform, no text): left image = FJ + oak dash on a frosted glass tile over anthracite, 6 DPI sizes; top-right = FJ + oak dash, transparent; `flowline.ico` 16-256 px (the site's icon: anthracite disc, oak ring, white FJ, bolder at 16-24 px).
+- **Not done: code signing.** The installer is unsigned, so Windows SmartScreen shows "Unknown publisher" on the first download. That needs a code-signing certificate in the studio's name (owner's decision and cost); `SignTool=` in the .iss is where it would plug in.
+
 ## Talkback (0.7.0, 2026-12-07)
 
 Owner's idea: a client holds a button on the listener page and the producer hears them in the plugin.

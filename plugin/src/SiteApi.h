@@ -4,7 +4,7 @@
 #include "Device.h"
 
 #ifndef FLOWLINE_VERSION
- #define FLOWLINE_VERSION "0.7.0" // keep in step with installer/flowline.iss AppVersion
+ #define FLOWLINE_VERSION "0.0.0" // normally set by CMake from project(VERSION) in CMakeLists.txt
 #endif
 
 // Talks to studioleflow.com's REST API with the user's site account:

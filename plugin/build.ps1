@@ -42,7 +42,9 @@ foreach ($t in "LeFlowLive_VST3", "LeFlowLive_Standalone") {
 }
 
 Write-Host "4/4 Installer..." -ForegroundColor Cyan
-& $iscc "/DBuildDir=$build\LeFlowLive_artefacts\Release" "$root\installer\flowline.iss"
+# the version comes from project(... VERSION x.y.z) in CMakeLists.txt, same as the plugin's
+$version = [regex]::Match((Get-Content "$root\CMakeLists.txt" -Raw), 'project\(LeFlowLive VERSION ([0-9.]+)').Groups[1].Value
+& $iscc "/DBuildDir=$build\LeFlowLive_artefacts\Release" "/DAppVersion=$version" "$root\installer\flowline.iss"
 if ($LASTEXITCODE -ne 0) { throw "Installer nije napravljen" }
 
 Write-Host ""

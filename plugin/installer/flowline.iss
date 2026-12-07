@@ -7,8 +7,18 @@
   #define BuildDir "C:\lfbuild\plugin\LeFlowLive_artefacts\Release"
 #endif
 #define AppName "Flowline"
-#define AppVersion "0.7.0"
+; build.ps1 passes /DAppVersion from CMakeLists.txt (project VERSION); this is the fallback
+#ifndef AppVersion
+  #define AppVersion "0.7.0"
+#endif
 #define Publisher "Studio LeFlow"
+; admin: the VST3 goes to Common Files. (A screenshot-only preview build may pass /DPrivileges=lowest.)
+#ifndef Privileges
+  #define Privileges "admin"
+#endif
+#define Year GetDateTimeString('yyyy', '', '')
+; Look: the site's dark theme - anthracite #161718, oak accent, FJ mark, waveform motif.
+; The pictures come from art\make-art.py (run it again if the brand changes).
 
 [Setup]
 AppId={{6B1F3C2E-4A7D-4E8B-9C55-1F2E3D4C5B6A}
@@ -18,33 +28,56 @@ AppVerName={#AppName} {#AppVersion}
 AppPublisher={#Publisher}
 AppPublisherURL=https://studioleflow.com
 AppSupportURL=https://studioleflow.com/kontakt
+AppUpdatesURL=https://studioleflow.com/flowline
+AppContact=podrska@studioleflow.com
+AppCopyright=Copyright (c) {#Year} {#Publisher}
+AppComments=Live mix streaming to your clients (VST3)
 DefaultDirName={autopf}\Studio LeFlow\Flowline
 DefaultGroupName=Studio LeFlow
 DisableProgramGroupPage=yes
-PrivilegesRequired=admin
+PrivilegesRequired={#Privileges}
+DisableWelcomePage=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
 OutputBaseFilename=Flowline-Setup-{#AppVersion}
 SetupIconFile=flowline.ico
-UninstallDisplayIcon={app}\Flowline.exe
+UninstallDisplayIcon={app}\flowline.ico
 UninstallDisplayName={#AppName}
-WizardStyle=modern
-WizardImageFile=wizard.bmp
-WizardSmallImageFile=wizard-small.bmp
+WizardStyle=modern dark hidebevels includetitlebar
+WizardBackColor=#161718
+WizardImageBackColor=#161718
+WizardSmallImageBackColor=none
+WizardImageFile=wizard-100.png,wizard-125.png,wizard-150.png,wizard-175.png,wizard-200.png,wizard-250.png
+WizardSmallImageFile=wizard-small-100.png,wizard-small-125.png,wizard-small-150.png,wizard-small-175.png,wizard-small-200.png,wizard-small-250.png
 WizardImageStretch=yes
 Compression=lzma2/max
 SolidCompression=yes
 CloseApplications=yes
 VersionInfoCompany={#Publisher}
-VersionInfoDescription={#AppName} installer
+VersionInfoCopyright=Copyright (c) {#Year} {#Publisher}
+VersionInfoDescription={#AppName} Setup
+VersionInfoProductName={#AppName}
+VersionInfoProductVersion={#AppVersion}
 VersionInfoVersion={#AppVersion}
+VersionInfoTextVersion={#AppVersion}
+VersionInfoOriginalFileName=Flowline-Setup.exe
 
 [Languages]
 Name: "sr"; MessagesFile: "SerbianLatin.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
+[Messages]
+sr.WelcomeLabel2=Instaliraće se [name/ver].%n%nFlowline stoji na master kanalu i šalje vaš miks uživo, u stereu, klijentima koje izaberete. Oni slušaju na telefonu ili laptopu, bez instalacije.%n%nPre nastavka zatvorite DAW.
+en.WelcomeLabel2=This will install [name/ver].%n%nFlowline sits on the master bus and streams your mix live, in stereo, to the clients you pick. They listen on a phone or a laptop, nothing to install.%n%nPlease close your DAW before continuing.
+sr.FinishedLabel=Flowline je instaliran.%n%nOtvorite DAW, pokrenite pretragu pluginova i stavite Flowline kao poslednji plugin na master kanalu. Prijavite se nalogom sa studioleflow.com.
+en.FinishedLabel=Flowline is installed.%n%nOpen your DAW, rescan plugins and put Flowline last on the master bus. Sign in with your studioleflow.com account.
+
 [CustomMessages]
+sr.LaunchApp=Pokreni Flowline (samostalna aplikacija)
+en.LaunchApp=Launch Flowline (standalone app)
+sr.OpenSite=Otvori studioleflow.com/flowline
+en.OpenSite=Open studioleflow.com/flowline
 sr.CompVst3=VST3 plugin (FL Studio, Cubase i ostali DAW-ovi)
 en.CompVst3=VST3 plugin (FL Studio, Cubase and other DAWs)
 sr.CompStandalone=Samostalna aplikacija (test bez DAW-a)
@@ -60,6 +93,18 @@ Name: "standalone"; Description: "{cm:CompStandalone}"; Types: full
 Source: "{#BuildDir}\VST3\Flowline.vst3\*"; DestDir: "{commoncf64}\VST3\Flowline.vst3"; Components: vst3; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#BuildDir}\Standalone\Flowline.exe"; DestDir: "{app}"; Components: standalone; Flags: ignoreversion
 Source: "Uputstvo.txt"; DestDir: "{app}"; Flags: ignoreversion isreadme
+Source: "flowline.ico"; DestDir: "{app}"; Flags: ignoreversion
+; folder icon for Flowline.vst3 in Explorer (Steinberg's bundle convention: Plugin.ico + desktop.ini)
+Source: "flowline.ico"; DestDir: "{commoncf64}\VST3\Flowline.vst3"; DestName: "Plugin.ico"; Components: vst3; Attribs: hidden; Flags: ignoreversion
+Source: "vst3-desktop.ini"; DestDir: "{commoncf64}\VST3\Flowline.vst3"; DestName: "desktop.ini"; Components: vst3; Attribs: hidden system; Flags: ignoreversion
+
+[Dirs]
+; desktop.ini only counts on a folder marked read-only or system
+Name: "{commoncf64}\VST3\Flowline.vst3"; Attribs: readonly; Components: vst3
+
+[Run]
+Filename: "{app}\Flowline.exe"; Description: "{cm:LaunchApp}"; Components: standalone; Flags: postinstall nowait skipifsilent unchecked
+Filename: "https://studioleflow.com/flowline"; Description: "{cm:OpenSite}"; Flags: postinstall shellexec nowait skipifsilent unchecked
 
 [Icons]
 Name: "{autoprograms}\Studio LeFlow\Flowline"; Filename: "{app}\Flowline.exe"; Components: standalone

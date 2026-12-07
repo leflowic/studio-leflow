@@ -84,6 +84,6 @@ Potrebno: Visual Studio 2026 sa C++ (MSVC), CMake i Inno Setup 6. Zatim:
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-Rezultat je u `dist\`. Verzija se menja u `installer\flowline.iss` (`AppVersion`). Privremeni build fajlovi idu u `C:\lfbuild` namerno, van OneDrive-a.
+Rezultat je u `dist\`. **Verzija se menja na jednom mestu**: `project(LeFlowLive VERSION x.y.z)` u `CMakeLists.txt` - odatle je čitaju plugin (podaci o fajlu, VST3 opis, verzija koju šalje sajtu) i installer (`build.ps1` je prosleđuje Inno Setup-u). Slike za installer i ikonu pravi `installer\art\make-art.py` (logo sa sajta, antracit i hrast); pokrenite ga ponovo samo ako se menja brend. Privremeni build fajlovi idu u `C:\lfbuild` namerno, van OneDrive-a.
 
 Serverski deo i web plejer su u projektu sajta (`studioleflow`, `server/live-stream.ts` i `/flowline/:id`); tehnički opis je tamo u `docs/features/live-stream.md`.

@@ -4,7 +4,9 @@ cmake_minimum_required(VERSION 3.25)
 # .vst3 has no runtime DLL dependencies on the studio machine.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(LeFlowLive VERSION 0.1.0 LANGUAGES C CXX)
+# The one version number: the plugin (VST3 + exe file info, FLOWLINE_VERSION sent to
+# the site) and the installer (build.ps1 passes it to Inno Setup) all read it from here.
+project(LeFlowLive VERSION 0.7.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -24,6 +26,11 @@ find_package(Opus CONFIG REQUIRED)
 juce_add_plugin(LeFlowLive
   COMPANY_NAME "Studio LeFlow"
   COMPANY_WEBSITE "https://studioleflow.com"
+  COMPANY_EMAIL "podrska@studioleflow.com"
+  COMPANY_COPYRIGHT "Copyright (c) 2026 Studio LeFlow"
+  VERSION ${PROJECT_VERSION}
+  DESCRIPTION "Flowline - live mix streaming to your clients"
+  ICON_BIG installer/icon-1024.png
   PLUGIN_MANUFACTURER_CODE Lflw
   PLUGIN_CODE LfLv
   FORMATS VST3 Standalone
@@ -50,6 +57,7 @@ target_compile_definitions(LeFlowLive PUBLIC
   JUCE_USE_CURL=0
   JUCE_VST3_CAN_REPLACE_VST2=0
   JUCE_STANDALONE_FILTER_WINDOW_USE_KIOSK_MODE=0
+  "FLOWLINE_VERSION=\"${PROJECT_VERSION}\""
 )
 
 # Fonts (the site's: Clash Display, Satoshi, Geist Mono) and the logo
@@ -80,7 +88,7 @@ option(LEFLOW_LIVE_SMOKE_TEST "Build the headless streaming smoke test" ON)
 if(LEFLOW_LIVE_SMOKE_TEST)
   juce_add_console_app(LeFlowLiveSmokeTest PRODUCT_NAME "LeFlowLiveSmokeTest")
   target_sources(LeFlowLiveSmokeTest PRIVATE test/SmokeTest.cpp src/LiveStreamer.cpp src/SiteApi.cpp)
-  target_compile_definitions(LeFlowLiveSmokeTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+  target_compile_definitions(LeFlowLiveSmokeTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 "FLOWLINE_VERSION=\"${PROJECT_VERSION}\"")
   target_link_libraries(LeFlowLiveSmokeTest PRIVATE
     juce::juce_core juce::juce_audio_basics juce::juce_cryptography
     LibDataChannel::LibDataChannel Opus::opus
