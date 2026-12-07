@@ -28,7 +28,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Users, Music, Heart, MessageCircle, Trash2, Shield, ShieldOff, ShieldCheck, Settings, Construction, Send, Mail, Eye, Search, Download, UserPlus, FileText, Crown, Trophy, BadgeCheck, LayoutDashboard, Radio, MessagesSquare, MessageSquareHeart, Ticket, Bug, Receipt, CalendarDays, Archive, Gamepad2, Link2, FolderOpen, FolderKanban, Newspaper, CheckCircle2, Clock, ArrowLeft, CalendarClock, UserCog, ShieldAlert, IdCard, ArrowLeftRight, ExternalLink, type LucideIcon } from "lucide-react";
+import { Users, Music, Heart, MessageCircle, Trash2, Shield, ShieldOff, ShieldCheck, Settings, Construction, Send, Mail, Eye, Search, Download, UserPlus, FileText, Crown, Trophy, BadgeCheck, LayoutDashboard, Radio, MessagesSquare, MessageSquareHeart, Ticket, Bug, Receipt, CalendarDays, Archive, Gamepad2, Link2, FolderOpen, FolderKanban, Newspaper, CheckCircle2, Clock, ArrowLeft, CalendarClock, UserCog, ShieldAlert, IdCard, ArrowLeftRight, ExternalLink, AudioLines, type LucideIcon } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { srLatn } from "date-fns/locale";
 import type { User } from "@shared/schema";
@@ -55,6 +55,7 @@ import { TestimonialsTab } from "@/components/admin/TestimonialsTab";
 import { VouchersTab } from "@/components/admin/VouchersTab";
 import { AntiAbuseTab } from "@/components/admin/AntiAbuseTab";
 import { ErrorsTab } from "@/components/admin/ErrorsTab";
+import { FlowlineTab } from "@/components/admin/FlowlineTab";
 import { MessageReportsPanel } from "@/components/admin/MessageReportsPanel";
 import {
   Select,
@@ -103,6 +104,7 @@ const ADMIN_NAV: { group: string; items: { value: string; label: string; icon: L
       { value: "rights-protection", label: "Zaštita prava", icon: ShieldCheck, roles: ["producer"] },
       { value: "invoices", label: "Fakture", icon: Receipt, roles: ["producer"] },
       { value: "calendar", label: "Kalendar", icon: CalendarDays, roles: ["producer"] },
+      { value: "flowline", label: "Flowline", icon: AudioLines }, // Super Admin only (routes are requireAdmin)
     ],
   },
   {
@@ -407,6 +409,10 @@ export default function AdminPage() {
 
           <TabsContent value="errors">
             <ErrorsTab />
+          </TabsContent>
+
+          <TabsContent value="flowline" forceMount>
+            <FlowlineTab />
           </TabsContent>
 
           <TabsContent value="smart-links" forceMount>

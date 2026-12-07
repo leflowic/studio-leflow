@@ -4,7 +4,7 @@ import type { Express, RequestHandler } from "express";
 import { WebSocketServer, WebSocket } from "ws";
 import rateLimit from "express-rate-limit";
 import { getTrustedClientIp } from "./client-ip";
-import { hardwareFrom, isDisposableEmail, trialMarks, TRIALS_PER_NETWORK, TRIAL_NETWORK_DAYS } from "./live-trial";
+import { hardwareFrom, isDisposableEmail, trialMarks, TRIAL_NETWORK_DAYS } from "./live-trial";
 import { verifyToken } from "./jwt-auth";
 import { storage } from "./storage";
 import { sendPushToUser } from "./push";
@@ -48,7 +48,6 @@ import type { User } from "@shared/schema";
 //
 // Docs: docs/features/live-stream.md
 
-const MAX_LISTENERS = 10;
 const MAX_ALLOWED = 20;
 const MAX_CONNECTIONS_PER_IP = 20;
 const RESUME_GRACE_MS = 5 * 60_000; // plugin offline this long -> session ends
@@ -96,8 +95,54 @@ function iceServers() {
   return servers;
 }
 
-/** Free trial length (owner, 2026-12-07: one hour). The stream is cut when it runs out. */
-export const LIVE_TRIAL_MINUTES = 60;
+// ---- Settings the owner changes in admin "Flowline" (settings row "flowline_config").
+// Read synchronously from this cache; loaded at startup, replaced on save.
+export type FlowlineConfig = {
+  streaming: boolean;       // off = nobody can start a stream (turning it off stops the running ones)
+  trialEnabled: boolean;    // off = no new free trials (running ones continue)
+  trialMinutes: number;     // free trial length (owner 2026-12-07: 60)
+  trialsPerNetwork: number; // trials per network in TRIAL_NETWORK_DAYS
+  maxListeners: number;     // per stream
+  deviceMoveDays: number;   // a paid licence can move to another computer once per this many days
+};
+const DEFAULT_CONFIG: FlowlineConfig = { streaming: true, trialEnabled: true, trialMinutes: 60, trialsPerNetwork: 2, maxListeners: 10, deviceMoveDays: 30 };
+let config: FlowlineConfig = { ...DEFAULT_CONFIG };
+export const flowlineConfig = () => config;
+
+function clampInt(v: unknown, min: number, max: number, fallback: number) {
+  const n = typeof v === "number" ? v : Number.parseInt(String(v), 10);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
+}
+
+function sanitizeConfig(raw: any, base: FlowlineConfig): FlowlineConfig {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return {
+    streaming: typeof r.streaming === "boolean" ? r.streaming : base.streaming,
+    trialEnabled: typeof r.trialEnabled === "boolean" ? r.trialEnabled : base.trialEnabled,
+    trialMinutes: clampInt(r.trialMinutes ?? base.trialMinutes, 5, 7 * 24 * 60, base.trialMinutes),
+    trialsPerNetwork: clampInt(r.trialsPerNetwork ?? base.trialsPerNetwork, 1, 50, base.trialsPerNetwork),
+    maxListeners: clampInt(r.maxListeners ?? base.maxListeners, 1, 20, base.maxListeners),
+    deviceMoveDays: clampInt(r.deviceMoveDays ?? base.deviceMoveDays, 0, 365, base.deviceMoveDays),
+  };
+}
+
+export async function loadFlowlineConfig() {
+  try {
+    const row = await storage.getSetting("flowline_config");
+    if (row) config = sanitizeConfig(JSON.parse(row.value), DEFAULT_CONFIG);
+  } catch (err) {
+    console.error("[LiveStream] config load failed", err);
+  }
+}
+
+// Recent refused trials for the admin tab (in memory: since the last server start).
+type Refusal = { at: string; userId: number; username: string; reason: string };
+const refusals: Refusal[] = [];
+function refuse(user: { id: number; username: string }, reason: string) {
+  console.log(`[Flowline trial] refused user=${user.id} reason=${reason}`);
+  refusals.unshift({ at: new Date().toISOString(), userId: user.id, username: user.username, reason });
+  if (refusals.length > 50) refusals.length = 50;
+}
 /** Oldest plugin that may start a trial (it shows the trial in minutes). */
 const TRIAL_MIN_PLUGIN = [0, 6, 2];
 
@@ -110,8 +155,6 @@ function pluginAtLeast(header: unknown, min: number[]): boolean {
   }
   return true;
 }
-/** The licence can be moved to another computer by the user once per this many days (admin can always reset it). */
-export const LIVE_DEVICE_MOVE_DAYS = 30;
 
 /** The plugin's computer id: SHA-256 hex, sent as X-Flowline-Device and in "publish". */
 export function deviceFrom(value: unknown): string | null {
@@ -125,7 +168,7 @@ export function liveDevice(
 ) {
   const state = !user.liveDeviceHash ? "none" : device && user.liveDeviceHash === device ? "this" : "other";
   const boundAt = user.liveDeviceBoundAt ? new Date(user.liveDeviceBoundAt) : null;
-  const moveAt = boundAt ? new Date(boundAt.getTime() + LIVE_DEVICE_MOVE_DAYS * 86_400_000) : null;
+  const moveAt = boundAt ? new Date(boundAt.getTime() + config.deviceMoveDays * 86_400_000) : null;
   // a running free trial stays on the computer it was started on (no farming trials on throwaway machines)
   const lic = liveLicense({ liveLicenseUntil: user.liveLicenseUntil ?? null, liveTrialStartedAt: user.liveTrialStartedAt ?? null });
   const trialLocked = state === "other" && lic.active && lic.trial;
@@ -145,8 +188,8 @@ export function liveLicense(user: Pick<User, "liveLicenseUntil"> & Partial<Pick<
   // a trial licence ends no later than one trial length after it started (7-day trials from 0.5.1 still count as trials)
   const trial = !!until && !!trialStart && until.getTime() <= trialStart.getTime() + 7 * 86_400_000 + 60_000;
   const minutesLeft = active ? Math.ceil((until!.getTime() - Date.now()) / 60_000) : 0;
-  const trialAvailable = !trialStart && !until;
-  return { active, until: until ? until.toISOString() : null, daysLeft, minutesLeft, trial, trialAvailable, trialMinutes: LIVE_TRIAL_MINUTES };
+  const trialAvailable = !trialStart && !until && config.trialEnabled;
+  return { active, until: until ? until.toISOString() : null, daysLeft, minutesLeft, trial, trialAvailable, trialMinutes: config.trialMinutes };
 }
 
 async function userFromToken(token: unknown): Promise<User | null> {
@@ -183,6 +226,17 @@ function endSession(s: Session) {
     l.ws.close();
   }
   sessions.delete(s.id);
+}
+
+/** Ends a stream from the server side: the plugin gets the error (if any) and stops, listeners see it ended. */
+function stopSession(s: Session, code: string | null, error: string) {
+  const pub = s.publisher;
+  s.publisher = null; // so its close handler doesn't start the 5-minute resume grace for a session that's gone
+  endSession(s);
+  if (pub) {
+    if (code) send(pub, { type: "error", code, error });
+    pub.close();
+  }
 }
 
 async function inviteUser(s: Session, userId: number) {
@@ -269,6 +323,11 @@ export function createLiveStreamServer(): WebSocketServer {
           send(ws, { type: "error", code: "license", error: user.liveLicenseUntil ? "Licenca za Flowline je istekla." : "Vaš nalog nema licencu za Flowline." });
           return;
         }
+        if (!config.streaming) {
+          role = null;
+          send(ws, { type: "error", code: "paused", error: "Flowline je trenutno pauziran. Pokušajte malo kasnije." });
+          return;
+        }
         // the licence works on one computer; the first one to stream claims it
         const device = deviceFrom(msg.device);
         if (!device) {
@@ -310,7 +369,7 @@ export function createLiveStreamServer(): WebSocketServer {
               const s = session;
               const trial = liveLicense(user).trial;
               send(ws, { type: "error", code: "license", error: trial ? "Probni period je istekao." : "Licenca za Flowline je istekla." });
-              if (s && s.publisher === ws) endSession(s);
+              if (s && s.publisher === ws) stopSession(s, null, "");
               ws.close();
             }, untilMs + 1000)
           : null;
@@ -363,7 +422,7 @@ export function createLiveStreamServer(): WebSocketServer {
           send(ws, { type: "error", code: "not_allowed", error: "Ovaj prenos je samo za pozvane. Zamolite studio da vas doda." });
           return;
         }
-        if (s.listeners.size >= MAX_LISTENERS) {
+        if (s.listeners.size >= config.maxListeners) {
           role = null;
           send(ws, { type: "error", code: "full", error: "Prenos trenutno sluša najveći broj ljudi. Pokušajte malo kasnije." });
           return;
@@ -434,6 +493,7 @@ const trialLimiter = rateLimit({
 
 /** REST side: the plugin's account/licence check and the admin licence switch. */
 export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail: RequestHandler; requireAdmin: RequestHandler }) {
+  void loadFlowlineConfig();
   app.get("/api/live/me", guards.requireVerifiedEmail, async (req, res) => {
     try {
       const user = await storage.getUser(req.jwtUser!.id);
@@ -451,24 +511,29 @@ export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail:
       // who may start a trial: server/live-trial.ts (internal - messages stay neutral)
       const device = deviceFrom(req.get("x-flowline-device"));
       const hardware = hardwareFrom(req.get("x-flowline-hw"));
-      if (!device || hardware.length === 0) return res.status(400).json({ code: "update", error: "Ažurirajte Flowline na najnoviju verziju sa studioleflow.com/flowline." });
       const user = await storage.getUser(req.jwtUser!.id);
       if (!user) return res.status(404).json({ error: "Nalog nije pronađen." });
-      if (isDisposableEmail(user.email ?? "")) {
-        console.log(`[Flowline trial] refused user=${user.id} reason=disposable-email`);
-        return res.status(409).json({ code: "email", error: "Za probni period koristite stalnu email adresu." });
-      }
-      if (!pluginAtLeast(req.get("x-flowline-version"), TRIAL_MIN_PLUGIN)) {
+      if (!device || hardware.length === 0 || !pluginAtLeast(req.get("x-flowline-version"), TRIAL_MIN_PLUGIN)) {
+        refuse(user, "update");
         return res.status(400).json({ code: "update", error: "Ažurirajte Flowline na najnoviju verziju sa studioleflow.com/flowline." });
       }
-      const started = await storage.startLiveTrial(user.id, LIVE_TRIAL_MINUTES * 60_000, {
+      if (!config.trialEnabled) {
+        refuse(user, "off");
+        return res.status(409).json({ code: "unavailable", error: "Probni period trenutno nije dostupan." });
+      }
+      if (isDisposableEmail(user.email ?? "")) {
+        refuse(user, "email");
+        return res.status(409).json({ code: "email", error: "Za probni period koristite stalnu email adresu." });
+      }
+      const started = await storage.startLiveTrial(user.id, config.trialMinutes * 60_000, {
         device,
         marks: trialMarks(device, hardware, user.email ?? `user-${user.id}`),
         ip: getTrustedClientIp(req) ?? null,
-        perNetwork: TRIALS_PER_NETWORK,
+        perNetwork: config.trialsPerNetwork,
         networkDays: TRIAL_NETWORK_DAYS,
       });
-      if (typeof started === "string") console.log(`[Flowline trial] refused user=${user.id} reason=${started}`);
+      if (typeof started === "string") refuse(user, started);
+      if (started === null) refuse(user, "account");
       if (started === "device") return res.status(409).json({ code: "device", error: "Probni period je na ovom računaru već iskorišćen." });
       if (started === "taken" || started === "network") return res.status(409).json({ code: "unavailable", error: "Probni period ovde nije dostupan. Ako mislite da je greška, javite se studiju." });
       if (!started) return res.status(409).json({ code: "account", error: "Probni period je za ovaj nalog već iskorišćen." });
@@ -497,6 +562,85 @@ export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail:
       res.json({ license: liveLicense(moved!), device: liveDevice(moved!, device) });
     } catch (err) {
       console.error("[LiveStream] device move failed", err);
+      res.status(500).json({ error: "Greška na serveru." });
+    }
+  });
+
+  // ---- admin "Flowline" tab (Super Admin) ----
+  app.get("/api/admin/flowline", guards.requireAdmin, async (_req, res) => {
+    try {
+      const rows = await storage.getFlowlineAccounts();
+      const now = Date.now();
+      const accounts = rows.map(u => {
+        const lic = liveLicense(u);
+        return {
+          id: u.id, username: u.username, email: u.email,
+          until: lic.until, active: lic.active, trial: lic.trial, daysLeft: lic.daysLeft, minutesLeft: lic.minutesLeft,
+          trialStartedAt: u.liveTrialStartedAt ? new Date(u.liveTrialStartedAt).toISOString() : null,
+          deviceBoundAt: u.liveDeviceHash && u.liveDeviceBoundAt ? new Date(u.liveDeviceBoundAt).toISOString() : null,
+        };
+      });
+      const since = (days: number) => accounts.filter(a => a.trialStartedAt && now - new Date(a.trialStartedAt).getTime() < days * 86_400_000).length;
+      const live = [...sessions.values()].map(s => ({
+        id: s.id, ownerId: s.ownerId, ownerName: s.ownerName, startedAt: new Date(s.startedAt).toISOString(),
+        online: !!s.publisher, listeners: [...s.listeners.values()].map(l => l.username), allowed: s.allowed.size,
+        note: s.note, muted: s.muted, url: publicUrl(s.id),
+      }));
+      res.json({
+        config,
+        stats: {
+          licences: accounts.filter(a => a.active && !a.trial).length,
+          trials: accounts.filter(a => a.active && a.trial).length,
+          expiringSoon: accounts.filter(a => a.active && !a.trial && a.daysLeft <= 7).length,
+          trials7: since(7), trials30: since(30),
+          live: live.filter(s => s.online).length,
+          listeners: live.reduce((n, s) => n + s.listeners.length, 0),
+        },
+        sessions: live,
+        accounts,
+        refusals,
+      });
+    } catch (err) {
+      console.error("[LiveStream] admin overview failed", err);
+      res.status(500).json({ error: "Greška na serveru." });
+    }
+  });
+
+  app.patch("/api/admin/flowline/config", guards.requireAdmin, async (req, res) => {
+    try {
+      const next = sanitizeConfig(req.body, config);
+      await storage.setSetting("flowline_config", JSON.stringify(next));
+      const stopping = config.streaming && !next.streaming;
+      config = next;
+      if (stopping) {
+        for (const s of [...sessions.values()]) stopSession(s, "paused", "Flowline je trenutno pauziran. Pokušajte malo kasnije.");
+      }
+      res.json({ config });
+    } catch (err) {
+      console.error("[LiveStream] config save failed", err);
+      res.status(500).json({ error: "Greška na serveru." });
+    }
+  });
+
+  app.post("/api/admin/flowline/sessions/:id/stop", guards.requireAdmin, (req, res) => {
+    const s = sessions.get(String(req.params.id));
+    if (!s) return res.status(404).json({ error: "Prenos više ne postoji." });
+    stopSession(s, "stopped", "Prenos je zaustavio studio.");
+    res.json({ ok: true });
+  });
+
+  // let this account start the free trial again (forgets its trial marks too)
+  app.post("/api/admin/users/:id/live-trial-reset", guards.requireAdmin, async (req, res) => {
+    try {
+      const userId = Number.parseInt(req.params.id ?? "", 10);
+      if (!Number.isInteger(userId)) return res.status(400).json({ error: "Nevažeći korisnik." });
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ error: "Korisnik nije pronađen." });
+      const lic = liveLicense(user);
+      await storage.resetLiveTrial(userId, lic.trial);
+      res.json({ ok: true });
+    } catch (err) {
+      console.error("[LiveStream] trial reset failed", err);
       res.status(500).json({ error: "Greška na serveru." });
     }
   });

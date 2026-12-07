@@ -297,6 +297,8 @@ struct Net : std::enable_shared_from_this<Net>
                      : code == "license" ? juce::String ("Your licence or free trial has ended.")
                      : code == "busy"    ? juce::String ("Too many open connections.")
                      : code == "device"  ? juce::String ("Your licence is locked to another computer.")
+                     : code == "paused"  ? juce::String ("Flowline is paused for now. Try again a little later.")
+                     : code == "stopped" ? juce::String ("The studio stopped this stream.")
                      : code == "update"  ? juce::String ("Please update Flowline from studioleflow.com/flowline.")
                                          : juce::String ("The server refused the stream. Try again.");
             owner.setStatus (LiveStreamer::State::Error, errText);

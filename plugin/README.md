@@ -32,7 +32,7 @@ Klijent na stranici ima jačinu zvuka i dugme za utišavanje (pamti se), merač,
 ## Instalacija
 
 1. Zatvori FL Studio i Cubase.
-2. Pokreni **`dist\Flowline-Setup-0.6.2.exe`** i prati korake (Windows traži administratorsku dozvolu).
+2. Pokreni **`dist\Flowline-Setup-0.6.3.exe`** i prati korake (Windows traži administratorsku dozvolu).
 3. **FL Studio:** Options → Manage plugins → **Find plugins**. **Cubase:** Studio → VST Plug-in Manager → **Rescan**.
 
 Uklanjanje: Settings → Apps → Flowline → Uninstall. Prijava ostaje zapamćena (šifrovana za tvoj Windows nalog) za sledeću instalaciju; „Odjava“ u pluginu je briše.
@@ -66,7 +66,7 @@ Neke mobilne mreže i strogi Wi-Fi blokiraju direktnu vezu, pa klijent ostaje na
 
 ```
 Flowline/
-  dist/Flowline-Setup-0.6.2.exe   installer (ovo se pokreće / šalje)
+  dist/Flowline-Setup-0.6.3.exe   installer (ovo se pokreće / šalje)
   src/                              kod plugina (C++ / JUCE)
   test/SmokeTest.cpp                test prenosa bez DAW-a
   installer/                        Inno Setup skripta, ikonica, slike, Uputstvo.txt

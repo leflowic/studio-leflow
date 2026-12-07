@@ -34,6 +34,19 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## Admin "Flowline" tab (0.6.3, 2026-12-07)
+
+Owner asked for one place to control Flowline. `client/src/components/admin/FlowlineTab.tsx`, ADMIN_NAV group Posao, **Super Admin only** (no `roles`; every route is `requireAdmin`), `forceMount` (settings form + date inputs). Polls every 10 s.
+- `GET /api/admin/flowline` -> `{ config, stats, sessions, accounts, refusals }`. Stats: active licences / trials, licences expiring in 7 days, trials started in 7 / 30 days, live streams, listeners. Sessions come from the in-memory `sessions` map (owner, started, online or reconnecting, listener names, invited count, note). Accounts = `storage.getFlowlineAccounts()` (anyone with `live_license_until` or `live_trial_started_at`).
+- `POST /api/admin/flowline/sessions/:id/stop` -> `stopSession(s, "stopped", ...)`: plugin gets error `stopped` ("The studio stopped this stream." / server text), listeners see it ended. `stopSession()` nulls `s.publisher` first so the close handler doesn't start the 5-minute resume grace; the licence-expiry timer uses it too.
+- `POST /api/admin/users/:id/live-trial-reset` -> `storage.resetLiveTrial()`: deletes that user's `live_trial_devices` marks and clears `live_trial_started_at`; if the current licence *is* the trial it also drops the licence and the computer binding. Network counts drop with the marks.
+- Licence actions reuse `PATCH /api/admin/users/:id/live-license` (+1/+6/+12 months extend from the current paid end, or from today for a trial/expired; set date; remove) and `DELETE /api/admin/users/:id/live-device`. "Dodaj licencu" searches the already-fetched `/api/admin/users`.
+- **Runtime settings** (`settings` row `flowline_config`, JSON, cached in `config` in `live-stream.ts`, loaded by `loadFlowlineConfig()` in `registerLiveRoutes`, sanitised/clamped by `sanitizeConfig`): `streaming` (off = publish refused with code `paused`, and saving it off stops every running stream), `trialEnabled` (off = `trialAvailable` false, `/api/live/trial` refuses with `unavailable`), `trialMinutes` 5-10080 (new trials only), `trialsPerNetwork` 1-50, `maxListeners` 1-20 (capped by `MAX_ALLOWED`), `deviceMoveDays` 0-365. Replaced the old constants `LIVE_TRIAL_MINUTES`, `TRIALS_PER_NETWORK` (still exported from live-trial.ts as the default doc value), `MAX_LISTENERS`, `LIVE_DEVICE_MOVE_DAYS`.
+- **Odbijene probe**: `refuse(user, reason)` logs and keeps the last 50 refusals in memory (lost on restart, labelled "Od poslednjeg pokretanja servera"). Reasons: device, taken, network, email, account, update, off. Admin-only, so it may name the mechanics.
+- Plugin 0.6.3 only adds English texts for the new codes `paused` and `stopped` (older plugins show the server's Serbian text).
+- Demo fixture `FLOWLINE` in `lib/demo/data.ts`.
+- Tested on the real routes with the trial harness + smoke test: overview, config clamping (maxListeners 99 -> 20, "3" -> 3), stop a live stream (plugin got `stopped`, session gone), streaming off (publish refused `paused`), trials off (`trialAvailable` false). Visual check in `/demo`.
+
 ## One-hour trial (0.6.2, 2026-12-07)
 
 Owner: the trial lasts **1 hour** (`LIVE_TRIAL_MINUTES = 60`), was 7 days.

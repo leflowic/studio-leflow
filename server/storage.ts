@@ -473,6 +473,10 @@ export interface IStorage {
   startLiveTrial(userId: number, durationMs: number, t: { device: string; marks: string[]; ip: string | null; perNetwork: number; networkDays: number }): Promise<User | null | "device" | "taken" | "network">;
   /** Locks the Flowline licence to a computer (also used to move it); returns the updated user. */
   setLiveDevice(userId: number, deviceHash: string | null): Promise<User | null>;
+  /** Every account that has or had a Flowline licence or trial (admin Flowline tab). */
+  getFlowlineAccounts(): Promise<User[]>;
+  /** Lets the account start the free trial again; also drops a running trial licence when `dropTrialLicence`. */
+  resetLiveTrial(userId: number, dropTrialLicence: boolean): Promise<void>;
   getNotifications(userId: number): Promise<Array<Notification & { fromUsername: string | null; fromAvatarUrl: string | null }>>;
   markNotificationsRead(userId: number): Promise<void>;
   getUnreadNotificationCount(userId: number): Promise<number>;
@@ -3761,6 +3765,24 @@ export class DatabaseStorage implements IStorage {
     }).catch(err => {
       if (err?.message === "Rollback" || err?.name === "TransactionRollbackError") return null;
       throw err;
+    });
+  }
+
+  async getFlowlineAccounts(): Promise<User[]> {
+    return db
+      .select()
+      .from(users)
+      .where(or(isNotNull(users.liveLicenseUntil), isNotNull(users.liveTrialStartedAt)))
+      .orderBy(desc(users.liveLicenseUntil));
+  }
+
+  async resetLiveTrial(userId: number, dropTrialLicence: boolean): Promise<void> {
+    await db.transaction(async tx => {
+      await tx.delete(liveTrialDevices).where(eq(liveTrialDevices.userId, userId));
+      await tx
+        .update(users)
+        .set(dropTrialLicence ? { liveTrialStartedAt: null, liveLicenseUntil: null, liveDeviceHash: null, liveDeviceBoundAt: null } : { liveTrialStartedAt: null })
+        .where(eq(users.id, userId));
     });
   }
 

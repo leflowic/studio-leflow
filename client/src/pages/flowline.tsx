@@ -25,7 +25,7 @@ import phoneSr from "@/assets/flowline/phone-sr.webp";
 type PlanKey = "month" | "half" | "year";
 // installer, served from client/public/downloads (same name every version, so links keep working)
 const DOWNLOAD_URL = "/downloads/Flowline-Setup.exe";
-const DOWNLOAD_VERSION = "0.6.2";
+const DOWNLOAD_VERSION = "0.6.3";
 const DOWNLOAD_MB = "10,7";
 
 const PLANS: Record<PlanKey, { total: number; months: number }> = {

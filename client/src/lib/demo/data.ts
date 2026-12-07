@@ -314,6 +314,27 @@ function calendar(search: URLSearchParams) {
 
 // ─── Router ─────────────────────────────────────────────────────────────────
 type Fixture = { status: number; body: unknown };
+// admin Flowline tab (invented accounts; no prices anywhere)
+const aheadH = (days: number, hours = 0) => new Date(Date.now() + days * DAY + hours * 3_600_000).toISOString();
+const FLOWLINE = {
+  config: { streaming: true, trialEnabled: true, trialMinutes: 60, trialsPerNetwork: 2, maxListeners: 10, deviceMoveDays: 30 },
+  stats: { licences: 3, trials: 1, expiringSoon: 1, trials7: 4, trials30: 9, live: 1, listeners: 2 },
+  sessions: [
+    { id: "k7m2qx9a", ownerId: 101, ownerName: "beatsbymilos", startedAt: ago(0, 0.4), online: true, listeners: ["nina.vox", "lazar_mc"], allowed: 3, note: "sad ide verzija B", muted: false, url: "https://studioleflow.com/flowline/k7m2qx9a" },
+  ],
+  accounts: [
+    { id: 101, username: "beatsbymilos", email: "milos@primer.rs", until: ahead(160), active: true, trial: false, daysLeft: 160, minutesLeft: 230400, trialStartedAt: ago(40), deviceBoundAt: ago(39) },
+    { id: 102, username: "studio.krug", email: "krug@primer.rs", until: ahead(5), active: true, trial: false, daysLeft: 5, minutesLeft: 7200, trialStartedAt: null, deviceBoundAt: ago(85) },
+    { id: 103, username: "mix_by_ana", email: "ana@primer.rs", until: aheadH(0, 0.6), active: true, trial: true, daysLeft: 1, minutesLeft: 36, trialStartedAt: ago(0, 0.4), deviceBoundAt: ago(0, 0.4) },
+    { id: 104, username: "dj.vuk", email: "vuk@primer.rs", until: ahead(300), active: true, trial: false, daysLeft: 300, minutesLeft: 432000, trialStartedAt: null, deviceBoundAt: null },
+    { id: 105, username: "producer_lena", email: "lena@primer.rs", until: ago(3), active: false, trial: true, daysLeft: 0, minutesLeft: 0, trialStartedAt: ago(3, 1), deviceBoundAt: ago(3, 1) },
+  ],
+  refusals: [
+    { at: ago(0, 2), userId: 110, username: "lena2", reason: "taken" },
+    { at: ago(1, 5), userId: 111, username: "probni_nalog", reason: "email" },
+  ],
+};
+
 const ok = (body: unknown): Fixture => ({ status: 200, body });
 
 export function demoGet(path: string, search: URLSearchParams): Fixture | undefined {
@@ -370,6 +391,7 @@ export function demoGet(path: string, search: URLSearchParams): Fixture | undefi
     case "/api/admin/game/challenges": return ok([]);
     case "/api/admin/game/prizes": return ok([]);
     case "/api/admin/errors": return ok(ERRORS);
+    case "/api/admin/flowline": return ok(FLOWLINE);
     case "/api/admin/desktop-app/download-url": return ok({ url: null, updatedAt: null });
     case "/api/newsletter/subscribers": return ok(SUBSCRIBERS);
     case "/api/newsletter/stats": return ok({ total: 14, confirmed: 11, pending: 3, unsubscribed: 0 });

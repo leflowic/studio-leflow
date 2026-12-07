@@ -4,7 +4,7 @@
 #include "Device.h"
 
 #ifndef FLOWLINE_VERSION
- #define FLOWLINE_VERSION "0.6.2" // keep in step with installer/flowline.iss AppVersion
+ #define FLOWLINE_VERSION "0.6.3" // keep in step with installer/flowline.iss AppVersion
 #endif
 
 // Talks to studioleflow.com's REST API with the user's site account:
