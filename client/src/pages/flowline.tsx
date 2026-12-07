@@ -12,7 +12,7 @@ import phoneEn from "@/assets/flowline/phone-en.webp";
 import phoneSr from "@/assets/flowline/phone-sr.webp";
 
 // /flowline - product page for the Flowline VST3 plugin (2026-12-07).
-// English by default like the plugin itself, Serbian via the switch; the
+// Serbian by default (owner, 2026-12-07), English via the switch; the
 // choice is shared with the listener page (localStorage flowline_lang).
 // Screenshots are real captures of the plugin and the listener page
 // (client/src/assets/flowline, retake them when the UI changes).
@@ -205,9 +205,9 @@ const T = {
 
 function readLang(): Lang {
   try {
-    return localStorage.getItem(LANG_KEY) === "sr" ? "sr" : "en";
+    return localStorage.getItem(LANG_KEY) === "en" ? "en" : "sr";
   } catch {
-    return "en";
+    return "sr";
   }
 }
 
