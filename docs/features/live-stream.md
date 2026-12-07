@@ -34,6 +34,12 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## Product page `/flowline` (2026-12-07)
+
+`client/src/pages/flowline.tsx`, in the main layout (header/footer), linked from the "O studiju" menu footer and the site footer; in `seo-meta.ts`, `sitemap.xml` and `PAGES_WITH_OWN_CTA`. English by default with a Srpski switch, sharing `flowline_lang` with the listener page. CTA "Request access" goes to `/kontakt` (no prices: a licence is answered with an offer within 24h). Only `/flowline` exactly is this page; `/flowline/<id>` is the listener (standalone branch in `App.tsx`), and `robots.txt` disallows `/flowline/` (with the slash) so sessions aren't indexed while the product page is.
+- Screenshots in `client/src/assets/flowline/` (`plugin-en/sr.webp` 780x610, `phone-en/sr.webp` 780x1200 @2x) are real captures: the standalone plugin and the listener page against the local test harness run with `APP_URL=https://studioleflow.com` (so the link reads studioleflow.com), the phone shots with the smoke test's tone as the source (so meters and bitrate are real). The plugin's output meter is empty because the standalone mutes its input; retake all four when the UI changes.
+- Not in the copy on purpose: protocol/codec names, how access is enforced, prices. "Windows 10/11, VST3" only; there is no macOS build.
+
 ## Language (2026-12-07)
 
 The plugin and the listener page are **English by default, Serbian on request** (owner's call; an exception to the site-wide "Serbian copy" rule, because Flowline clients may be abroad). Both ask on first use: the plugin shows an English / Srpski screen until settings `lang` is set; the page shows a picker until `localStorage flowline_lang` is set. A header button switches later.

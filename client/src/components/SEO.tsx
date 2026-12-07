@@ -26,6 +26,7 @@ const BREADCRUMB_NAMES: Record<string, string> = {
   "/pravila": "Pravila i česta pitanja",
   "/news": "Novosti",
   "/zastita-brenda": "Zaštita brenda",
+  "/flowline": "Flowline",
 };
 
 // Get absolute URL for Open Graph images

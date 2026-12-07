@@ -24,7 +24,7 @@ const contact = [
 // Pages that already end with their own booking CTA - repeating the strip
 // right below it reads as a template (two "ready for your next production?"
 // blocks back to back), and on /kontakt it would link to the page you're on.
-const PAGES_WITH_OWN_CTA = ["/", "/usluge", "/kontakt", "/tim"];
+const PAGES_WITH_OWN_CTA = ["/", "/usluge", "/kontakt", "/tim", "/flowline"];
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -130,6 +130,7 @@ export function Footer() {
             <Link href="/zastita-brenda" className="hover:text-primary link-sweep flex items-center gap-1" data-testid="link-footer-brand-protection">
               <ShieldCheck className="w-3 h-3" /> Zaštita brenda
             </Link>
+            <Link href="/flowline" className="hover:text-primary link-sweep" data-testid="link-footer-flowline">Flowline</Link>
             <Link href="/pravila" className="hover:text-primary link-sweep" data-testid="link-footer-privacy">Pravila i česta pitanja</Link>
             <Link href="/uslovi-koriscenja" className="hover:text-primary link-sweep" data-testid="link-footer-terms">Uslovi korišćenja</Link>
           </div>

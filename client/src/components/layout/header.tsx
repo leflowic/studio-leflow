@@ -99,6 +99,7 @@ function buildMenus(loggedIn: boolean): NavMenu[] {
         links: [
           { label: "Proveri licencu", href: "/proveri" },
           { label: "Zaštita brenda", href: "/zastita-brenda" },
+          { label: "Flowline plugin", href: "/flowline" },
         ],
       },
     },

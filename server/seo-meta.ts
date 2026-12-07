@@ -42,6 +42,11 @@ const STATIC_PAGE_META: Record<string, PageMeta> = {
     description: "Kontaktirajte Studio LeFlow za rezervaciju termina. Snimanje pesama, miks i mastering, voice over, podcast produkcija. Beograd, Srbija.",
     canonical: `${BASE_URL}/kontakt`,
   },
+  "/flowline": {
+    title: "Flowline - live mix streaming plugin | Studio LeFlow",
+    description: "Flowline is a VST3 plugin for the master bus that streams your mix live, in stereo, to the clients you pick. They listen on their phone, invite only.",
+    canonical: `${BASE_URL}/flowline`,
+  },
   "/tim": {
     title: "Naš Tim - Studio LeFlow | Profesionalni Producenti i Inženjeri Zvuka",
     description: "Upoznajte tim Studio LeFlow-a. Iskusni producenti, tekstopisci i inženjeri zvuka.",

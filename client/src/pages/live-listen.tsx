@@ -477,7 +477,7 @@ export default function LiveListenPage() {
       <header className="px-6 py-5 border-b border-border/60 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           <img src={leflowLogo} alt="" className="h-7 w-auto dark:invert select-none" draggable={false} />
-          <span className="font-semibold">Studio LeFlow</span>
+          <span className="font-semibold whitespace-nowrap">Studio LeFlow</span>
         </div>
         <div className="flex items-center gap-3">
           {lang && (
@@ -491,7 +491,7 @@ export default function LiveListenPage() {
               <Languages className="w-4 h-4" /> {t.other}
             </Button>
           )}
-          <span className="font-mono text-xs tracking-[0.2em] text-primary uppercase">Flowline</span>
+          <span className="hidden sm:inline font-mono text-xs tracking-[0.2em] text-primary uppercase">Flowline</span>
         </div>
       </header>
 
