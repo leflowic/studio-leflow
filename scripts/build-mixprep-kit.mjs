@@ -24,6 +24,7 @@ if (existsSync(web)) rmSync(web, { recursive: true });
 if (existsSync(plug)) rmSync(plug, { recursive: true });
 
 // ---------------------------------------------------------------- web: copied from the site
+copy(S("client/src/components/flowline/motion.tsx"), W("client/src/components/flowline/motion.tsx"));
 for (const f of readdirSync(S("client/src/components/ui"))) {
   if (f === "avatar-with-initials.tsx") continue; // needs site assets
   copy(S("client/src/components/ui", f), W("client/src/components/ui", f));
@@ -116,12 +117,18 @@ put(W("client/index.html"), `<!doctype html>
 put(W("client/src/mixprep-bridge.ts"), `// KIT VERSION of the site's client/src/mixprep-bridge.ts - same exports, same behaviour for
 // the MixPrep page. On the real site this is wired to the site's own login and SEO.
 // Do not edit: it is not copied back to the site.
-import { useEffect } from "react";
+import { createElement, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getQueryFn } from "@/lib/queryClient";
 
 export { apiRequest, getAuthToken, queryClient } from "@/lib/queryClient";
 export { useToast } from "@/hooks/use-toast";
+export { Up, Words, useFlowlineMotion as usePageMotion, useParallax, useRelativeParallax } from "@/components/flowline/motion";
+
+/** Mono oak section number ("01") above a marketing section heading. */
+export function SectionIndex({ n, className = "" }: { n: number; className?: string }) {
+  return createElement("p", { "aria-hidden": "true", className: "font-mono text-xs tracking-[0.2em] text-primary mb-4 " + className }, String(n).padStart(2, "0"));
+}
 
 export type MixprepUser = { id: number; username: string; email: string; role: string };
 

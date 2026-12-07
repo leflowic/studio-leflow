@@ -29,5 +29,8 @@ When they need more (email, uploads, notifications, admin view), add it to the S
 ## Delivered so far
 - 0.1.1 (2026-12-07): standalone Windows program (not VST3), page with screenshots, tables `mixprep_usage` (last opened, version) and `mixprep_devices` (one computer per licence; the program sends `x-mixprep-version` + `x-mixprep-device` to `/me`, which binds the first computer; `POST /device` moves it at most once in 7 days). Open asks from their `PREDAJA.md`: hosting the installer (`DOWNLOAD_URL`), a longer sign-in for the program than the 7-day JWT, payment. The page shows a price (15 EUR/month) - needs the owner's OK before launch (no-prices rule).
 
+## Page design
+Same look as `/flowline` (owner, 2026-12-07): the bridge re-exports `Up`, `Words`, `usePageMotion` (= `useFlowlineMotion`), `useParallax`, `useRelativeParallax` and `SectionIndex`; the kit copies `components/flowline/motion.tsx` and stands in `SectionIndex`. Sections: hero (screenshot + floating alignment shot), 01 problems, 02 steps, 03 alignment, 04 listening/export, 05 licence (price + the visitor's own licence state), 06 requirements, 07 questions, closing CTA. `/mixprep` is in the footer's `PAGES_WITH_OWN_CTA`. Copy only states what the program does per the developer's notes - check with them before adding claims.
+
 ## Launch state
 `/mixprep` renders "Stranica nije pronađena" (noindex) for everyone except Super Admin until the developer removes that gate on the owner's word. Not in the navbar, sitemap or `seo-meta.ts` yet - add those at launch.

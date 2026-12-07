@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, type ElementType, type ReactNode, type RefObject } from "react";
 
 // Motion for /flowline and the homepage Flowline section (owner asked, 2026-12-07:
-// "komercijalno, profesionalno, bez jeftinih gifova"). The rest of the site keeps
+// "komercijalno, profesionalno, bez jeftinih gifova"), and /mixprep through the
+// MixPrep bridge (owner, 2026-12-07: "prelepa kao /flowline"). The rest of the site keeps
 // the "useful motion only" rule.
 //
 // How it works: the page root gets `.fl-motion` before first paint (so nothing is

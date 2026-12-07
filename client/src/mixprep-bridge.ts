@@ -6,6 +6,11 @@ import { useAuth } from "@/hooks/use-auth";
 export { apiRequest, getAuthToken, queryClient } from "@/lib/queryClient";
 export { useToast } from "@/hooks/use-toast";
 export { SEO } from "@/components/SEO";
+// The /flowline product-page look (owner, 2026-12-07: "/mixprep prelepa kao /flowline"):
+// masked word reveals, fade-up blocks, hairlines, image wipes, parallax, section numbers.
+// CSS is the "/flowline motion" block in index.css; the page root needs usePageMotion(ref).
+export { Up, Words, useFlowlineMotion as usePageMotion, useParallax, useRelativeParallax } from "@/components/flowline/motion";
+export { SectionIndex } from "@/components/home/HomeSections";
 
 export type MixprepUser = { id: number; username: string; email: string; role: string };
 

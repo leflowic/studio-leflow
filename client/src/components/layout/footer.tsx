@@ -24,7 +24,7 @@ const contact = [
 // Pages that already end with their own booking CTA - repeating the strip
 // right below it reads as a template (two "ready for your next production?"
 // blocks back to back), and on /kontakt it would link to the page you're on.
-const PAGES_WITH_OWN_CTA = ["/", "/usluge", "/kontakt", "/tim", "/flowline"];
+const PAGES_WITH_OWN_CTA = ["/", "/usluge", "/kontakt", "/tim", "/flowline", "/mixprep"];
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
