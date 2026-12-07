@@ -219,6 +219,7 @@ Detailed per-feature notes live in `docs/features/`. They are not loaded automat
 | `docs/features/news.md` | Vesti (/news portal) |
 | `docs/features/live-stream.md` | Flowline: VST3 master-bus plugin (source + installer in `Documents\Flowline\`, synced to `plugin/`; C++/JUCE/WebRTC/Opus), site-account login + licence (`users.live_license_until`), invite-only listeners, `/api/live` signaling, `/flowline/:id` listener page |
 | `docs/features/platform.md` | File uploads (every endpoint + Cloudinary limits), email (Resend, templates, Railway SMTP block), Google OAuth |
+| `docs/features/mixprep.md` | MixPrep sandbox: outside developer's plugin + `/mixprep` page, limited to `server/mixprep`, `shared/mixprep`, `client/src/mixprep` through `mixprep-sdk.ts` / `mixprep-bridge.ts`; guard in `npm test`, kit + import scripts |
 
 When you add or change a feature, update its doc file (or add one and list it here); keep this file for rules that apply everywhere.
 

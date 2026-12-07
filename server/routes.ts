@@ -51,6 +51,9 @@ import { fileTypeFromBuffer } from "file-type";
 import { safeFetchHtml } from "./safe-fetch";
 import { isNewsCategory, readingMinutes } from "@shared/news";
 import { registerLiveRoutes } from "./live-stream";
+import { Router as createRouter } from "express";
+import { createMixprepSdk } from "./mixprep-sdk";
+import { registerMixprep } from "./mixprep";
 import { generatePhoneCode, extractPhoneCode, hashPhone, verifyMetaSignature, parseInboundMessages, whatsappConfig, whatsappLink, PHONE_CODE_TTL_MS, SETTING_PHONE_REQUIRED } from "./phone-verify";
 
 // Rate limiters for security
@@ -430,6 +433,7 @@ async function checkMaintenanceMode(req: any, res: any, next: any) {
     '/ws',        // WebSocket auth must work in maintenance
     '/newsletter/u/', // Unsubscribe links in sent emails must always work
     '/live/',     // Flowline plugin: account + licence check (streaming works in maintenance)
+    '/mixprep/',  // MixPrep plugin (sandbox, docs/features/mixprep.md)
     '/users/search', // Flowline plugin picks listeners (verified users only)
   ];
   
@@ -2578,6 +2582,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Search users (verified users only) - MUST BE BEFORE /api/users/:id
   registerLiveRoutes(app, { requireVerifiedEmail, requireAdmin });
+
+  // MixPrep sandbox (outside developer): its own router, only the SDK as a door into the site
+  const mixprepRouter = createRouter();
+  registerMixprep(mixprepRouter, createMixprepSdk({ requireVerifiedEmail, requireAdmin }));
+  app.use("/api/mixprep", mixprepRouter);
 
   app.get("/api/users/search", requireVerifiedEmail, async (req, res) => {
     try {

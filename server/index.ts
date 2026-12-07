@@ -1,4 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
+import { MIXPREP_SQL } from "./mixprep/migrations";
 import { getTrustedClientIp } from "./client-ip";
 import compression from "compression";
 import path from "path";
@@ -544,6 +545,9 @@ async function runMigrations() {
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS live_trial_started_at TIMESTAMP;`);
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS live_device_hash TEXT;`);
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS live_device_bound_at TIMESTAMP;`);
+    // MixPrep sandbox: licence column (site-owned) + the MixPrep developer's own mixprep_* tables
+    await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS mixprep_license_until TIMESTAMP;`);
+    for (const sql of MIXPREP_SQL) await clientSpin.query(sql);
     await clientSpin.query(`CREATE TABLE IF NOT EXISTS live_trial_devices (device_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT NOW());`);
     await clientSpin.query(`ALTER TABLE live_trial_devices ADD COLUMN IF NOT EXISTS ip_address TEXT;`);
     await clientSpin.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS link TEXT;`);

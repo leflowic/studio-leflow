@@ -78,6 +78,7 @@ export const users = pgTable("users", {
   liveTrialStartedAt: timestamp("live_trial_started_at"), // Flowline 7-day trial, once per account; null = not used
   liveDeviceHash: text("live_device_hash"), // Flowline licence is locked to this computer (hashed id from the plugin); null = not bound yet
   liveDeviceBoundAt: timestamp("live_device_bound_at"), // when it was bound / last moved (moves: once per 30 days)
+  mixprepLicenseUntil: timestamp("mixprep_license_until"), // MixPrep plugin licence (see docs/features/mixprep.md); null = none
   notificationPrefs: json("notification_prefs").$type<Record<string, boolean>>(), // per-category opt-outs (see NOTIFICATION_CATEGORIES); missing key = on
   referralCode: text("referral_code").unique(), // "Pozovi prijatelja" link code, created on first request
   lastSeen: timestamp("last_seen"),

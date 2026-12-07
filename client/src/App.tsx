@@ -122,6 +122,7 @@ const NewsPage = lazy(() => import("@/pages/news"));
 const NewsArticlePage = lazy(() => import("@/pages/news-article"));
 const ZastitaBrendaPage = lazy(() => import("@/pages/zastita-brenda"));
 const FlowlinePage = lazy(() => import("@/pages/flowline"));
+const MixprepPage = lazy(() => import("@/mixprep/MixprepPage")); // sandbox, docs/features/mixprep.md
 const IzvodjacPage = lazy(() => import("@/pages/izvodjac"));
 const NewsletterOdjavaPage = lazy(() => import("@/pages/newsletter-odjava"));
 function Router() {
@@ -273,6 +274,7 @@ function Router() {
                 <Route path="/faq"><Redirect to="/pravila" /></Route>
                 <Route path="/zastita-brenda"><ZastitaBrendaPage /></Route>
                 <Route path="/flowline"><FlowlinePage /></Route>
+                <Route path="/mixprep"><MixprepPage /></Route>
                 <Route path="/news"><NewsPage /></Route>
                 <Route path="/news/:slug"><NewsArticlePage /></Route>
                 <Route path="/izvodjac/:username"><IzvodjacPage /></Route>
