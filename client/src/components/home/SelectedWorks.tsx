@@ -11,6 +11,10 @@ import { Button } from "@/components/ui/button";
 // Arrows, side-cover click, swipe and the keyboard all move it; nothing
 // rotates on its own. "Poslušajte" opens the song's smart link. No songs
 // picked = no section. CSS: .works-* in index.css.
+// Cursor tilt (owner asked for it, 2026-12-07 - an explicit exception to the
+// "no 3D tilt" rule, this carousel only): the whole rig leans a few degrees
+// toward the pointer. Mouse/trackpad only, off for reduced motion; written
+// straight to CSS variables so moving the pointer never re-renders React.
 
 type Work = { slug: string; title: string; artist: string; coverUrl: string | null; credit: string | null };
 
@@ -23,6 +27,7 @@ export function SelectedWorks() {
   const [changed, setChanged] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   if (works.length === 0) return null;
   const n = works.length;
@@ -67,8 +72,21 @@ export function SelectedWorks() {
         <p className="mt-4 text-lg text-muted-foreground max-w-xl">Odabrani muzički projekti nastali u našem studiju.</p>
 
         <div
+          ref={stageRef}
           className="works-stage"
           aria-label="Omoti projekata"
+          onPointerMove={e => {
+            if (e.pointerType !== "mouse") return;
+            const el = stageRef.current;
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            el.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+            el.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+          }}
+          onPointerLeave={() => {
+            stageRef.current?.style.setProperty("--mx", "0");
+            stageRef.current?.style.setProperty("--my", "0");
+          }}
           onPointerDown={e => { start.current = { x: e.clientX, y: e.clientY }; swiped.current = false; }}
           onPointerUp={e => {
             if (!start.current) return;
@@ -85,6 +103,7 @@ export function SelectedWorks() {
             if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; }
           }}
         >
+          <div className="works-rig">
           {works.map((work, j) => {
             const d = offset(j);
             const pos = Math.abs(d) > 1 ? (d < 0 ? "far-left" : "far-right") : String(d);
@@ -106,6 +125,7 @@ export function SelectedWorks() {
               </button>
             );
           })}
+          </div>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-[1fr_auto_1fr] items-center gap-5 md:gap-6 min-h-[130px]">
