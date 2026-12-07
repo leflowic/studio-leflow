@@ -466,7 +466,11 @@ export interface IStorage {
   createNotification(data: { userId: number; fromUserId: number; type: string; postId?: number; link?: string; message: string }): Promise<Notification>;
   setLiveLicense(userId: number, until: Date | null): Promise<void>;
   /** Starts the one-time Flowline trial; null if this account already had a trial or any licence. */
-  startLiveTrial(userId: number, days: number, deviceHash: string): Promise<User | null | "device">;
+  /**
+   * Starts the one-time Flowline trial. Refused ("device" / "taken" / "network") when the computer, its hardware
+   * or the mailbox already had one, or the network hit its limit; null when the account itself isn't eligible.
+   */
+  startLiveTrial(userId: number, days: number, t: { device: string; marks: string[]; ip: string | null; perNetwork: number; networkDays: number }): Promise<User | null | "device" | "taken" | "network">;
   /** Locks the Flowline licence to a computer (also used to move it); returns the updated user. */
   setLiveDevice(userId: number, deviceHash: string | null): Promise<User | null>;
   getNotifications(userId: number): Promise<Array<Notification & { fromUsername: string | null; fromAvatarUrl: string | null }>>;
@@ -3719,12 +3723,31 @@ export class DatabaseStorage implements IStorage {
     await db.update(users).set({ liveLicenseUntil: until }).where(eq(users.id, userId));
   }
 
-  async startLiveTrial(userId: number, days: number, deviceHash: string): Promise<User | null | "device"> {
+  async startLiveTrial(
+    userId: number,
+    days: number,
+    t: { device: string; marks: string[]; ip: string | null; perNetwork: number; networkDays: number },
+  ): Promise<User | null | "device" | "taken" | "network"> {
     const now = new Date();
+    const deviceHash = t.device;
     return db.transaction(async tx => {
-      // one trial per computer: the primary key refuses a second one
-      const claimed = await tx.insert(liveTrialDevices).values({ deviceHash, userId }).onConflictDoNothing().returning();
-      if (claimed.length === 0) return "device" as const;
+      const seen = await tx.select({ mark: liveTrialDevices.deviceHash }).from(liveTrialDevices).where(inArray(liveTrialDevices.deviceHash, t.marks));
+      if (seen.some(r => r.mark === t.device)) return "device" as const;
+      if (seen.length > 0) return "taken" as const;
+      if (t.ip) {
+        const [row] = await tx
+          .select({ n: countDistinct(liveTrialDevices.userId) })
+          .from(liveTrialDevices)
+          .where(and(eq(liveTrialDevices.ipAddress, t.ip), gte(liveTrialDevices.createdAt, new Date(now.getTime() - t.networkDays * 86_400_000))));
+        if (Number(row?.n ?? 0) >= t.perNetwork) return "network" as const;
+      }
+      // the primary keys refuse a mark that raced in meanwhile
+      const claimed = await tx
+        .insert(liveTrialDevices)
+        .values(t.marks.map(mark => ({ deviceHash: mark, userId, ipAddress: mark === t.device ? t.ip : null })))
+        .onConflictDoNothing()
+        .returning();
+      if (claimed.length !== t.marks.length) tx.rollback();
       // one statement, so two quick clicks can't start it twice
       const [u] = await tx
         .update(users)
@@ -4249,7 +4272,8 @@ export class DatabaseStorage implements IStorage {
     const guesses = await db.execute(sql`UPDATE daily_guesses SET ip_address = NULL WHERE ip_address IS NOT NULL AND challenge_date < ${cutoffDate}`);
     const refs = await db.execute(sql`UPDATE referrals SET claim_ip = NULL WHERE claim_ip IS NOT NULL AND status <> 'pending' AND created_at < NOW() - make_interval(days => ${days})`);
     const attempts = await db.execute(sql`DELETE FROM registration_attempts WHERE attempted_at < NOW() - make_interval(days => ${days})`);
-    return { spins: n(spins), guesses: n(guesses), referrals: n(refs), registrationAttempts: n(attempts) };
+    const trials = await db.execute(sql`UPDATE live_trial_devices SET ip_address = NULL WHERE ip_address IS NOT NULL AND created_at < NOW() - make_interval(days => ${days})`);
+    return { spins: n(spins), guesses: n(guesses), referrals: n(refs), registrationAttempts: n(attempts), flowlineTrials: n(trials) };
   }
 
   // ─── Error log ────────────────────────────────────────────────────────────

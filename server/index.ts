@@ -538,6 +538,7 @@ async function runMigrations() {
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS live_device_hash TEXT;`);
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS live_device_bound_at TIMESTAMP;`);
     await clientSpin.query(`CREATE TABLE IF NOT EXISTS live_trial_devices (device_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT NOW());`);
+    await clientSpin.query(`ALTER TABLE live_trial_devices ADD COLUMN IF NOT EXISTS ip_address TEXT;`);
     await clientSpin.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS link TEXT;`);
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT;`);
     await clientSpin.query(`CREATE UNIQUE INDEX IF NOT EXISTS users_referral_code_unique ON users(referral_code) WHERE referral_code IS NOT NULL;`);

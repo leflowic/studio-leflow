@@ -83,7 +83,7 @@ na "Povezivanje"). Neka proba drugu mrežu (Wi-Fi umesto mobilnog ili
 obrnuto).
 
 
-OGRANIČENJA (verzija 0.6.0)
+OGRANIČENJA (verzija 0.6.1)
 ---------------------------
 - Do 10 slušalaca istovremeno (svaki ~260 kb/s upload-a studija, na lossless-u ~2,3 Mb/s).
 - Novi deploy sajta prekida prenos; plugin se sam vrati, ali sa novim linkom.

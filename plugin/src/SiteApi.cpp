@@ -51,6 +51,8 @@ namespace SiteApi
         if (token.isNotEmpty())
             headers << "Authorization: Bearer " << token << "\r\n";
         headers << "X-Flowline-Device: " << device::id() << "\r\n";
+        if (const auto hw = device::hardware(); hw.isNotEmpty())
+            headers << "X-Flowline-Hw: " << hw << "\r\n";
 
         juce::WebInputStream stream (url, post);
         stream.withExtraHeaders (headers).withConnectionTimeout (10000);
@@ -95,6 +97,7 @@ namespace SiteApi
         const auto v = meJson["device"];
         d.state = v["state"].toString();
         d.canMove = v.hasProperty ("canMove") ? (bool) v["canMove"] : true;
+        d.trialLocked = (bool) v["trialLocked"];
         d.moveAvailableAt = v["moveAvailableAt"].isString() ? v["moveAvailableAt"].toString() : juce::String();
         return d;
     }

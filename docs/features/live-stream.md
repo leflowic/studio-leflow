@@ -34,6 +34,21 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## Free trial security (0.6.1, 2026-12-07)
+
+Owner asked to harden the trial. Rules live in `server/live-trial.ts` (pure, tested in `server/__tests__/live-trial.test.ts`) + `storage.startLiveTrial()`. A trial is refused when any of these already had one:
+- **computer** (`X-Flowline-Device`, Windows install id) -> 409 `device` "na ovom računaru već iskorišćen";
+- **hardware** (`X-Flowline-Hw`: plugin `device::hardware()` = hashed `getUniqueDeviceID()` (SMBIOS / motherboard) + system disk id). A registry edit changes the install id, not these;
+- **mailbox**, normalised (lowercase, `+tag` dropped, gmail dots dropped, googlemail = gmail);
+- **network**: `TRIALS_PER_NETWORK` (2) distinct accounts per trusted client IP in `TRIAL_NETWORK_DAYS` (30). IP is stored on the computer row only and nulled after 90 days by `purgeOldIps`;
+- **disposable email domains** (list in `live-trial.ts`) -> 409 `email` "Za probni period koristite stalnu email adresu.".
+Hardware / mailbox / network refusals all answer the same neutral 409 `unavailable` ("Probni period ovde nije dostupan. Ako mislite da je greška, javite se studiju.") - discretion rule. Every refusal is logged `[Flowline trial] refused user=.. reason=..`.
+All marks go into `live_trial_devices.device_hash` (computer id unprefixed so 0.6.0 rows still match, `hw:`/`em:` prefixes). Inserted in one transaction with the licence; rolled back if the account itself isn't eligible.
+**A running trial can't be moved to another computer** (`liveDevice().trialLocked`, `POST /api/live/device` -> 409 `trial`; plugin shows "Probni period radi samo na računaru na kom je pokrenut."). Otherwise trials farmed on throwaway virtual machines could be carried to the real PC. Paid licences move as before.
+Plugins before 0.6.1 send no hardware marks -> trial 400 `update`.
+Tested: route-level harness with the real `registerLiveRoutes()` (storage mocked in memory): new PC ok, same PC -> device, same board new install id -> unavailable, gmail alias -> unavailable, mailinator -> email, no hw -> update, 3rd account on one public IP -> unavailable (other IP ok), moving a running trial -> trial. Real plugin sends 2 hardware marks and starts a trial. SQL not run against a real DB.
+Ideas not done (owner's call): trial with fewer listeners / no lossless to make farming less worth it.
+
 ## One computer per licence (0.6.0, 2026-12-07)
 
 Owner asked for an HWID lock.
@@ -53,7 +68,7 @@ Owner picked it from the idea list. 7 days (`LIVE_TRIAL_DAYS`), once per account
 - Plugin: when `trialAvailable`, "Pokreni besplatnu probu" replaces Start/Stop and the header text is oak ("Još nemate licencu. Flowline možete da probate besplatno 7 dana."). Running: "Probni period do ... - još N dana"; expired: "Probni period je istekao ... Licenca: studioleflow.com/flowline".
 - Admin Korisnici shows "Probni period pokrenut <datum>". Removing a licence does not give the trial back.
 - /flowline: hero link "Probajte 7 dana besplatno" (downloads the installer), a line under the price, FAQ "Mogu li prvo da probam?".
-- Since 0.6.0 also once per computer (see above).
+- Since 0.6.0 also once per computer, since 0.6.1 per hardware / mailbox / network too (see above).
 - Tested with the local harness (mock endpoint mirroring the SQL condition): new account -> button -> trial running, EN + SR; an expired account gets 409. The SQL itself was not run against a real DB.
 
 ## Lossless (0.5.0, 2026-12-07)

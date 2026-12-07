@@ -31,6 +31,7 @@ struct DeviceInfo
 {
     juce::String state;           // "none" (not bound yet), "this", "other"
     bool canMove = true;
+    bool trialLocked = false;     // a running free trial can't leave the computer it started on
     juce::String moveAvailableAt; // ISO date when state is "other" and a move isn't allowed yet
 };
 

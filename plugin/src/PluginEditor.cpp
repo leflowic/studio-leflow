@@ -686,6 +686,10 @@ void LeFlowLiveEditor::startTrial()
             const auto why = r.json["code"].toString();
             ed.trialError = r.ok() ? juce::String()
                           : r.status == 409 && why == "device" ? tr ("The free trial has already been used on this computer.", "Probni period je na ovom računaru već iskorišćen.")
+                          : r.status == 409 && why == "unavailable" ? tr ("The free trial isn't available here. If you think this is a mistake, contact the studio.",
+                                                                          "Probni period ovde nije dostupan. Ako mislite da je greška, javite se studiju.")
+                          : r.status == 409 && why == "email" ? tr ("Use a permanent email address for the free trial.", "Za probni period koristite stalnu email adresu.")
+                          : r.status == 400 && why == "update" ? tr ("Please update Flowline from studioleflow.com/flowline.", "Ažurirajte Flowline sa studioleflow.com/flowline.")
                           : r.status == 409 ? tr ("The free trial has already been used on this account.", "Probni period je za ovaj nalog već iskorišćen.")
                                             : r.errorText();
             ed.refresh();
@@ -946,6 +950,8 @@ void LeFlowLiveEditor::refresh()
     const bool canMove = elsewhere && acc.device.canMove;
     if (elsewhere && moveError.isNotEmpty())
         msg = moveError;
+    else if (elsewhere && acc.device.trialLocked)
+        msg = tr ("The free trial only works on the computer it was started on.", "Probni period radi samo na računaru na kom je pokrenut.");
     else if (elsewhere && canMove)
         msg = tr ("Your licence is locked to another computer. You can move it here once every 30 days.",
                   "Licenca je vezana za drugi računar. Ovde je možete prebaciti jednom u 30 dana.");

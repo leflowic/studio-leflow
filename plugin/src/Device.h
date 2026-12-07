@@ -24,4 +24,23 @@ namespace device
         }();
         return cached;
     }
+
+    // Hardware marks for the free-trial check (X-Flowline-Hw): the motherboard id
+    // and the system disk id, each hashed. Unlike the install id above they don't
+    // change with a registry edit. Comma-separated SHA-256 hex.
+    inline juce::String hardware()
+    {
+        static const juce::String cached = []
+        {
+            juce::StringArray raw;
+            raw.add (juce::SystemStats::getUniqueDeviceID());
+            raw.addArray (juce::SystemStats::getMachineIdentifiers (juce::SystemStats::MachineIdFlags::fileSystemId));
+            juce::StringArray out;
+            for (auto& r : raw)
+                if (r.trim().isNotEmpty())
+                    out.addIfNotAlreadyThere (juce::SHA256 (("flowline-hw-v1:" + r.trim().toLowerCase()).toUTF8()).toHexString());
+            return out.joinIntoString (",");
+        }();
+        return cached;
+    }
 }

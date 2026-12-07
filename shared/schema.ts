@@ -95,10 +95,13 @@ export const users = pgTable("users", {
 // Pending Users table - for unverified registrations
 // Users stay here until they verify their email, then they are moved to users table
 // NOTE: password is already hashed before insertion
-// Computers that already used a Flowline free trial: one trial per computer, whatever the account.
+// Flowline free trial marks (server/live-trial.ts): every computer id, hardware id
+// and normalised email that already started a trial. device_hash holds the mark.
+// ip_address is set on the computer row only (trials per network), purged after 90 days.
 export const liveTrialDevices = pgTable("live_trial_devices", {
   deviceHash: text("device_hash").primaryKey(),
   userId: integer("user_id").notNull(),
+  ipAddress: text("ip_address"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

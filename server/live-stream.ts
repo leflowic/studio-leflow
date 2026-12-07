@@ -4,6 +4,7 @@ import type { Express, RequestHandler } from "express";
 import { WebSocketServer, WebSocket } from "ws";
 import rateLimit from "express-rate-limit";
 import { getTrustedClientIp } from "./client-ip";
+import { hardwareFrom, isDisposableEmail, trialMarks, TRIALS_PER_NETWORK, TRIAL_NETWORK_DAYS } from "./live-trial";
 import { verifyToken } from "./jwt-auth";
 import { storage } from "./storage";
 import { sendPushToUser } from "./push";
@@ -105,12 +106,18 @@ export function deviceFrom(value: unknown): string | null {
 }
 
 /** Is this computer the one the licence is locked to, and when may it be moved? */
-export function liveDevice(user: Pick<User, "liveDeviceHash" | "liveDeviceBoundAt">, device: string | null) {
+export function liveDevice(
+  user: Pick<User, "liveDeviceHash" | "liveDeviceBoundAt"> & Partial<Pick<User, "liveLicenseUntil" | "liveTrialStartedAt">>,
+  device: string | null,
+) {
   const state = !user.liveDeviceHash ? "none" : device && user.liveDeviceHash === device ? "this" : "other";
   const boundAt = user.liveDeviceBoundAt ? new Date(user.liveDeviceBoundAt) : null;
   const moveAt = boundAt ? new Date(boundAt.getTime() + LIVE_DEVICE_MOVE_DAYS * 86_400_000) : null;
-  const canMove = state !== "other" || !moveAt || moveAt.getTime() <= Date.now();
-  return { state, canMove, moveAvailableAt: state === "other" && !canMove ? moveAt!.toISOString() : null };
+  // a running free trial stays on the computer it was started on (no farming trials on throwaway machines)
+  const lic = liveLicense({ liveLicenseUntil: user.liveLicenseUntil ?? null, liveTrialStartedAt: user.liveTrialStartedAt ?? null });
+  const trialLocked = state === "other" && lic.active && lic.trial;
+  const canMove = !trialLocked && (state !== "other" || !moveAt || moveAt.getTime() <= Date.now());
+  return { state, canMove, trialLocked, moveAvailableAt: state === "other" && !canMove && !trialLocked ? moveAt!.toISOString() : null };
 }
 
 /**
@@ -412,10 +419,26 @@ export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail:
   // the one-time free trial, started from the plugin after signing in
   app.post("/api/live/trial", guards.requireVerifiedEmail, trialLimiter, async (req, res) => {
     try {
+      // who may start a trial: server/live-trial.ts (internal - messages stay neutral)
       const device = deviceFrom(req.get("x-flowline-device"));
-      if (!device) return res.status(400).json({ error: "Ažurirajte Flowline na najnoviju verziju sa studioleflow.com/flowline." });
-      const started = await storage.startLiveTrial(req.jwtUser!.id, LIVE_TRIAL_DAYS, device);
+      const hardware = hardwareFrom(req.get("x-flowline-hw"));
+      if (!device || hardware.length === 0) return res.status(400).json({ code: "update", error: "Ažurirajte Flowline na najnoviju verziju sa studioleflow.com/flowline." });
+      const user = await storage.getUser(req.jwtUser!.id);
+      if (!user) return res.status(404).json({ error: "Nalog nije pronađen." });
+      if (isDisposableEmail(user.email ?? "")) {
+        console.log(`[Flowline trial] refused user=${user.id} reason=disposable-email`);
+        return res.status(409).json({ code: "email", error: "Za probni period koristite stalnu email adresu." });
+      }
+      const started = await storage.startLiveTrial(user.id, LIVE_TRIAL_DAYS, {
+        device,
+        marks: trialMarks(device, hardware, user.email ?? `user-${user.id}`),
+        ip: getTrustedClientIp(req) ?? null,
+        perNetwork: TRIALS_PER_NETWORK,
+        networkDays: TRIAL_NETWORK_DAYS,
+      });
+      if (typeof started === "string") console.log(`[Flowline trial] refused user=${user.id} reason=${started}`);
       if (started === "device") return res.status(409).json({ code: "device", error: "Probni period je na ovom računaru već iskorišćen." });
+      if (started === "taken" || started === "network") return res.status(409).json({ code: "unavailable", error: "Probni period ovde nije dostupan. Ako mislite da je greška, javite se studiju." });
       if (!started) return res.status(409).json({ code: "account", error: "Probni period je za ovaj nalog već iskorišćen." });
       res.json({ license: liveLicense(started), device: liveDevice(started, device) });
     } catch (err) {
@@ -432,6 +455,9 @@ export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail:
       const user = await storage.getUser(req.jwtUser!.id);
       if (!user) return res.status(404).json({ error: "Nalog nije pronađen." });
       const now = liveDevice(user, device);
+      if (now.trialLocked) {
+        return res.status(409).json({ code: "trial", error: "Probni period radi samo na računaru na kom je pokrenut." });
+      }
       if (now.state === "other" && !now.canMove) {
         return res.status(409).json({ code: "wait", moveAvailableAt: now.moveAvailableAt, error: "Licenca je nedavno prebačena. Sledeće prebacivanje je moguće kasnije, ili se javite studiju." });
       }
