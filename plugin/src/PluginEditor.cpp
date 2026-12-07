@@ -531,7 +531,7 @@ void LeFlowLiveEditor::paint (juce::Graphics& g)
 
     g.setColour (palette::text);
     g.setFont (juce::FontOptions (20.0f, juce::Font::bold));
-    g.drawText ("LeFlow Live", pad, 16, 200, 26, juce::Justification::centredLeft);
+    g.drawText ("Flowline", pad, 16, 200, 26, juce::Justification::centredLeft);
     g.setColour (palette::border);
     g.drawHorizontalLine (56, (float) pad, (float) (W - pad));
 

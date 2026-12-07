@@ -74,7 +74,7 @@ export const users = pgTable("users", {
   usernameLastChanged: timestamp("username_last_changed"),
   avatarUrl: text("avatar_url"),
   avatarFrameUntil: timestamp("avatar_frame_until"), // Studio Coins shop: oak ring around the avatar until this time
-  liveLicenseUntil: timestamp("live_license_until"), // LeFlow Live plugin licence (set in admin Korisnici); null = none
+  liveLicenseUntil: timestamp("live_license_until"), // Flowline plugin licence (set in admin Korisnici); null = none
   notificationPrefs: json("notification_prefs").$type<Record<string, boolean>>(), // per-category opt-outs (see NOTIFICATION_CATEGORIES); missing key = on
   referralCode: text("referral_code").unique(), // "Pozovi prijatelja" link code, created on first request
   lastSeen: timestamp("last_seen"),

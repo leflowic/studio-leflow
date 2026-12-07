@@ -532,7 +532,7 @@ async function runMigrations() {
     await clientSpin.query(`CREATE UNIQUE INDEX IF NOT EXISTS coin_ledger_ref_unique ON coin_ledger(reason, ref_id) WHERE ref_id IS NOT NULL;`);
     // notification preferences + referrals
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS notification_prefs JSON;`);
-    // LeFlow Live: plugin licence per account + notifications that link somewhere other than the feed
+    // Flowline: plugin licence per account + notifications that link somewhere other than the feed
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS live_license_until TIMESTAMP;`);
     await clientSpin.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS link TEXT;`);
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT;`);

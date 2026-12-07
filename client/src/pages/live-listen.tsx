@@ -7,7 +7,7 @@ import { Status, type StatusTone } from "@/components/ui/status";
 import leflowLogo from "@/assets/leflow-logo.png";
 import { getAuthToken } from "@/lib/queryClient";
 
-// LeFlow Live listener (2026-12-07): the page behind the link the studio's
+// Flowline listener (2026-12-07): the page behind the link the studio's
 // master-bus plugin copies (studioleflow.com/plugin/id/<id>). Standalone
 // layout (no header/footer, see App.tsx). "Slušaj" unlocks audio in the
 // click (mobile browsers need a gesture), joins the session over
@@ -74,7 +74,7 @@ export default function LiveListenPage() {
   const activeRef = useRef(false);
 
   useEffect(() => {
-    document.title = "Slušanje uživo - Studio LeFlow";
+    document.title = "Flowline - Studio LeFlow";
     const meta = document.createElement("meta");
     meta.name = "robots";
     meta.content = "noindex";
@@ -240,7 +240,7 @@ export default function LiveListenPage() {
 
       <main className="flex-1 flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-md">
-          <p className="font-mono text-xs tracking-[0.2em] text-primary uppercase">Iz studija</p>
+          <p className="font-mono text-xs tracking-[0.2em] text-primary uppercase">Flowline</p>
           <h1 className="display-md mt-3">Slušanje uživo</h1>
           <p className="mt-4 text-muted-foreground leading-relaxed">
             Čujete miks direktno iz studija, dok se radi. Svaka izmena u miksu stiže do vas za tren.

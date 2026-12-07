@@ -1,4 +1,4 @@
-LeFlow Live - Studio LeFlow
+Flowline - Studio LeFlow
 ===========================
 
 Plugin za master kanal: izabranim klijentima šalje stereo miks uživo, preko
@@ -10,7 +10,7 @@ linka studioleflow.com/plugin/id/...  U studiju zvuk prolazi netaknut.
 FL Studio:  Options > Manage plugins > Find plugins
 Cubase:     Studio > VST Plug-in Manager > Rescan (ili ponovo pokrenite Cubase)
 
-LeFlow Live je među efektima (proizvođač: Studio LeFlow).
+Flowline je među efektima (proizvođač: Studio LeFlow).
 
 
 2. PRIJAVA
@@ -25,7 +25,7 @@ Bez važeće licence dugme "Pokreni prenos" nije aktivno - javite se studiju.
 
 3. PRENOS
 ---------
-1. Na MASTER kanalu stavite LeFlow Live kao POSLEDNJI efekat (posle limitera).
+1. Na MASTER kanalu stavite Flowline kao POSLEDNJI efekat (posle limitera).
 2. U polje "Ko sme da sluša" ukucajte ime klijenta (nalog na sajtu) i
    kliknite "Dodaj". Može više ljudi.
 3. Kliknite "Pokreni prenos". Status pređe u "Uživo" i pojavi se link.
@@ -61,7 +61,7 @@ na "Povezivanje"). Neka proba drugu mrežu (Wi-Fi umesto mobilnog ili
 obrnuto).
 
 
-OGRANIČENJA (verzija 0.2.0)
+OGRANIČENJA (verzija 0.3.0)
 ---------------------------
 - Do 10 slušalaca istovremeno (svaki ~260 kb/s upload-a studija).
 - Novi deploy sajta prekida prenos; plugin se sam vrati, ali sa novim linkom.

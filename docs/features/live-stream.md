@@ -1,6 +1,8 @@
-# LeFlow Live (master-bus streaming plugin)
+# Flowline (master-bus streaming plugin)
 
-Prototype, 2026-12-07. The plugin's source, build script and installer live in their own folder, `Documents\LeFlow Live\` (see its README); `plugin/` in this repo is a synced copy for history. The studio puts the **LeFlow Live** VST3 plugin last on the DAW's master bus (Cubase, FL Studio), signs in with their **site account**, picks which site users may listen, and clicks "Pokreni prenos". Invited users get a site notification + push with the link; they open `studioleflow.com/plugin/id/<id>` **signed in**, tap "Slušaj" and hears the mix live. Every fader or pan move in the studio reaches the client in well under a second.
+Named "LeFlow Live" until 0.3.0 (2026-12-07, owner renamed it). Internal names kept on purpose: the CMake target `LeFlowLive`, the plugin codes `Lflw`/`LfLv` and the settings file `%APPDATA%\Studio LeFlow\LeFlowLive.settings` (so the saved login survives). The 0.3.0 installer deletes the old `LeFlow Live.vst3`.
+
+Prototype, 2026-12-07. The plugin's source, build script and installer live in their own folder, `Documents\Flowline\` (see its README); `plugin/` in this repo is a synced copy for history. The studio puts the **Flowline** VST3 plugin last on the DAW's master bus (Cubase, FL Studio), signs in with their **site account**, picks which site users may listen, and clicks "Pokreni prenos". Invited users get a site notification + push with the link; they open `studioleflow.com/plugin/id/<id>` **signed in**, tap "Slušaj" and hears the mix live. Every fader or pan move in the studio reaches the client in well under a second.
 
 ## Pieces
 
@@ -13,7 +15,7 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 ## Access control (2026-12-07)
 
 - **Producer = site account + licence.** The plugin calls `POST /api/login` (same login as the site), then `GET /api/live/me` (`registerLiveRoutes` in `server/live-stream.ts`, `requireVerifiedEmail`) for the licence: `users.live_license_until` (timestamp, null = none). `liveLicense()` turns it into `{ active, until, daysLeft }`; the plugin shows "Licenca važi do ... - još N dana" and only enables "Pokreni prenos" while active. The WS `publish` message carries the JWT; the server re-checks login + licence there (`code: "login"` / `"license"` errors).
-- **Licence admin:** Korisnici tab → user → "LeFlow Live licenca" (`LiveLicenseControl` in `admin.tsx`), `PATCH /api/admin/users/:id/live-license { until: "YYYY-MM-DD" | null }`, **Super Admin only** (`requireAdmin`). The date is valid through the end of that day.
+- **Licence admin:** Korisnici tab → user → "Flowline licenca" (`LiveLicenseControl` in `admin.tsx`), `PATCH /api/admin/users/:id/live-license { until: "YYYY-MM-DD" | null }`, **Super Admin only** (`requireAdmin`). The date is valid through the end of that day.
 - **Listeners = invited site users, signed in.** The plugin searches `GET /api/users/search` and sends the full list as `{type:"allow", users:[ids]}` (max 20), on every change and after every (re)connect. Each newly allowed user gets one notification per session (`type: "live"`, `link: "/plugin/id/<id>"`, real-time via `feed_notification` + push category `live`). `listen` carries the listener's JWT: no token -> `login-required` (page shows "Prijavite se", `/prijava?next=...` brings them back), not the owner and not on the list -> `not_allowed`. Removing someone from the list closes their connection right away.
 - `notifications.link` (new column) is where a notification click goes; null keeps the old `/zajednica`. `NotificationBell` uses it.
 - The plugin keeps the login token encrypted with Windows DPAPI in `%APPDATA%\Studio LeFlow\LeFlowLive.settings` (plus username / userId). The listener list is **not** saved anywhere, so a reopened project never invites last week's client.
@@ -46,7 +48,7 @@ The message list is at the top of `server/live-stream.ts`. Offers and answers ar
 
 ## Building the plugin
 
-See `Documents\LeFlow Live\README.md` (Serbian, for the owner); `build.ps1` there builds deps, plugin and the Inno Setup installer (`dist\LeFlowLive-Setup-<ver>.exe`). In short: build the deps with vcpkg manifest mode into `C:/lfbuild/vcpkg_installed` (outside OneDrive), then CMake + MSVC with `-DVCPKG_TARGET_TRIPLET=x64-windows-static`. The output is `LeFlow Live.vst3` plus a Standalone `.exe` for testing without a DAW.
+See `Documents\Flowline\README.md` (Serbian, for the owner); `build.ps1` there builds deps, plugin and the Inno Setup installer (`dist\LeFlowLive-Setup-<ver>.exe`). In short: build the deps with vcpkg manifest mode into `C:/lfbuild/vcpkg_installed` (outside OneDrive), then CMake + MSVC with `-DVCPKG_TARGET_TRIPLET=x64-windows-static`. The output is `Flowline.vst3` plus a Standalone `.exe` for testing without a DAW.
 
 ## Tested (2026-12-07)
 

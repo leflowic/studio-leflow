@@ -4,7 +4,7 @@
 
 // Talks to studioleflow.com's REST API with the user's site account:
 //   POST /api/login            username/email + password -> JWT (same login as the site)
-//   GET  /api/live/me          account + LeFlow Live licence (until, days left)
+//   GET  /api/live/me          account + Flowline licence (until, days left)
 //   GET  /api/users/search?q=  find the site users who may listen
 // Blocking calls: run them off the message thread.
 struct SiteUser

@@ -27,8 +27,8 @@ juce_add_plugin(LeFlowLive
   PLUGIN_MANUFACTURER_CODE Lflw
   PLUGIN_CODE LfLv
   FORMATS VST3 Standalone
-  PRODUCT_NAME "LeFlow Live"
-  BUNDLE_ID com.studioleflow.live
+  PRODUCT_NAME "Flowline"
+  BUNDLE_ID com.studioleflow.flowline
   IS_SYNTH FALSE
   NEEDS_MIDI_INPUT FALSE
   NEEDS_MIDI_OUTPUT FALSE

@@ -4,7 +4,7 @@
 #include "LiveStreamer.h"
 #include "SiteApi.h"
 
-// LeFlow Live: put it last on the master bus. The audio passes through
+// Flowline: put it last on the master bus. The audio passes through
 // untouched (the studio always hears exactly what it heard before); a copy
 // goes to LiveStreamer, which encodes and sends it on its own threads. The
 // audio thread only does a lock-free copy, so a slow or dead network can
@@ -24,7 +24,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return "LeFlow Live"; }
+    const juce::String getName() const override { return "Flowline"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }

@@ -44,7 +44,7 @@ Tests: `npm test` runs `server/__tests__/*.test.ts` with Node's built-in test ru
 2. In dev, Vite middleware serves the SPA and handles HMR. In prod, Express serves `dist/public/` as static files.
 3. API routes are registered in `server/routes.ts` under `/api/*`.
 4. Auth is dual: Passport sessions (legacy) + JWT (`Authorization: Bearer <token>`, stored in `localStorage` as `auth_token`). New routes use JWT middleware from `server/jwt-auth.ts`. The authenticated user is available on routes as `req.jwtUser`.
-5. WebSocket server (`/api/ws`) runs alongside HTTP on the same port. **One `upgrade` dispatcher in `server/index.ts` routes every WS path** (`/api/ws` messaging, `/api/live` LeFlow Live signaling) - never attach a second `new WebSocketServer({ server, path })`, `ws` rejects every other path with a 400 and the two would break each other. Auth is validated on the WS `auth` message using `verifyToken()` from `server/jwt-auth.ts` — never trust client-sent user IDs. No cookie check on WS connection — auth is purely JWT via the `auth` message.
+5. WebSocket server (`/api/ws`) runs alongside HTTP on the same port. **One `upgrade` dispatcher in `server/index.ts` routes every WS path** (`/api/ws` messaging, `/api/live` Flowline signaling) - never attach a second `new WebSocketServer({ server, path })`, `ws` rejects every other path with a 400 and the two would break each other. Auth is validated on the WS `auth` message using `verifyToken()` from `server/jwt-auth.ts` — never trust client-sent user IDs. No cookie check on WS connection — auth is purely JWT via the `auth` message.
 
 **Database:**
 - Schema defined in `shared/schema.ts`, consumed by both Drizzle ORM queries (server) and Zod validators.
@@ -60,7 +60,7 @@ Tests: `npm test` runs `server/__tests__/*.test.ts` with Node's built-in test ru
 - All pages are lazy-loaded via `React.lazy`. Routes are defined in `client/src/App.tsx` using `wouter`.
 
 **Standalone layouts:**
-- The `music.studioleflow.com` subdomain (Smart Links), legacy `/l/:slug`, `/plugin/id/:id` (LeFlow Live listener, before the maintenance check), `/portal/:token` (Client Portal) and the auth pages (`/prijava`, `/registracija`, `/auth` - `AUTH_PATHS`) skip the main header/footer entirely. They are matched in `App.tsx`'s `Router()` before the main layout (hostname check first, then path prefixes; the auth branch sits after the maintenance check) and rendered in their own `<Suspense>` wrappers.
+- The `music.studioleflow.com` subdomain (Smart Links), legacy `/l/:slug`, `/plugin/id/:id` (Flowline listener, before the maintenance check), `/portal/:token` (Client Portal) and the auth pages (`/prijava`, `/registracija`, `/auth` - `AUTH_PATHS`) skip the main header/footer entirely. They are matched in `App.tsx`'s `Router()` before the main layout (hostname check first, then path prefixes; the auth branch sits after the maintenance check) and rendered in their own `<Suspense>` wrappers.
 - `WhatsAppButton` and similar global UI components must check `useLocation()` and return `null` on these routes.
 
 **Admin panel tabs:**
@@ -97,7 +97,7 @@ Tests: `npm test` runs `server/__tests__/*.test.ts` with Node's built-in test ru
 - Railway auto-deploys from GitHub `main` branch.
 - `railway.toml`: build = `npm run build`, deploy = `npx drizzle-kit push --force`, start = `npm run start`.
 - `nixpacks.toml` must use `npm ci --include=dev` so devDependencies (esbuild, tsc, etc.) are available at build time.
-- `APP_URL`, `DATABASE_URL`, `SESSION_SECRET`, `RESEND_API_KEY`, `CLOUDINARY_*`, `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` env vars must be set in Railway. Optional: `VITE_GA_MEASUREMENT_ID` (GA4 — analytics silently disabled without it). Optional: `LIVE_TURN_*` (TURN relay for LeFlow Live listeners on strict networks, see live-stream.md; plugin access itself is a per-account licence set in admin Korisnici, no env key). Optional: `WHATSAPP_NUMBER`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (WhatsApp account verification for prize games - see game-spin-coins.md; without them the feature never blocks anyone).
+- `APP_URL`, `DATABASE_URL`, `SESSION_SECRET`, `RESEND_API_KEY`, `CLOUDINARY_*`, `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` env vars must be set in Railway. Optional: `VITE_GA_MEASUREMENT_ID` (GA4 — analytics silently disabled without it). Optional: `LIVE_TURN_*` (TURN relay for Flowline listeners on strict networks, see live-stream.md; plugin access itself is a per-account licence set in admin Korisnici, no env key). Optional: `WHATSAPP_NUMBER`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (WhatsApp account verification for prize games - see game-spin-coins.md; without them the feature never blocks anyone).
 - **Two custom domains point at the same Railway service**: `studioleflow.com` (main site) and `music.studioleflow.com` (Smart Links, see that section) — both need a Custom Domain entry in Railway plus a matching DNS CNAME record. There is no separate deployment for the subdomain; hostname-based branching happens entirely in app code (`App.tsx`, `server/routes.ts`, `server/seo-meta.ts`).
 - The `drizzle-kit push --force` deploy step can prompt interactively for destructive-looking changes (e.g. adding a new unique constraint to a table with existing rows) and has, at least once, appeared to stall/skip later schema changes in the same run — don't rely on it alone for a brand-new table or column that other code depends on existing; add a matching idempotent block to `runMigrations()` in `server/index.ts` as a safety net (see the "Database" note above on `drizzle-kit push --force` not dropping columns — the same caution applies to it not reliably *adding* everything either).
 
@@ -215,7 +215,7 @@ Detailed per-feature notes live in `docs/features/`. They are not loaded automat
 | `docs/features/community-messaging.md` | Real-time messaging (WS), community feed, notification bell, wavesurfer, image crop |
 | `docs/features/content-seo.md` | Homepage sections, CMS, SEO (static + server meta), navbar, /pravila, video spots, newsletter, giveaway, Moje pesme, announcement, maintenance mode, verify license, /zastita-brenda |
 | `docs/features/news.md` | Vesti (/news portal) |
-| `docs/features/live-stream.md` | LeFlow Live: VST3 master-bus plugin (source + installer in `Documents\LeFlow Live\`, synced to `plugin/`; C++/JUCE/WebRTC/Opus), site-account login + licence (`users.live_license_until`), invite-only listeners, `/api/live` signaling, `/plugin/id/:id` listener page |
+| `docs/features/live-stream.md` | Flowline: VST3 master-bus plugin (source + installer in `Documents\Flowline\`, synced to `plugin/`; C++/JUCE/WebRTC/Opus), site-account login + licence (`users.live_license_until`), invite-only listeners, `/api/live` signaling, `/plugin/id/:id` listener page |
 | `docs/features/platform.md` | File uploads (every endpoint + Cloudinary limits), email (Resend, templates, Railway SMTP block), Google OAuth |
 
 When you add or change a feature, update its doc file (or add one and list it here); keep this file for rules that apply everywhere.

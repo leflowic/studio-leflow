@@ -1,13 +1,13 @@
-; LeFlow Live - Windows installer (Inno Setup 6)
-; Build: ..\build.ps1  (or: ISCC.exe installer\leflow-live.iss)
+; Flowline - Windows installer (Inno Setup 6)
+; Build: ..\build.ps1  (or: ISCC.exe installer\flowline.iss)
 ; Installs the VST3 into the standard folder every DAW scans
 ; (C:\Program Files\Common Files\VST3) and, optionally, the standalone app.
 
 #ifndef BuildDir
   #define BuildDir "C:\lfbuild\plugin\LeFlowLive_artefacts\Release"
 #endif
-#define AppName "LeFlow Live"
-#define AppVersion "0.2.0"
+#define AppName "Flowline"
+#define AppVersion "0.3.0"
 #define Publisher "Studio LeFlow"
 
 [Setup]
@@ -18,16 +18,16 @@ AppVerName={#AppName} {#AppVersion}
 AppPublisher={#Publisher}
 AppPublisherURL=https://studioleflow.com
 AppSupportURL=https://studioleflow.com/kontakt
-DefaultDirName={autopf}\Studio LeFlow\LeFlow Live
+DefaultDirName={autopf}\Studio LeFlow\Flowline
 DefaultGroupName=Studio LeFlow
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
-OutputBaseFilename=LeFlowLive-Setup-{#AppVersion}
-SetupIconFile=leflow-live.ico
-UninstallDisplayIcon={app}\LeFlow Live.exe
+OutputBaseFilename=Flowline-Setup-{#AppVersion}
+SetupIconFile=flowline.ico
+UninstallDisplayIcon={app}\Flowline.exe
 UninstallDisplayName={#AppName}
 WizardStyle=modern
 WizardImageFile=wizard.bmp
@@ -57,16 +57,23 @@ Name: "vst3"; Description: "{cm:CompVst3}"; Types: full compact custom; Flags: f
 Name: "standalone"; Description: "{cm:CompStandalone}"; Types: full
 
 [Files]
-Source: "{#BuildDir}\VST3\LeFlow Live.vst3\*"; DestDir: "{commoncf64}\VST3\LeFlow Live.vst3"; Components: vst3; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#BuildDir}\Standalone\LeFlow Live.exe"; DestDir: "{app}"; Components: standalone; Flags: ignoreversion
+Source: "{#BuildDir}\VST3\Flowline.vst3\*"; DestDir: "{commoncf64}\VST3\Flowline.vst3"; Components: vst3; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#BuildDir}\Standalone\Flowline.exe"; DestDir: "{app}"; Components: standalone; Flags: ignoreversion
 Source: "Uputstvo.txt"; DestDir: "{app}"; Flags: ignoreversion isreadme
 
 [Icons]
-Name: "{autoprograms}\Studio LeFlow\LeFlow Live"; Filename: "{app}\LeFlow Live.exe"; Components: standalone
-Name: "{autoprograms}\Studio LeFlow\LeFlow Live uputstvo"; Filename: "{app}\Uputstvo.txt"
+Name: "{autoprograms}\Studio LeFlow\Flowline"; Filename: "{app}\Flowline.exe"; Components: standalone
+Name: "{autoprograms}\Studio LeFlow\Flowline uputstvo"; Filename: "{app}\Uputstvo.txt"
+
+[InstallDelete]
+; versions before 0.3.0 were called "LeFlow Live": remove them so the DAW doesn't list the plugin twice
+Type: filesandordirs; Name: "{commoncf64}\VST3\LeFlow Live.vst3"
+Type: files; Name: "{app}\LeFlow Live.exe"
+Type: files; Name: "{autoprograms}\Studio LeFlow\LeFlow Live.lnk"
+Type: files; Name: "{autoprograms}\Studio LeFlow\LeFlow Live uputstvo.lnk"
 
 [UninstallDelete]
-Type: dirifempty; Name: "{commoncf64}\VST3\LeFlow Live.vst3"
+Type: dirifempty; Name: "{commoncf64}\VST3\Flowline.vst3"
 
 [Code]
 function IsRunning(const ExeName: String): Boolean;

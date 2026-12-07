@@ -59,7 +59,7 @@ namespace
                 pem << "-----END CERTIFICATE-----\n";
             }
             CertCloseStore (store, 0);
-            auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("leflow-live-roots.pem");
+            auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("flowline-roots.pem");
             return file.replaceWithText (pem) ? file.getFullPathName().toStdString() : std::string();
         }();
         return path;
@@ -138,7 +138,7 @@ struct Net : std::enable_shared_from_this<Net>
             {
                 std::lock_guard<std::recursive_mutex> lock (self->m);
                 if (! self->closed)
-                    juce::Logger::writeToLog ("LeFlow Live socket error: " + juce::String (err));
+                    juce::Logger::writeToLog ("Flowline socket error: " + juce::String (err));
             }
         });
 
@@ -232,7 +232,7 @@ struct Net : std::enable_shared_from_this<Net>
             if (it != peers.end())
             {
                 try { it->second.pc->setRemoteDescription (rtc::Description (msg["sdp"].toString().toStdString(), "answer")); }
-                catch (const std::exception& e) { juce::Logger::writeToLog (juce::String ("LeFlow Live bad answer: ") + e.what()); }
+                catch (const std::exception& e) { juce::Logger::writeToLog (juce::String ("Flowline bad answer: ") + e.what()); }
             }
         }
         else if (type == "listener-leave")
@@ -309,10 +309,10 @@ struct Net : std::enable_shared_from_this<Net>
         const uint32_t ssrc = randomSsrc();
         rtc::Description::Audio media ("audio", rtc::Description::Direction::SendOnly);
         media.addOpusCodec (kPayloadType, std::string (kOpusProfile));
-        media.addSSRC (ssrc, "leflow-live", "leflow-live", "mix");
+        media.addSSRC (ssrc, "flowline", "flowline", "mix");
         auto track = pc->addTrack (media);
 
-        auto rtpConfig = std::make_shared<rtc::RtpPacketizationConfig> (ssrc, "leflow-live", (uint8_t) kPayloadType,
+        auto rtpConfig = std::make_shared<rtc::RtpPacketizationConfig> (ssrc, "flowline", (uint8_t) kPayloadType,
                                                                          rtc::OpusRtpPacketizer::DefaultClockRate);
         auto packetizer = std::make_shared<rtc::OpusRtpPacketizer> (rtpConfig);
         packetizer->addToChain (std::make_shared<rtc::RtcpSrReporter> (rtpConfig));
@@ -409,7 +409,7 @@ struct LiveStreamer::Impl : private juce::Thread
     unsigned char packet[4000];
     double seconds = 0.0, lastRate = 0.0;
 
-    explicit Impl (LiveStreamer& o) : juce::Thread ("LeFlow Live"), owner (o) {}
+    explicit Impl (LiveStreamer& o) : juce::Thread ("Flowline"), owner (o) {}
     ~Impl() override { end(); }
 
     bool begin (const juce::String& server, const juce::String& token)

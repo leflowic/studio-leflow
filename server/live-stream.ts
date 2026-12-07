@@ -9,7 +9,7 @@ import { sendPushToUser } from "./push";
 import { broadcastToUser } from "./websocket-helpers";
 import type { User } from "@shared/schema";
 
-// LeFlow Live: the studio's VST3 plugin on the master bus streams the mix to
+// Flowline: the studio's VST3 plugin on the master bus streams the mix to
 // invited listeners over WebRTC. This module is the signaling relay (SDP
 // offers/answers between plugin and listeners) plus access control. The audio
 // goes peer-to-peer and never touches this server. Sessions live in memory.
@@ -130,11 +130,11 @@ function endSession(s: Session) {
 }
 
 async function inviteUser(s: Session, userId: number) {
-  const message = `${s.ownerName} vas poziva da slušate miks uživo.`;
+  const message = `${s.ownerName} vas poziva da slušate miks uživo (Flowline).`;
   try {
     const notif = await storage.createNotification({ userId, fromUserId: s.ownerId, type: "live", link: linkPath(s.id), message });
     broadcastToUser(userId, { type: "feed_notification", notification: { ...notif, fromUsername: s.ownerName, fromAvatarUrl: null } });
-    sendPushToUser(userId, { title: "Slušanje uživo", body: message, url: linkPath(s.id), tag: `live-${s.id}`, category: "live" });
+    sendPushToUser(userId, { title: "Flowline", body: message, url: linkPath(s.id), tag: `live-${s.id}`, category: "live" });
   } catch (err) {
     console.error("[LiveStream] invite failed", err);
   }
@@ -208,7 +208,7 @@ export function createLiveStreamServer(): WebSocketServer {
         }
         if (!liveLicense(user).active) {
           role = null;
-          send(ws, { type: "error", code: "license", error: user.liveLicenseUntil ? "Licenca za LeFlow Live je istekla." : "Vaš nalog nema licencu za LeFlow Live." });
+          send(ws, { type: "error", code: "license", error: user.liveLicenseUntil ? "Licenca za Flowline je istekla." : "Vaš nalog nema licencu za Flowline." });
           return;
         }
         if (ws.readyState !== WebSocket.OPEN) return;

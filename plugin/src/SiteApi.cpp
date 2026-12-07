@@ -98,7 +98,7 @@ namespace SiteApi
     juce::String describeLicense (const LicenseInfo& l)
     {
         if (l.until.isEmpty())
-            return "Ovaj nalog nema licencu za LeFlow Live. Javite se studiju.";
+            return "Ovaj nalog nema licencu za Flowline. Javite se studiju.";
         const auto t = juce::Time::fromISO8601 (l.until);
         const auto date = juce::String (t.getDayOfMonth()) + ". " + juce::String (t.getMonth() + 1) + ". " + juce::String (t.getYear()) + ".";
         if (! l.active)
@@ -114,7 +114,7 @@ namespace SiteApi
         const auto utf8 = secret.toStdString();
         DATA_BLOB in { (DWORD) utf8.size(), (BYTE*) utf8.data() };
         DATA_BLOB out {};
-        if (! CryptProtectData (&in, L"LeFlow Live", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out))
+        if (! CryptProtectData (&in, L"Flowline", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out))
             return {};
         auto encoded = "dpapi:" + juce::Base64::toBase64 (out.pbData, out.cbData);
         LocalFree (out.pbData);

@@ -1,6 +1,6 @@
-# LeFlow Live - one command: dependencies, plugin build, installer.
+# Flowline - one command: dependencies, plugin build, installer.
 #   powershell -ExecutionPolicy Bypass -File build.ps1
-# Output: dist\LeFlowLive-Setup-<version>.exe
+# Output: dist\Flowline-Setup-<version>.exe
 # Build files go to C:\lfbuild on purpose (outside OneDrive: hundreds of MB).
 
 $ErrorActionPreference = "Stop"
@@ -42,7 +42,7 @@ foreach ($t in "LeFlowLive_VST3", "LeFlowLive_Standalone") {
 }
 
 Write-Host "4/4 Installer..." -ForegroundColor Cyan
-& $iscc "/DBuildDir=$build\LeFlowLive_artefacts\Release" "$root\installer\leflow-live.iss"
+& $iscc "/DBuildDir=$build\LeFlowLive_artefacts\Release" "$root\installer\flowline.iss"
 if ($LASTEXITCODE -ne 0) { throw "Installer nije napravljen" }
 
 Write-Host ""

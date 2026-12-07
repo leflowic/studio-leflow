@@ -1777,7 +1777,7 @@ function RankBadge({ rank }: { rank: string }) {
   );
 }
 
-// LeFlow Live plugin licence (Super Admin only, PATCH /api/admin/users/:id/live-license).
+// Flowline plugin licence (Super Admin only, PATCH /api/admin/users/:id/live-license).
 // The producer signs in to the plugin with this account; streaming works while
 // the date is in the future. The plugin shows the date and days left.
 function LiveLicenseControl({ userId, until }: { userId: number; until: string | null }) {
@@ -1807,7 +1807,7 @@ function LiveLicenseControl({ userId, until }: { userId: number; until: string |
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <p className="text-sm font-medium">LeFlow Live licenca</p>
+          <p className="text-sm font-medium">Flowline licenca</p>
           <p className="text-xs text-muted-foreground">
             {active
               ? `Važi do ${current!.toLocaleDateString("sr-Latn")} - plugin za prenos miksa radi.`

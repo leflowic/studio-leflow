@@ -411,8 +411,8 @@ async function checkMaintenanceMode(req: any, res: any, next: any) {
     '/messages',  // Messaging must work in maintenance
     '/ws',        // WebSocket auth must work in maintenance
     '/newsletter/u/', // Unsubscribe links in sent emails must always work
-    '/live/',     // LeFlow Live plugin: account + licence check (streaming works in maintenance)
-    '/users/search', // LeFlow Live plugin picks listeners (verified users only)
+    '/live/',     // Flowline plugin: account + licence check (streaming works in maintenance)
+    '/users/search', // Flowline plugin picks listeners (verified users only)
   ];
   
   // Check if the request is for an allowed path
