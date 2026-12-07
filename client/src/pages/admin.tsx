@@ -1787,8 +1787,20 @@ function RankBadge({ rank }: { rank: string }) {
 // the date is in the future. The plugin shows the date and days left.
 // MixPrep licence (Super Admin only, PATCH /api/admin/users/:id/mixprep-license). The MixPrep
 // plugin reads it through the sandbox SDK (docs/features/mixprep.md).
+type MixprepUsage = { users?: { userId: number; version: string; lastSeenAt: string }[] };
+
 function MixprepLicenseControl({ userId, until }: { userId: number; until: string | null }) {
   const { toast } = useToast();
+  // Last time the program was opened + version (developer's route, Super Admin only)
+  const { data: usage } = useQuery<MixprepUsage>({ queryKey: ["/api/mixprep/admin/usage"] });
+  const seen = Array.isArray(usage?.users) ? usage!.users.find(u => u.userId === userId) : undefined;
+  const release = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/mixprep/admin/release", { userId });
+    },
+    onSuccess: () => toast({ title: "Računar je oslobođen", description: "Licenca se vezuje za sledeći računar na kom se MixPrep otvori." }),
+    onError: (error: Error) => toast({ title: "Greška", description: error.message || "Računar nije oslobođen", variant: "destructive" }),
+  });
   const current = until ? new Date(until) : null;
   const active = !!current && current.getTime() > Date.now();
   const [date, setDate] = useState(current ? current.toLocaleDateString("sv-SE") : "");
@@ -1814,6 +1826,19 @@ function MixprepLicenseControl({ userId, until }: { userId: number; until: strin
         <p className="text-sm font-medium">MixPrep licenca</p>
         <p className="text-xs text-muted-foreground">
           {active ? `Važi do ${current!.toLocaleDateString("sr-Latn")}.` : current ? `Istekla ${current.toLocaleDateString("sr-Latn")}.` : "Nema licencu za MixPrep."}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {seen
+            ? <>Poslednje otvaranje {new Date(seen.lastSeenAt).toLocaleString("sr-Latn", { dateStyle: "short", timeStyle: "short" })}, verzija <span className="font-mono">{seen.version}</span>.</>
+            : "Program još nije otvoren."}
+          {current && (
+            <>
+              {" "}
+              <button type="button" onClick={() => release.mutate()} disabled={release.isPending} className="font-medium text-primary link-sweep" data-testid={`button-mixprep-release-${userId}`}>
+                Oslobodi računar
+              </button>
+            </>
+          )}
         </p>
       </div>
       <div className="flex items-center gap-2 flex-wrap">

@@ -353,6 +353,8 @@ export function demoGet(path: string, search: URLSearchParams): Fixture | undefi
       activeUsers: 38,
     });
     case "/api/admin/users": return ok(USERS);
+    case "/api/mixprep/me": return ok({ id: DEMO_USER.id, username: DEMO_USER.username, license: { active: true, until: "2027-01-07T22:59:59.000Z", daysLeft: 31 }, otherDevice: false });
+    case "/api/mixprep/admin/usage": return ok({ users: [{ userId: 2, username: "nina.beats", license: { active: true, until: "2027-01-07T22:59:59.000Z", daysLeft: 31 }, version: "0.1.1", lastSeenAt: new Date(Date.now() - 3 * 3600_000).toISOString() }] });
     case "/api/admin/smart-links/assignable-users": return ok(USERS.map(u => ({ id: u.id, username: u.username })));
 
     // admin - studio

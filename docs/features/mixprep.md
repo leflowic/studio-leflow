@@ -24,7 +24,10 @@ When they need more (email, uploads, notifications, admin view), add it to the S
 3. `npm run check`, `npm test`, `git diff --stat` (only those folders + nothing else), read the server code, try `/mixprep` locally, then commit + push.
 
 ## Licence
-`users.mixprep_license_until` (schema + `runMigrations`). Set in admin Korisnici -> user -> **Dozvole** -> "MixPrep licenca" (date, "+1 mesec", Sačuvaj, Ukloni), `PATCH /api/admin/users/:id/mixprep-license` (`requireAdmin`, site-owned route in `routes.ts`). Admin tools that need the developer's routes (e.g. releasing a computer, usage) wait for their delivery and get their UI on our side.
+`users.mixprep_license_until` (schema + `runMigrations`). Set in admin Korisnici -> user -> **Dozvole** -> "MixPrep licenca" (date, "+1 mesec", Sačuvaj, Ukloni), `PATCH /api/admin/users/:id/mixprep-license` (`requireAdmin`, site-owned route in `routes.ts`). The same block shows last opened + version (developer's `GET /api/mixprep/admin/usage`) and "Oslobodi računar" (`POST /api/mixprep/admin/release`); demo fixtures exist for both MixPrep GETs.
+
+## Delivered so far
+- 0.1.1 (2026-12-07): standalone Windows program (not VST3), page with screenshots, tables `mixprep_usage` (last opened, version) and `mixprep_devices` (one computer per licence; the program sends `x-mixprep-version` + `x-mixprep-device` to `/me`, which binds the first computer; `POST /device` moves it at most once in 7 days). Open asks from their `PREDAJA.md`: hosting the installer (`DOWNLOAD_URL`), a longer sign-in for the program than the 7-day JWT, payment. The page shows a price (15 EUR/month) - needs the owner's OK before launch (no-prices rule).
 
 ## Launch state
 `/mixprep` renders "Stranica nije pronađena" (noindex) for everyone except Super Admin until the developer removes that gate on the owner's word. Not in the navbar, sitemap or `seo-meta.ts` yet - add those at launch.
