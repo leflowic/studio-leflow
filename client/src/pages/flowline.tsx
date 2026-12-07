@@ -48,6 +48,16 @@ const T = {
     spec: "VST3 · Windows 10 / 11 · up to 320 kb/s or lossless 24-bit",
     pluginAlt: "The Flowline plugin while streaming: one client listening, a note on their screen and a comment from them",
     phoneAlt: "The listening page on a phone: live, level meter, volume and stream details",
+    problemsTitle: "What problems does Flowline solve?",
+    problemsMain: [
+      { tag: "No sound at all", t: "You share your screen, but nobody hears the mix.", d: "When your ASIO setup keeps Discord or another screen-sharing app from carrying the sound from your DAW, keep sharing your screen as usual. The other person opens Flowline and hears stereo audio straight from your master bus." },
+      { tag: "Sound, but bad", t: "They hear the mix, but compression ruins it.", d: "Call apps can squeeze music so hard that the punch of the kick and quiet details like the tail of a reverb disappear. Flowline streams your stereo mix at up to 320 kb/s, with an option for 24-bit lossless. Next to heavily compressed call audio, the difference in quality can be huge." },
+    ],
+    problems: [
+      { t: "Every change means a new export.", d: "Move the vocal or change the bass, and your client hears the difference right away. You can finish the revision while the project is still open." },
+      { t: "Your client can't make it to the studio.", d: "They open the invite on a phone or laptop, listen to the session live and send comments that land right in your plugin." },
+      { t: "An unreleased song should only reach the right people.", d: "You choose who listens. Only invited users who sign in with their own account get access." },
+    ],
     stepsTitle: "Three steps, no setup on their side",
     steps: [
       { t: "Put it on the master", d: "Load Flowline as the last plugin on the master bus and sign in with your studioleflow.com account. What you hear in the studio stays exactly as it is." },
@@ -139,6 +149,16 @@ const T = {
     spec: "VST3 · Windows 10 / 11 · do 320 kb/s ili lossless 24-bit",
     pluginAlt: "Flowline plugin tokom prenosa: jedan klijent sluša, poruka na njegovom ekranu i njegov komentar",
     phoneAlt: "Stranica za slušanje na telefonu: uživo, merač, jačina zvuka i podaci o prenosu",
+    problemsTitle: "Koje probleme rešava Flowline?",
+    problemsMain: [
+      { tag: "Zvuk ne stiže", t: "Delite ekran, a niko ne čuje miks.", d: "Kada zbog ASIO podešavanja Discord ili druga aplikacija za deljenje ekrana ne prenosi zvuk iz DAW-a, nastavite da delite ekran kao i obično. Sagovornik otvori Flowline i čuje stereo zvuk direktno sa vašeg master kanala." },
+      { tag: "Zvuk stiže loš", t: "Miks se čuje, ali kompresija pokvari zvuk.", d: "Aplikacije za pozive mogu da kompresuju muziku toliko da se izgube udarac bubnja i tihi detalji poput završetka reverba. Flowline prenosi stereo miks do 320 kb/s, uz opciju 24-bitnog lossless prenosa. U odnosu na jako kompresovan zvuk poziva, razlika u kvalitetu može biti ogromna." },
+    ],
+    problems: [
+      { t: "Svaka izmena traži novi eksport.", d: "Pomerite vokal ili promenite bas, a klijent odmah čuje razliku. Možete da završite korekciju dok je projekat još otvoren." },
+      { t: "Klijent ne može da dođe u studio.", d: "Otvori poziv na telefonu ili laptopu, sluša sesiju uživo i šalje komentare koji vam stižu direktno u plugin." },
+      { t: "Neobjavljenu pesmu treba da čuju samo odabrani ljudi.", d: "Vi birate ko sluša. Pristup imaju samo pozvani korisnici koji se prijave svojim nalogom." },
+    ],
     stepsTitle: "Tri koraka, klijent ništa ne podešava",
     steps: [
       { t: "Stavite ga na master", d: "Učitajte Flowline kao poslednji plugin na master kanalu i prijavite se nalogom sa studioleflow.com. Ono što čujete u studiju ostaje potpuno isto." },
@@ -308,10 +328,39 @@ export default function FlowlinePage() {
         </div>
       </section>
 
-      {/* 01 how it works */}
-      <section id="kako" className="scroll-mt-24 border-t border-border/60 px-4 md:px-6 py-20 md:py-28">
+      {/* 01 problems it solves: the first two (no sound / bad sound) stand out */}
+      <section id="problemi" className="scroll-mt-24 border-t border-border/60 px-4 md:px-6 py-20 md:py-28" aria-labelledby="flowline-problems-title">
         <div className="max-w-6xl mx-auto">
           <SectionIndex n={1} />
+          <h2 id="flowline-problems-title" className="heading-md max-w-2xl">{t.problemsTitle}</h2>
+          <ol className="mt-12 grid md:grid-cols-2 md:divide-x divide-border/70 border-y border-border/70">
+            {t.problemsMain.map((p, i) => (
+              <li key={p.t} className="py-8 md:py-10 md:px-10 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 border-border/70">
+                <div className="flex items-baseline gap-3">
+                  <span className="font-mono text-sm text-primary">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{p.tag}</span>
+                </div>
+                <h3 className="heading-sm mt-4">{p.t}</h3>
+                <p className="mt-4 text-muted-foreground leading-relaxed md:text-lg">{p.d}</p>
+              </li>
+            ))}
+          </ol>
+          <ol start={3} className="grid md:grid-cols-3 md:divide-x divide-border/70 border-b border-border/70">
+            {t.problems.map((p, i) => (
+              <li key={p.t} className="py-8 md:px-8 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 border-border/70">
+                <span className="font-mono text-sm text-primary">{String(i + 3).padStart(2, "0")}</span>
+                <h3 className="mt-3 text-lg font-semibold">{p.t}</h3>
+                <p className="mt-2 text-muted-foreground leading-relaxed">{p.d}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* 02 how it works */}
+      <section id="kako" className="scroll-mt-24 border-t border-border/60 px-4 md:px-6 py-20 md:py-28">
+        <div className="max-w-6xl mx-auto">
+          <SectionIndex n={2} />
           <h2 className="heading-md max-w-2xl">{t.stepsTitle}</h2>
           <ol className="mt-12 grid md:grid-cols-3 md:divide-x divide-border/70 border-y border-border/70">
             {t.steps.map((s, i) => (
@@ -325,10 +374,10 @@ export default function FlowlinePage() {
         </div>
       </section>
 
-      {/* 02 tools */}
+      {/* 03 tools */}
       <section className="bg-muted/30 px-4 md:px-6 py-20 md:py-28">
         <div className="max-w-6xl mx-auto">
-          <SectionIndex n={2} />
+          <SectionIndex n={3} />
           <h2 className="heading-md">{t.toolsTitle}</h2>
           <p className="mt-4 text-lg text-muted-foreground max-w-2xl">{t.toolsLead}</p>
           <div className="mt-12 grid lg:grid-cols-2 gap-x-16">
@@ -346,10 +395,10 @@ export default function FlowlinePage() {
         </div>
       </section>
 
-      {/* 03 price */}
+      {/* 04 price */}
       <section id="cena" className="scroll-mt-24 px-4 md:px-6 py-20 md:py-28">
         <div className="max-w-6xl mx-auto">
-          <SectionIndex n={3} />
+          <SectionIndex n={4} />
           <h2 className="heading-md max-w-3xl">{t.priceTitle}</h2>
           <p className="mt-4 text-lg text-muted-foreground max-w-2xl">{t.priceLead}</p>
 
@@ -447,11 +496,11 @@ export default function FlowlinePage() {
         </div>
       </section>
 
-      {/* 04 the client's side */}
+      {/* 05 the client's side */}
       <section className="px-4 md:px-6 py-20 md:py-28">
         <div className="max-w-6xl mx-auto grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-12 md:gap-20 items-center">
           <div>
-            <SectionIndex n={4} />
+            <SectionIndex n={5} />
             <h2 className="heading-md">{t.clientTitle}</h2>
             <p className="mt-4 text-lg text-muted-foreground">{t.clientLead}</p>
             <ul className="mt-8 border-t border-border/70 divide-y divide-border/70">
@@ -474,10 +523,10 @@ export default function FlowlinePage() {
         </div>
       </section>
 
-      {/* 05 privacy */}
+      {/* 06 privacy */}
       <section className="border-t border-border/60 px-4 md:px-6 py-20 md:py-28">
         <div className="max-w-6xl mx-auto">
-          <SectionIndex n={5} />
+          <SectionIndex n={6} />
           <h2 className="heading-md">{t.privateTitle}</h2>
           <div className="mt-12 grid md:grid-cols-3 md:divide-x divide-border/70 border-y border-border/70">
             {t.private.map(p => (
@@ -490,11 +539,11 @@ export default function FlowlinePage() {
         </div>
       </section>
 
-      {/* 06 requirements + 07 faq */}
+      {/* 07 requirements + 08 faq */}
       <section className="bg-muted/30 px-4 md:px-6 py-20 md:py-28">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-16">
           <div>
-            <SectionIndex n={6} />
+            <SectionIndex n={7} />
             <h2 className="heading-sm">{t.reqTitle}</h2>
             <dl className="mt-8 border-t border-border/70 divide-y divide-border/70">
               {t.req.map(([k, v]) => (
@@ -517,7 +566,7 @@ export default function FlowlinePage() {
             </div>
           </div>
           <div>
-            <SectionIndex n={7} />
+            <SectionIndex n={8} />
             <h2 className="heading-sm">{t.faqTitle}</h2>
             <dl className="mt-8 border-t border-border/70 divide-y divide-border/70">
               {t.faq.map(f => (

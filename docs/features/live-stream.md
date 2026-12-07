@@ -34,6 +34,10 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## /flowline "Koje probleme rešava Flowline?" (2026-12-07)
+
+Section 01 on `/flowline` (owner's copy, adapted to "vi"; EN translation alongside). The first two problems (no sound at all through screen sharing / sound ruined by call compression) are the big two-column row with a small tag ("Zvuk ne stiže" / "Zvuk stiže loš"), the other three sit in a 3-column row under it; stacks on phones. All later sections moved one number up (02 Kako radi ... 08 FAQ). Third-party names (Discord, ASIO) are fine here - the discretion rule is about our own vendors and mechanics.
+
 ## Admin "Flowline" tab (0.6.3, 2026-12-07)
 
 Owner asked for one place to control Flowline. `client/src/components/admin/FlowlineTab.tsx`, ADMIN_NAV group Posao, **Super Admin only** (no `roles`; every route is `requireAdmin`), `forceMount` (settings form + date inputs). Polls every 10 s.
