@@ -118,7 +118,7 @@ import {
 import { TESTIMONIAL_COINS, REFERRAL_COINS, REFERRAL_ACTIVE_DAYS, REFERRAL_MONTHLY_CAP, REFERRAL_CLAIM_WINDOW_HOURS, LEADERBOARD_COINS, SPIN_STREAK_DAYS, SPIN_STREAK_COINS, leaderboardRef, makeReferralCode } from "./coins";
 import { pickReward, generateVoucherCode, VOUCHER_VALID_DAYS, STUDIO_MIN_ACCOUNT_DAYS, COIN_REWARDS, GAME_CORRECT_COINS, type SpinReward } from "./spin";
 import { db, pool } from "./db";
-import { eq, and, or, desc, sql, notInArray, inArray, gte, lte, count, countDistinct, isNotNull } from "drizzle-orm";
+import { eq, and, or, desc, sql, notInArray, inArray, gte, lte, count, countDistinct, isNotNull, isNull } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import type { Store } from "express-session";
@@ -464,6 +464,8 @@ export interface IStorage {
   // Notifications
   createNotification(data: { userId: number; fromUserId: number; type: string; postId?: number; link?: string; message: string }): Promise<Notification>;
   setLiveLicense(userId: number, until: Date | null): Promise<void>;
+  /** Starts the one-time Flowline trial; null if this account already had a trial or any licence. */
+  startLiveTrial(userId: number, days: number): Promise<User | null>;
   getNotifications(userId: number): Promise<Array<Notification & { fromUsername: string | null; fromAvatarUrl: string | null }>>;
   markNotificationsRead(userId: number): Promise<void>;
   getUnreadNotificationCount(userId: number): Promise<number>;
@@ -3712,6 +3714,17 @@ export class DatabaseStorage implements IStorage {
 
   async setLiveLicense(userId: number, until: Date | null): Promise<void> {
     await db.update(users).set({ liveLicenseUntil: until }).where(eq(users.id, userId));
+  }
+
+  async startLiveTrial(userId: number, days: number): Promise<User | null> {
+    const now = new Date();
+    // one statement, so two quick clicks can't start it twice
+    const [u] = await db
+      .update(users)
+      .set({ liveTrialStartedAt: now, liveLicenseUntil: new Date(now.getTime() + days * 86_400_000) })
+      .where(and(eq(users.id, userId), isNull(users.liveTrialStartedAt), isNull(users.liveLicenseUntil)))
+      .returning();
+    return u ?? null;
   }
 
   async getNotifications(userId: number): Promise<Array<Notification & { fromUsername: string | null; fromAvatarUrl: string | null }>> {

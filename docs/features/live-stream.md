@@ -34,6 +34,17 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## Free trial (0.5.1, 2026-12-07)
+
+Owner picked it from the idea list. 7 days (`LIVE_TRIAL_DAYS`), once per account, started **from the plugin** after sign-in so the clock starts when it's actually installed.
+- `users.live_trial_started_at` (schema + `runMigrations()`). `POST /api/live/trial` (`requireVerifiedEmail`, 10/h limiter) -> `storage.startLiveTrial()`: one `UPDATE ... WHERE live_trial_started_at IS NULL AND live_license_until IS NULL RETURNING`, so only accounts that never had any licence qualify and a double click can't start it twice. 409 + Serbian message otherwise.
+- `liveLicense()` now also returns `trial` (current or expired licence is the trial), `trialAvailable`, `trialDays`. The WS publish check is unchanged - the trial is just a `live_license_until`.
+- Plugin: when `trialAvailable`, "Pokreni besplatnu probu" replaces Start/Stop and the header text is oak ("Još nemate licencu. Flowline možete da probate besplatno 7 dana."). Running: "Probni period do ... - još N dana"; expired: "Probni period je istekao ... Licenca: studioleflow.com/flowline".
+- Admin Korisnici shows "Probni period pokrenut <datum>". Removing a licence does not give the trial back.
+- /flowline: hero link "Probajte 7 dana besplatno" (downloads the installer), a line under the price, FAQ "Mogu li prvo da probam?".
+- Multiple accounts per person can each take a trial (verified email is the only gate) - acceptable at $5; tighten if abused.
+- Tested with the local harness (mock endpoint mirroring the SQL condition): new account -> button -> trial running, EN + SR; an expired account gets 409. The SQL itself was not run against a real DB.
+
 ## Lossless (0.5.0, 2026-12-07)
 
 Optional uncompressed mode next to Opus (owner asked; included in the existing plans for now, could become a higher tier later).
@@ -50,7 +61,7 @@ Optional uncompressed mode next to Opus (owner asked; included in the existing p
 - Screenshots in `client/src/assets/flowline/` (`plugin-en/sr.webp` 780x610, `phone-en/sr.webp` 780x1200 @2x) are real captures: the standalone plugin and the listener page against the local test harness run with `APP_URL=https://studioleflow.com` (so the link reads studioleflow.com), the phone shots with the smoke test's tone as the source (so meters and bitrate are real). The plugin's output meter is empty because the standalone mutes its input; retake all four when the UI changes.
 - Not in the copy on purpose: protocol/codec names, how access is enforced, prices. "Windows 10/11, VST3" only; there is no macOS build.
 
-**Download (2026-12-07):** the installer is served from `client/public/downloads/Flowline-Setup.exe` (fixed name, so links survive new versions), linked from the hero ("Preuzmi") and under "Šta vam treba" with version and size (`DOWNLOAD_VERSION` / `DOWNLOAD_MB` in `flowline.tsx`). On a new release: rebuild with ISCC, copy `Flowline\dist\Flowline-Setup-<v>.exe` over that file, bump both constants. Public on purpose - without a licence the plugin only shows the sign-in.
+**Download (2026-12-07):** the installer is served from `client/public/downloads/Flowline-Setup.exe` (fixed name, so links survive new versions), linked from the hero ("Preuzmi") and under "Šta vam treba" with version and size (`DOWNLOAD_VERSION` / `DOWNLOAD_MB` in `flowline.tsx`). On a new release: rebuild with ISCC (`#define AppVersion` in `installer/flowline.iss`), copy `Flowline\dist\Flowline-Setup-<v>.exe` over that file, bump both constants. Public on purpose - without a licence the plugin only shows the sign-in.
 
 ## Language (2026-12-07)
 

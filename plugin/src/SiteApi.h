@@ -4,7 +4,8 @@
 
 // Talks to studioleflow.com's REST API with the user's site account:
 //   POST /api/login            username/email + password -> JWT (same login as the site)
-//   GET  /api/live/me          account + Flowline licence (until, days left)
+//   GET  /api/live/me          account + Flowline licence (until, days left, trial)
+//   POST /api/live/trial       starts the one-time free trial
 //   GET  /api/users/search?q=  find the site users who may listen
 // Blocking calls: run them off the message thread.
 struct SiteUser
@@ -18,6 +19,9 @@ struct LicenseInfo
     bool active = false;
     juce::String until; // ISO date, empty = never had one
     int daysLeft = 0;
+    bool trial = false;          // the current (or expired) licence is the free trial
+    bool trialAvailable = false; // never had a trial or a licence: can start one
+    int trialDays = 7;
 };
 
 namespace SiteApi
@@ -38,6 +42,7 @@ namespace SiteApi
     Response login (const juce::String& server, const juce::String& username, const juce::String& password);
     Response me (const juce::String& server, const juce::String& token);
     Response searchUsers (const juce::String& server, const juce::String& token, const juce::String& query);
+    Response startTrial (const juce::String& server, const juce::String& token); // -> { license }
 
     LicenseInfo parseLicense (const juce::var& meJson);
     juce::String describeLicense (const LicenseInfo&); // "Licenca važi do 7. 1. 2027. - još 31 dan"

@@ -25,7 +25,7 @@ import phoneSr from "@/assets/flowline/phone-sr.webp";
 type PlanKey = "month" | "half" | "year";
 // installer, served from client/public/downloads (same name every version, so links keep working)
 const DOWNLOAD_URL = "/downloads/Flowline-Setup.exe";
-const DOWNLOAD_VERSION = "0.5.0";
+const DOWNLOAD_VERSION = "0.5.1";
 const DOWNLOAD_MB = "10,7";
 
 const PLANS: Record<PlanKey, { total: number; months: number }> = {
@@ -80,6 +80,9 @@ const T = {
       "Help from the studio, in English or Serbian",
     ],
     priceNote: "Send a request: within 24h you get the payment details and we switch your licence on.",
+    trial: "Not sure yet? The first 7 days are free.",
+    trialLink: "Download and try",
+    heroTry: "Try 7 days free",
     receipt: {
       title: "Receipt",
       plan: { month: "Flowline, 1 month", half: "Flowline, 6 months", year: "Flowline, 12 months" },
@@ -103,18 +106,19 @@ const T = {
       { t: "The session comes first", d: "If the internet drops, playback in the studio carries on as normal and the stream reconnects by itself." },
     ],
     download: "Download the installer",
-    downloadNote: "The plugin works once your licence is on. Without one it only shows the sign-in.",
+    downloadNote: "Sign in inside the plugin and press Start the free trial: 7 days, once per account, no payment details.",
     reqTitle: "What you need",
     req: [
       ["Format", "VST3, 64-bit"],
       ["System", "Windows 10 or 11"],
       ["DAW", "Any DAW that loads VST3 plugins"],
-      ["Account", "A studioleflow.com account with a Flowline licence"],
+      ["Account", "A studioleflow.com account with a Flowline licence or the free trial"],
       ["Listeners", "Up to 10 at once, each with a free account on the site"],
       ["Internet", "About 0.3 Mb/s upload per listener at the default quality"],
     ],
     faqTitle: "Questions",
     faq: [
+      { q: "Can I try it first?", a: "Yes. Download the installer, sign in inside the plugin with your studioleflow.com account and press Start the free trial. You get 7 days, once per account. The clock starts when you press the button, not when you download." },
       { q: "How do I get a licence?", a: "Pick a plan and send a request. Within 24h you get the payment details, and the licence is switched on for your studioleflow.com account." },
       { q: "Why so cheap?", a: "Because it's not our business, it's our tool. We use Flowline in our own sessions, and the price covers what it costs to keep it running for everyone." },
       { q: "How big is the delay?", a: "Usually a fraction of a second, depending on the connection. Plenty for judging a mix together, not meant for recording along." },
@@ -166,6 +170,9 @@ const T = {
       "Pomoć iz studija, na srpskom ili engleskom",
     ],
     priceNote: "Pošaljite upit: u roku od 24h dobijate podatke za uplatu i uključujemo vam licencu.",
+    trial: "Niste sigurni? Prvih 7 dana je besplatno.",
+    trialLink: "Preuzmite i probajte",
+    heroTry: "Probajte 7 dana besplatno",
     receipt: {
       title: "Račun",
       plan: { month: "Flowline, 1 mesec", half: "Flowline, 6 meseci", year: "Flowline, 12 meseci" },
@@ -189,18 +196,19 @@ const T = {
       { t: "Sesija je na prvom mestu", d: "Ako internet pukne, reprodukcija u studiju ide normalno, a prenos se sam ponovo poveže." },
     ],
     download: "Preuzmite installer",
-    downloadNote: "Plugin radi kad vam je licenca uključena. Bez nje prikazuje samo prijavu.",
+    downloadNote: "Prijavite se u pluginu i pritisnite Pokreni besplatnu probu: 7 dana, jednom po nalogu, bez podataka za plaćanje.",
     reqTitle: "Šta vam treba",
     req: [
       ["Format", "VST3, 64-bit"],
       ["Sistem", "Windows 10 ili 11"],
       ["DAW", "Svaki DAW koji učitava VST3 pluginove"],
-      ["Nalog", "Nalog na studioleflow.com sa Flowline licencom"],
+      ["Nalog", "Nalog na studioleflow.com sa Flowline licencom ili probnim periodom"],
       ["Slušaoci", "Do 10 istovremeno, svako sa besplatnim nalogom na sajtu"],
       ["Internet", "Oko 0,3 Mb/s upload-a po slušaocu na podrazumevanom kvalitetu"],
     ],
     faqTitle: "Pitanja",
     faq: [
+      { q: "Mogu li prvo da probam?", a: "Možete. Preuzmite installer, prijavite se u pluginu nalogom sa studioleflow.com i pritisnite Pokreni besplatnu probu. Dobijate 7 dana, jednom po nalogu. Vreme počinje da teče kad pritisnete dugme, ne kad preuzmete plugin." },
       { q: "Kako dobijam licencu?", a: "Izaberite period i pošaljite upit. U roku od 24h dobijate podatke za uplatu, a licenca se uključuje na vašem nalogu na studioleflow.com." },
       { q: "Zašto je tako jeftino?", a: "Zato što nam ovo nije posao, nego alat. Flowline koristimo na svojim sesijama, a cena pokriva ono što košta da radi za sve." },
       { q: "Koliko je kašnjenje?", a: "Obično delić sekunde, zavisno od veze. Sasvim dovoljno da zajedno ocenjujete miks, nije namenjeno snimanju uz prenos." },
@@ -265,12 +273,12 @@ export default function FlowlinePage() {
               <p className="font-display text-2xl font-semibold tracking-tight text-primary">Flowline</p>
               <h1 className="display-lg mt-4">{t.h1}</h1>
               <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-xl">{t.lead}</p>
-              <div className="mt-9 flex flex-col sm:flex-row sm:items-center gap-5">
+              <div className="mt-9 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-6 gap-y-4">
                 {ctaButton}
-                <a href="#kako" className="link-sweep text-sm font-medium w-fit">{t.how}</a>
-                <a href="#cena" className="link-sweep text-sm font-medium w-fit">{lang === "sr" ? "Cena" : "Pricing"}</a>
-                <a href={DOWNLOAD_URL} download className="link-sweep text-sm font-medium w-fit inline-flex items-center gap-1.5" data-testid="link-flowline-download-hero">
-                  <Download className="w-4 h-4" /> {lang === "sr" ? "Preuzmi" : "Download"}
+                <a href="#kako" className="link-sweep text-sm font-medium w-fit whitespace-nowrap">{t.how}</a>
+                <a href="#cena" className="link-sweep text-sm font-medium w-fit whitespace-nowrap">{lang === "sr" ? "Cena" : "Pricing"}</a>
+                <a href={DOWNLOAD_URL} download className="link-sweep text-sm font-medium w-fit whitespace-nowrap inline-flex items-center gap-1.5" data-testid="link-flowline-download-hero">
+                  <Download className="w-4 h-4" /> {t.heroTry}
                 </a>
               </div>
               <p className="mt-8 font-mono text-xs text-muted-foreground">{t.spec}</p>
@@ -384,6 +392,10 @@ export default function FlowlinePage() {
 
               <div className="mt-10">{ctaButton}</div>
               <p className="mt-4 text-sm text-muted-foreground max-w-md">{t.priceNote}</p>
+              <p className="mt-2 text-sm text-muted-foreground max-w-md">
+                {t.trial}{" "}
+                <a href={DOWNLOAD_URL} download className="link-sweep font-medium text-foreground" data-testid="link-flowline-download-trial">{t.trialLink}</a>
+              </p>
             </div>
 
             {/* receipt: what the money is for */}

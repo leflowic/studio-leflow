@@ -1780,7 +1780,7 @@ function RankBadge({ rank }: { rank: string }) {
 // Flowline plugin licence (Super Admin only, PATCH /api/admin/users/:id/live-license).
 // The producer signs in to the plugin with this account; streaming works while
 // the date is in the future. The plugin shows the date and days left.
-function LiveLicenseControl({ userId, until }: { userId: number; until: string | null }) {
+function LiveLicenseControl({ userId, until, trialStartedAt }: { userId: number; until: string | null; trialStartedAt?: string | null }) {
   const { toast } = useToast();
   const current = until ? new Date(until) : null;
   const active = !!current && current.getTime() > Date.now();
@@ -1815,6 +1815,11 @@ function LiveLicenseControl({ userId, until }: { userId: number; until: string |
                 ? `Istekla ${current.toLocaleDateString("sr-Latn")}.`
                 : "Nema licencu za plugin."}
           </p>
+          {trialStartedAt && (
+            <p className="text-xs text-muted-foreground">
+              Probni period pokrenut {new Date(trialStartedAt).toLocaleDateString("sr-Latn")} (jednom po nalogu).
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="w-[160px]" data-testid={`input-live-license-${userId}`} />
@@ -2306,7 +2311,7 @@ function UserDetailPanel({
                     </p>
                   )}
                   <Separator />
-                  <LiveLicenseControl userId={user.id} until={(user as any).liveLicenseUntil ?? null} />
+                  <LiveLicenseControl userId={user.id} until={(user as any).liveLicenseUntil ?? null} trialStartedAt={(user as any).liveTrialStartedAt ?? null} />
                   <Separator />
                   <div className="flex items-center justify-between gap-4 flex-wrap">
                     <div>

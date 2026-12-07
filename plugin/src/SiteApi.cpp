@@ -78,6 +78,11 @@ namespace SiteApi
         return request (server, "GET", "/api/live/me", token);
     }
 
+    Response startTrial (const juce::String& server, const juce::String& token)
+    {
+        return request (server, "POST", "/api/live/trial", token, juce::var (new juce::DynamicObject()));
+    }
+
     Response searchUsers (const juce::String& server, const juce::String& token, const juce::String& query)
     {
         return request (server, "GET", "/api/users/search?q=" + juce::URL::addEscapeChars (query.trim(), true), token);
@@ -90,6 +95,10 @@ namespace SiteApi
         l.active = (bool) lic["active"];
         l.until = lic["until"].isString() ? lic["until"].toString() : juce::String();
         l.daysLeft = (int) lic["daysLeft"];
+        l.trial = (bool) lic["trial"];
+        l.trialAvailable = (bool) lic["trialAvailable"];
+        if (lic.hasProperty ("trialDays"))
+            l.trialDays = (int) lic["trialDays"];
         return l;
     }
 
@@ -101,6 +110,9 @@ namespace SiteApi
 
     juce::String describeLicense (const LicenseInfo& l)
     {
+        if (l.trialAvailable)
+            return tr ("No licence yet. You can try Flowline free for ", "Još nemate licencu. Flowline možete da probate besplatno ")
+                   + juce::String (l.trialDays) + tr (" days.", " dana.");
         if (l.until.isEmpty())
             return tr ("This account has no Flowline licence. Contact the studio.", "Ovaj nalog nema licencu za Flowline. Javite se studiju.");
         const auto t = juce::Time::fromISO8601 (l.until);
@@ -108,14 +120,16 @@ namespace SiteApi
         {
             const auto day = juce::String (t.getDayOfMonth()) + " " + t.getMonthName (true) + " " + juce::String (t.getYear());
             if (! l.active)
-                return "Licence expired on " + day + ". Contact the studio to renew.";
+                return l.trial ? "Free trial ended on " + day + ". Get a licence at studioleflow.com/flowline."
+                               : "Licence expired on " + day + ". Contact the studio to renew.";
             const int n = juce::jmax (1, l.daysLeft);
-            return "Licence valid until " + day + " - " + juce::String (n) + (n == 1 ? " day left" : " days left");
+            return juce::String (l.trial ? "Free trial until " : "Licence valid until ") + day + " - " + juce::String (n) + (n == 1 ? " day left" : " days left");
         }
         const auto date = juce::String (t.getDayOfMonth()) + ". " + juce::String (t.getMonth() + 1) + ". " + juce::String (t.getYear()) + ".";
         if (! l.active)
-            return "Licenca je istekla " + date + juce::String::fromUTF8 (" Javite se studiju za produženje.");
-        return juce::String::fromUTF8 ("Licenca važi do ") + date + juce::String::fromUTF8 (" - još ") + daysPhrase (juce::jmax (1, l.daysLeft));
+            return l.trial ? juce::String::fromUTF8 ("Probni period je istekao ") + date + " Licenca: studioleflow.com/flowline"
+                           : "Licenca je istekla " + date + juce::String::fromUTF8 (" Javite se studiju za produženje.");
+        return juce::String::fromUTF8 (l.trial ? "Probni period do " : "Licenca važi do ") + date + juce::String::fromUTF8 (" - još ") + daysPhrase (juce::jmax (1, l.daysLeft));
     }
 
     juce::String protect (const juce::String& secret)

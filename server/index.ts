@@ -534,6 +534,7 @@ async function runMigrations() {
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS notification_prefs JSON;`);
     // Flowline: plugin licence per account + notifications that link somewhere other than the feed
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS live_license_until TIMESTAMP;`);
+    await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS live_trial_started_at TIMESTAMP;`);
     await clientSpin.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS link TEXT;`);
     await clientSpin.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT;`);
     await clientSpin.query(`CREATE UNIQUE INDEX IF NOT EXISTS users_referral_code_unique ON users(referral_code) WHERE referral_code IS NOT NULL;`);

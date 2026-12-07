@@ -388,6 +388,8 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     FlowlineLookAndFeel::setVariant (startButton, "primary");
     FlowlineLookAndFeel::setVariant (stopButton, "secondary");
     FlowlineLookAndFeel::setVariant (copyButton, "secondary");
+    FlowlineLookAndFeel::setVariant (trialButton, "primary");
+    trialButton.onClick = [this] { startTrial(); };
 
     startButton.onClick = [this]
     {
@@ -479,7 +481,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     for (auto* c : std::initializer_list<juce::Component*> {
              &accountLabel, &licenseLabel, &logoutButton, &languageButton, &englishButton, &serbianButton,
              &loginIntro, &userCaption, &passCaption, &userEditor, &passEditor, &loginButton, &loginMessage, &registerLink,
-             &statusLabel, &timerLabel, &messageLabel, &linkLabel, &startButton, &stopButton, &copyButton, &muteToggle,
+             &statusLabel, &timerLabel, &messageLabel, &linkLabel, &startButton, &stopButton, &copyButton, &trialButton, &muteToggle,
              &listenersCountLabel, &searchEditor, &recentRow, &allowedRows, &hintLabel,
              &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle,
              &noteEditor, &noteButton, &noteClear, &noteCurrent, &commentsCountLabel, &commentList,
@@ -522,6 +524,7 @@ void LeFlowLiveEditor::applyLanguage()
     languageButton.setButtonText (i18n::english() ? "Srpski" : "English"); // offers the other one
     loginButton.setButtonText (tr ("Sign in", "Prijavi se"));
     startButton.setButtonText (tr ("Start streaming", "Pokreni prenos"));
+    trialButton.setButtonText (tr ("Start the free trial", "Pokreni besplatnu probu"));
     stopButton.setButtonText (tr ("Stop", "Zaustavi"));
     noteClear.setButtonText (tr ("Remove", "Ukloni"));
 }
@@ -558,7 +561,7 @@ void LeFlowLiveEditor::showScreen()
         c->setVisible (! in && ! picking);
     for (auto* c : std::initializer_list<juce::Component*> {
              &accountLabel, &licenseLabel, &logoutButton, &statusLabel, &timerLabel, &messageLabel, &linkLabel,
-             &startButton, &stopButton, &copyButton, &muteToggle, &listenersCountLabel, &searchEditor, &allowedRows,
+             &startButton, &stopButton, &copyButton, &trialButton, &muteToggle, &listenersCountLabel, &searchEditor, &allowedRows,
              &hintLabel, &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle, &noteEditor,
              &noteButton, &commentsCountLabel, &commentList })
         c->setVisible (in);
@@ -637,11 +640,49 @@ void LeFlowLiveEditor::doLogin()
 void LeFlowLiveEditor::doLogout (const juce::String& reason)
 {
     processor.clearLogin();
+    trialError.clear();
     searchEditor.clear();
     searchResults.clear();
     userEditor.setText ({}, false);
     loginMessage.setText (reason, juce::dontSendNotification);
     showScreen();
+}
+
+void LeFlowLiveEditor::startTrial()
+{
+    if (trialBusy)
+        return;
+    trialBusy = true;
+    trialButton.setEnabled (false);
+    auto& acc = processor.getAccount();
+    const auto server = acc.server;
+    const auto token = acc.token;
+    juce::Component::SafePointer<LeFlowLiveEditor> safe (this);
+    juce::Thread::launch ([safe, server, token]
+    {
+        auto r = SiteApi::startTrial (server, token);
+        auto me = r.ok() || r.status == 409 ? SiteApi::me (server, token) : SiteApi::Response {};
+        juce::MessageManager::callAsync ([safe, r, me, token]
+        {
+            if (safe == nullptr)
+                return;
+            auto& ed = *safe;
+            ed.trialBusy = false;
+            ed.trialButton.setEnabled (true);
+            auto& acc = ed.processor.getAccount();
+            if (acc.token != token)
+                return;
+            if (me.ok())
+            {
+                acc.license = SiteApi::parseLicense (me.json);
+                acc.licenseKnown = true;
+            }
+            ed.trialError = r.ok() ? juce::String()
+                          : r.status == 409 ? tr ("The free trial has already been used on this account.", "Probni period je za ovaj nalog već iskorišćen.")
+                                            : r.errorText();
+            ed.refresh();
+        });
+    });
 }
 
 void LeFlowLiveEditor::fetchAccount()
@@ -815,7 +856,7 @@ void LeFlowLiveEditor::refresh()
     {
         licenseLabel.setText (SiteApi::describeLicense (acc.license), juce::dontSendNotification);
         licenseLabel.setColour (juce::Label::textColourId, acc.license.active ? (acc.license.daysLeft <= 7 ? palette::amber : palette::green)
-                                                                               : palette::red);
+                                                                               : acc.license.trialAvailable ? palette::oak : palette::red);
     }
     else
     {
@@ -843,8 +884,18 @@ void LeFlowLiveEditor::refresh()
     auto msg = s.getMessage();
     if (msg.isEmpty() && s.isActive() && s.isMutedForListeners())
         msg = tr ("Listeners hear nothing right now. Nothing changes in the studio.", "Slušaoci trenutno ne čuju ništa. U studiju se ništa ne menja.");
+    const bool canTry = acc.licenseKnown && ! acc.license.active && acc.license.trialAvailable && ! s.isActive();
+    if (msg.isEmpty() && trialError.isNotEmpty())
+        msg = trialError;
+    if (msg.isEmpty() && canTry)
+        msg = juce::String (acc.license.trialDays) + tr (" days free, once per account. Starts when you press the button.",
+                                                         " dana besplatno, jednom po nalogu. Počinje kad pritisnete dugme.");
     if (msg.isEmpty() && ! s.isActive() && ! (acc.licenseKnown && acc.license.active) && acc.licenseKnown)
         msg = tr ("Streaming needs a valid licence.", "Za prenos je potrebna važeća licenca.");
+    // the trial button takes the place of Start / Stop until the trial is running
+    trialButton.setVisible (canTry);
+    startButton.setVisible (! canTry);
+    stopButton.setVisible (! canTry);
     messageLabel.setText (msg, juce::dontSendNotification);
 
     const auto link = s.getLink();
@@ -1034,6 +1085,7 @@ void LeFlowLiveEditor::resized()
     linkLabel.setBounds (pad + 14, 166, leftW - 14 - 104, 46);
     copyButton.setBounds (pad + leftW - 96 - 7, 173, 96, 32);
     startButton.setBounds (pad, 228, 210, 44);
+    trialButton.setBounds (pad, 228, 340, 44);
     stopButton.setBounds (pad + 220, 228, 120, 44);
     muteToggle.setBounds (pad, 286, 300, 28);
 

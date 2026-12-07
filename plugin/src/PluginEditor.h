@@ -117,7 +117,10 @@ private:
 
     // stream
     juce::Label statusLabel, timerLabel, messageLabel, linkLabel;
-    juce::TextButton startButton, stopButton, copyButton;
+    juce::TextButton startButton, stopButton, copyButton, trialButton;
+    bool trialBusy = false;
+    juce::String trialError;
+    void startTrial();
     juce::ToggleButton muteToggle, losslessToggle;
 
     // listeners

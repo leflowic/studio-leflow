@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import type { IncomingMessage } from "http";
 import type { Express, RequestHandler } from "express";
 import { WebSocketServer, WebSocket } from "ws";
+import rateLimit from "express-rate-limit";
 import { getTrustedClientIp } from "./client-ip";
 import { verifyToken } from "./jwt-auth";
 import { storage } from "./storage";
@@ -94,12 +95,20 @@ function iceServers() {
   return servers;
 }
 
-/** Licence state shown in the plugin. */
-export function liveLicense(user: Pick<User, "liveLicenseUntil">) {
+export const LIVE_TRIAL_DAYS = 7;
+
+/**
+ * Licence state shown in the plugin. `trial` = the current (or last, if expired)
+ * licence is the free trial; `trialAvailable` = this account never had a trial or any licence.
+ */
+export function liveLicense(user: Pick<User, "liveLicenseUntil"> & Partial<Pick<User, "liveTrialStartedAt">>) {
   const until = user.liveLicenseUntil ? new Date(user.liveLicenseUntil) : null;
+  const trialStart = user.liveTrialStartedAt ? new Date(user.liveTrialStartedAt) : null;
   const active = !!until && until.getTime() > Date.now();
   const daysLeft = active ? Math.ceil((until!.getTime() - Date.now()) / 86_400_000) : 0;
-  return { active, until: until ? until.toISOString() : null, daysLeft };
+  const trial = !!until && !!trialStart && until.getTime() <= trialStart.getTime() + LIVE_TRIAL_DAYS * 86_400_000 + 60_000;
+  const trialAvailable = !trialStart && !until;
+  return { active, until: until ? until.toISOString() : null, daysLeft, trial, trialAvailable, trialDays: LIVE_TRIAL_DAYS };
 }
 
 async function userFromToken(token: unknown): Promise<User | null> {
@@ -350,6 +359,14 @@ export function createLiveStreamServer(): WebSocketServer {
   return wss;
 }
 
+const trialLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Previše pokušaja. Pokušajte ponovo kasnije." },
+});
+
 /** REST side: the plugin's account/licence check and the admin licence switch. */
 export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail: RequestHandler; requireAdmin: RequestHandler }) {
   app.get("/api/live/me", guards.requireVerifiedEmail, async (req, res) => {
@@ -359,6 +376,18 @@ export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail:
       res.json({ id: user.id, username: user.username, avatarUrl: user.avatarUrl, license: liveLicense(user) });
     } catch (err) {
       console.error("[LiveStream] me failed", err);
+      res.status(500).json({ error: "Greška na serveru." });
+    }
+  });
+
+  // the one-time free trial, started from the plugin after signing in
+  app.post("/api/live/trial", guards.requireVerifiedEmail, trialLimiter, async (req, res) => {
+    try {
+      const started = await storage.startLiveTrial(req.jwtUser!.id, LIVE_TRIAL_DAYS);
+      if (!started) return res.status(409).json({ error: "Probni period je za ovaj nalog već iskorišćen." });
+      res.json({ license: liveLicense(started) });
+    } catch (err) {
+      console.error("[LiveStream] trial failed", err);
       res.status(500).json({ error: "Greška na serveru." });
     }
   });

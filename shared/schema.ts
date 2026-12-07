@@ -75,6 +75,7 @@ export const users = pgTable("users", {
   avatarUrl: text("avatar_url"),
   avatarFrameUntil: timestamp("avatar_frame_until"), // Studio Coins shop: oak ring around the avatar until this time
   liveLicenseUntil: timestamp("live_license_until"), // Flowline plugin licence (set in admin Korisnici); null = none
+  liveTrialStartedAt: timestamp("live_trial_started_at"), // Flowline 7-day trial, once per account; null = not used
   notificationPrefs: json("notification_prefs").$type<Record<string, boolean>>(), // per-category opt-outs (see NOTIFICATION_CATEGORIES); missing key = on
   referralCode: text("referral_code").unique(), // "Pozovi prijatelja" link code, created on first request
   lastSeen: timestamp("last_seen"),
