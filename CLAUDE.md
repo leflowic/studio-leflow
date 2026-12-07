@@ -210,7 +210,7 @@ Detailed per-feature notes live in `docs/features/`. They are not loaded automat
 |---|---|
 | `docs/features/game-spin-coins.md` | Pogodi Pesmu (clip slicing, server-side listens, anti-cheat, archive), Ploča dana, Studio Coins ledger, shop `/prodavnica`, vouchers, referrals, coin payouts, admin Zaštita igara / Prodavnica |
 | `docs/features/engagement.md` | Web Push + categories, background jobs, earned rank, game streak, artist pages, monthly challenge, "Za tebe danas", dashboard layout, Prvi koraci, notification preferences, weekly smart link report |
-| `docs/features/smart-links.md` | Smart Links, `music.studioleflow.com` hostname branching, owner assignment, click stats, story generator |
+| `docs/features/smart-links.md` | Smart Links, `music.studioleflow.com` hostname branching, owner assignment, click stats, story generator, homepage "Odabrani radovi" 3D vinyl carousel (picked in admin Smart Links) |
 | `docs/features/studio-workflow.md` | Korisnici tab, Radna tabla (jobs, briefs, bottlenecks, testimonials), licence PDFs, client portal, Zaštita prava, DebugConsole, desktop admin app |
 | `docs/features/community-messaging.md` | Real-time messaging (WS), community feed, notification bell, wavesurfer, image crop |
 | `docs/features/content-seo.md` | Homepage sections, CMS, SEO (static + server meta), navbar, /pravila, video spots, newsletter, giveaway, Moje pesme, announcement, maintenance mode, verify license, /zastita-brenda |
