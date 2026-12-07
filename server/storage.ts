@@ -47,6 +47,7 @@ import {
   portalVersions,
   portalComments,
   users,
+  liveTrialDevices,
   projects,
   comments,
   votes,
@@ -465,7 +466,9 @@ export interface IStorage {
   createNotification(data: { userId: number; fromUserId: number; type: string; postId?: number; link?: string; message: string }): Promise<Notification>;
   setLiveLicense(userId: number, until: Date | null): Promise<void>;
   /** Starts the one-time Flowline trial; null if this account already had a trial or any licence. */
-  startLiveTrial(userId: number, days: number): Promise<User | null>;
+  startLiveTrial(userId: number, days: number, deviceHash: string): Promise<User | null | "device">;
+  /** Locks the Flowline licence to a computer (also used to move it); returns the updated user. */
+  setLiveDevice(userId: number, deviceHash: string | null): Promise<User | null>;
   getNotifications(userId: number): Promise<Array<Notification & { fromUsername: string | null; fromAvatarUrl: string | null }>>;
   markNotificationsRead(userId: number): Promise<void>;
   getUnreadNotificationCount(userId: number): Promise<number>;
@@ -3716,13 +3719,33 @@ export class DatabaseStorage implements IStorage {
     await db.update(users).set({ liveLicenseUntil: until }).where(eq(users.id, userId));
   }
 
-  async startLiveTrial(userId: number, days: number): Promise<User | null> {
+  async startLiveTrial(userId: number, days: number, deviceHash: string): Promise<User | null | "device"> {
     const now = new Date();
-    // one statement, so two quick clicks can't start it twice
+    return db.transaction(async tx => {
+      // one trial per computer: the primary key refuses a second one
+      const claimed = await tx.insert(liveTrialDevices).values({ deviceHash, userId }).onConflictDoNothing().returning();
+      if (claimed.length === 0) return "device" as const;
+      // one statement, so two quick clicks can't start it twice
+      const [u] = await tx
+        .update(users)
+        .set({ liveTrialStartedAt: now, liveLicenseUntil: new Date(now.getTime() + days * 86_400_000), liveDeviceHash: deviceHash, liveDeviceBoundAt: now })
+        .where(and(eq(users.id, userId), isNull(users.liveTrialStartedAt), isNull(users.liveLicenseUntil)))
+        .returning();
+      if (!u) {
+        tx.rollback(); // account already had a trial / licence: don't burn this computer's trial
+      }
+      return u ?? null;
+    }).catch(err => {
+      if (err?.message === "Rollback" || err?.name === "TransactionRollbackError") return null;
+      throw err;
+    });
+  }
+
+  async setLiveDevice(userId: number, deviceHash: string | null): Promise<User | null> {
     const [u] = await db
       .update(users)
-      .set({ liveTrialStartedAt: now, liveLicenseUntil: new Date(now.getTime() + days * 86_400_000) })
-      .where(and(eq(users.id, userId), isNull(users.liveTrialStartedAt), isNull(users.liveLicenseUntil)))
+      .set({ liveDeviceHash: deviceHash, liveDeviceBoundAt: deviceHash ? new Date() : null })
+      .where(eq(users.id, userId))
       .returning();
     return u ?? null;
   }

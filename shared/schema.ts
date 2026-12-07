@@ -76,6 +76,8 @@ export const users = pgTable("users", {
   avatarFrameUntil: timestamp("avatar_frame_until"), // Studio Coins shop: oak ring around the avatar until this time
   liveLicenseUntil: timestamp("live_license_until"), // Flowline plugin licence (set in admin Korisnici); null = none
   liveTrialStartedAt: timestamp("live_trial_started_at"), // Flowline 7-day trial, once per account; null = not used
+  liveDeviceHash: text("live_device_hash"), // Flowline licence is locked to this computer (hashed id from the plugin); null = not bound yet
+  liveDeviceBoundAt: timestamp("live_device_bound_at"), // when it was bound / last moved (moves: once per 30 days)
   notificationPrefs: json("notification_prefs").$type<Record<string, boolean>>(), // per-category opt-outs (see NOTIFICATION_CATEGORIES); missing key = on
   referralCode: text("referral_code").unique(), // "Pozovi prijatelja" link code, created on first request
   lastSeen: timestamp("last_seen"),
@@ -93,6 +95,13 @@ export const users = pgTable("users", {
 // Pending Users table - for unverified registrations
 // Users stay here until they verify their email, then they are moved to users table
 // NOTE: password is already hashed before insertion
+// Computers that already used a Flowline free trial: one trial per computer, whatever the account.
+export const liveTrialDevices = pgTable("live_trial_devices", {
+  deviceHash: text("device_hash").primaryKey(),
+  userId: integer("user_id").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const pendingUsers = pgTable("pending_users", {
   id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),

@@ -1,5 +1,6 @@
 #include "LiveStreamer.h"
 #include "I18n.h"
+#include "Device.h"
 
 #include <rtc/rtc.hpp>
 #include <opus.h>
@@ -183,7 +184,7 @@ struct Net : std::enable_shared_from_this<Net>
         std::lock_guard<std::recursive_mutex> lock (m);
         if (closed)
             return;
-        auto msg = obj ({ { "type", "publish" }, { "token", juce::String (token) } });
+        auto msg = obj ({ { "type", "publish" }, { "token", juce::String (token) }, { "device", device::id() } });
         if (! sessionId.empty())
             msg.getDynamicObject()->setProperty ("id", juce::String (sessionId)); // resume: same link
         sendJson (msg);
@@ -295,6 +296,8 @@ struct Net : std::enable_shared_from_this<Net>
                 errText = code == "login"   ? juce::String ("Your sign-in has expired. Please sign in again.")
                      : code == "license" ? juce::String ("Your Flowline licence is not active. Contact the studio.")
                      : code == "busy"    ? juce::String ("Too many open connections.")
+                     : code == "device"  ? juce::String ("Your licence is locked to another computer.")
+                     : code == "update"  ? juce::String ("Please update Flowline from studioleflow.com/flowline.")
                                          : juce::String ("The server refused the stream. Try again.");
             owner.setStatus (LiveStreamer::State::Error, errText);
         }

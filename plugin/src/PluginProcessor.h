@@ -51,6 +51,7 @@ public:
         juce::String server, token;
         SiteUser me;
         LicenseInfo license;
+        DeviceInfo device;
         bool licenseKnown = false;
     };
     Account& getAccount() { return account; }

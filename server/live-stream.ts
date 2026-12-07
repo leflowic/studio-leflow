@@ -96,6 +96,22 @@ function iceServers() {
 }
 
 export const LIVE_TRIAL_DAYS = 7;
+/** The licence can be moved to another computer by the user once per this many days (admin can always reset it). */
+export const LIVE_DEVICE_MOVE_DAYS = 30;
+
+/** The plugin's computer id: SHA-256 hex, sent as X-Flowline-Device and in "publish". */
+export function deviceFrom(value: unknown): string | null {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value) ? value : null;
+}
+
+/** Is this computer the one the licence is locked to, and when may it be moved? */
+export function liveDevice(user: Pick<User, "liveDeviceHash" | "liveDeviceBoundAt">, device: string | null) {
+  const state = !user.liveDeviceHash ? "none" : device && user.liveDeviceHash === device ? "this" : "other";
+  const boundAt = user.liveDeviceBoundAt ? new Date(user.liveDeviceBoundAt) : null;
+  const moveAt = boundAt ? new Date(boundAt.getTime() + LIVE_DEVICE_MOVE_DAYS * 86_400_000) : null;
+  const canMove = state !== "other" || !moveAt || moveAt.getTime() <= Date.now();
+  return { state, canMove, moveAvailableAt: state === "other" && !canMove ? moveAt!.toISOString() : null };
+}
 
 /**
  * Licence state shown in the plugin. `trial` = the current (or last, if expired)
@@ -228,6 +244,19 @@ export function createLiveStreamServer(): WebSocketServer {
         if (!liveLicense(user).active) {
           role = null;
           send(ws, { type: "error", code: "license", error: user.liveLicenseUntil ? "Licenca za Flowline je istekla." : "Vaš nalog nema licencu za Flowline." });
+          return;
+        }
+        // the licence works on one computer; the first one to stream claims it
+        const device = deviceFrom(msg.device);
+        if (!device) {
+          role = null;
+          send(ws, { type: "error", code: "update", error: "Ažurirajte Flowline na najnoviju verziju sa studioleflow.com/flowline." });
+          return;
+        }
+        if (!user.liveDeviceHash) await storage.setLiveDevice(user.id, device);
+        else if (user.liveDeviceHash !== device) {
+          role = null;
+          send(ws, { type: "error", code: "device", error: "Licenca je vezana za drugi računar." });
           return;
         }
         if (ws.readyState !== WebSocket.OPEN) return;
@@ -373,7 +402,7 @@ export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail:
     try {
       const user = await storage.getUser(req.jwtUser!.id);
       if (!user) return res.status(404).json({ error: "Nalog nije pronađen." });
-      res.json({ id: user.id, username: user.username, avatarUrl: user.avatarUrl, license: liveLicense(user) });
+      res.json({ id: user.id, username: user.username, avatarUrl: user.avatarUrl, license: liveLicense(user), device: liveDevice(user, deviceFrom(req.get("x-flowline-device"))) });
     } catch (err) {
       console.error("[LiveStream] me failed", err);
       res.status(500).json({ error: "Greška na serveru." });
@@ -383,11 +412,47 @@ export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail:
   // the one-time free trial, started from the plugin after signing in
   app.post("/api/live/trial", guards.requireVerifiedEmail, trialLimiter, async (req, res) => {
     try {
-      const started = await storage.startLiveTrial(req.jwtUser!.id, LIVE_TRIAL_DAYS);
-      if (!started) return res.status(409).json({ error: "Probni period je za ovaj nalog već iskorišćen." });
-      res.json({ license: liveLicense(started) });
+      const device = deviceFrom(req.get("x-flowline-device"));
+      if (!device) return res.status(400).json({ error: "Ažurirajte Flowline na najnoviju verziju sa studioleflow.com/flowline." });
+      const started = await storage.startLiveTrial(req.jwtUser!.id, LIVE_TRIAL_DAYS, device);
+      if (started === "device") return res.status(409).json({ code: "device", error: "Probni period je na ovom računaru već iskorišćen." });
+      if (!started) return res.status(409).json({ code: "account", error: "Probni period je za ovaj nalog već iskorišćen." });
+      res.json({ license: liveLicense(started), device: liveDevice(started, device) });
     } catch (err) {
       console.error("[LiveStream] trial failed", err);
+      res.status(500).json({ error: "Greška na serveru." });
+    }
+  });
+
+  // move the licence to the computer the plugin runs on (once per LIVE_DEVICE_MOVE_DAYS)
+  app.post("/api/live/device", guards.requireVerifiedEmail, trialLimiter, async (req, res) => {
+    try {
+      const device = deviceFrom(req.get("x-flowline-device"));
+      if (!device) return res.status(400).json({ error: "Ažurirajte Flowline na najnoviju verziju sa studioleflow.com/flowline." });
+      const user = await storage.getUser(req.jwtUser!.id);
+      if (!user) return res.status(404).json({ error: "Nalog nije pronađen." });
+      const now = liveDevice(user, device);
+      if (now.state === "other" && !now.canMove) {
+        return res.status(409).json({ code: "wait", moveAvailableAt: now.moveAvailableAt, error: "Licenca je nedavno prebačena. Sledeće prebacivanje je moguće kasnije, ili se javite studiju." });
+      }
+      const moved = now.state === "this" ? user : await storage.setLiveDevice(user.id, device);
+      res.json({ license: liveLicense(moved!), device: liveDevice(moved!, device) });
+    } catch (err) {
+      console.error("[LiveStream] device move failed", err);
+      res.status(500).json({ error: "Greška na serveru." });
+    }
+  });
+
+  // Super Admin: unlock the licence from its computer (the next one to stream claims it)
+  app.delete("/api/admin/users/:id/live-device", guards.requireAdmin, async (req, res) => {
+    try {
+      const userId = Number.parseInt(req.params.id ?? "", 10);
+      if (!Number.isInteger(userId)) return res.status(400).json({ error: "Nevažeći korisnik." });
+      const u = await storage.setLiveDevice(userId, null);
+      if (!u) return res.status(404).json({ error: "Korisnik nije pronađen." });
+      res.json({ ok: true });
+    } catch (err) {
+      console.error("[LiveStream] device reset failed", err);
       res.status(500).json({ error: "Greška na serveru." });
     }
   });

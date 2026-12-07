@@ -50,6 +50,7 @@ namespace SiteApi
             headers << "Content-Type: application/json\r\n";
         if (token.isNotEmpty())
             headers << "Authorization: Bearer " << token << "\r\n";
+        headers << "X-Flowline-Device: " << device::id() << "\r\n";
 
         juce::WebInputStream stream (url, post);
         stream.withExtraHeaders (headers).withConnectionTimeout (10000);
@@ -81,6 +82,21 @@ namespace SiteApi
     Response startTrial (const juce::String& server, const juce::String& token)
     {
         return request (server, "POST", "/api/live/trial", token, juce::var (new juce::DynamicObject()));
+    }
+
+    Response moveDevice (const juce::String& server, const juce::String& token)
+    {
+        return request (server, "POST", "/api/live/device", token, juce::var (new juce::DynamicObject()));
+    }
+
+    DeviceInfo parseDevice (const juce::var& meJson)
+    {
+        DeviceInfo d;
+        const auto v = meJson["device"];
+        d.state = v["state"].toString();
+        d.canMove = v.hasProperty ("canMove") ? (bool) v["canMove"] : true;
+        d.moveAvailableAt = v["moveAvailableAt"].isString() ? v["moveAvailableAt"].toString() : juce::String();
+        return d;
     }
 
     Response searchUsers (const juce::String& server, const juce::String& token, const juce::String& query)

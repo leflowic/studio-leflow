@@ -1780,8 +1780,20 @@ function RankBadge({ rank }: { rank: string }) {
 // Flowline plugin licence (Super Admin only, PATCH /api/admin/users/:id/live-license).
 // The producer signs in to the plugin with this account; streaming works while
 // the date is in the future. The plugin shows the date and days left.
-function LiveLicenseControl({ userId, until, trialStartedAt }: { userId: number; until: string | null; trialStartedAt?: string | null }) {
+function LiveLicenseControl({ userId, until, trialStartedAt, deviceBoundAt }: { userId: number; until: string | null; trialStartedAt?: string | null; deviceBoundAt?: string | null }) {
   const { toast } = useToast();
+  const unbind = useMutation({
+    mutationFn: async () => {
+      await apiRequest("DELETE", `/api/admin/users/${userId}/live-device`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "Računar je odvezan", description: "Licenca se vezuje za prvi računar na kom se pokrene prenos." });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Greška", description: error.message || "Računar nije odvezan", variant: "destructive" });
+    },
+  });
   const current = until ? new Date(until) : null;
   const active = !!current && current.getTime() > Date.now();
   const [date, setDate] = useState(current ? current.toLocaleDateString("sv-SE") : "");
@@ -1815,6 +1827,16 @@ function LiveLicenseControl({ userId, until, trialStartedAt }: { userId: number;
                 ? `Istekla ${current.toLocaleDateString("sr-Latn")}.`
                 : "Nema licencu za plugin."}
           </p>
+          {deviceBoundAt ? (
+            <p className="text-xs text-muted-foreground">
+              Vezana za jedan računar od {new Date(deviceBoundAt).toLocaleDateString("sr-Latn")}.{" "}
+              <button type="button" onClick={() => unbind.mutate()} disabled={unbind.isPending} className="font-medium text-primary link-sweep" data-testid={`button-live-device-reset-${userId}`}>
+                Odveži računar
+              </button>
+            </p>
+          ) : current ? (
+            <p className="text-xs text-muted-foreground">Još nije vezana za računar.</p>
+          ) : null}
           {trialStartedAt && (
             <p className="text-xs text-muted-foreground">
               Probni period pokrenut {new Date(trialStartedAt).toLocaleDateString("sr-Latn")} (jednom po nalogu).
@@ -2311,7 +2333,7 @@ function UserDetailPanel({
                     </p>
                   )}
                   <Separator />
-                  <LiveLicenseControl userId={user.id} until={(user as any).liveLicenseUntil ?? null} trialStartedAt={(user as any).liveTrialStartedAt ?? null} />
+                  <LiveLicenseControl userId={user.id} until={(user as any).liveLicenseUntil ?? null} trialStartedAt={(user as any).liveTrialStartedAt ?? null} deviceBoundAt={(user as any).liveDeviceHash ? (user as any).liveDeviceBoundAt ?? null : null} />
                   <Separator />
                   <div className="flex items-center justify-between gap-4 flex-wrap">
                     <div>

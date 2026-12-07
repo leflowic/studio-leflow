@@ -390,6 +390,8 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     FlowlineLookAndFeel::setVariant (copyButton, "secondary");
     FlowlineLookAndFeel::setVariant (trialButton, "primary");
     trialButton.onClick = [this] { startTrial(); };
+    FlowlineLookAndFeel::setVariant (moveButton, "primary");
+    moveButton.onClick = [this] { moveLicenseHere(); };
 
     startButton.onClick = [this]
     {
@@ -481,7 +483,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     for (auto* c : std::initializer_list<juce::Component*> {
              &accountLabel, &licenseLabel, &logoutButton, &languageButton, &englishButton, &serbianButton,
              &loginIntro, &userCaption, &passCaption, &userEditor, &passEditor, &loginButton, &loginMessage, &registerLink,
-             &statusLabel, &timerLabel, &messageLabel, &linkLabel, &startButton, &stopButton, &copyButton, &trialButton, &muteToggle,
+             &statusLabel, &timerLabel, &messageLabel, &linkLabel, &startButton, &stopButton, &copyButton, &trialButton, &moveButton, &muteToggle,
              &listenersCountLabel, &searchEditor, &recentRow, &allowedRows, &hintLabel,
              &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle,
              &noteEditor, &noteButton, &noteClear, &noteCurrent, &commentsCountLabel, &commentList,
@@ -525,6 +527,7 @@ void LeFlowLiveEditor::applyLanguage()
     loginButton.setButtonText (tr ("Sign in", "Prijavi se"));
     startButton.setButtonText (tr ("Start streaming", "Pokreni prenos"));
     trialButton.setButtonText (tr ("Start the free trial", "Pokreni besplatnu probu"));
+    moveButton.setButtonText (tr ("Move the licence to this computer", "Prebaci licencu na ovaj računar"));
     stopButton.setButtonText (tr ("Stop", "Zaustavi"));
     noteClear.setButtonText (tr ("Remove", "Ukloni"));
 }
@@ -561,7 +564,7 @@ void LeFlowLiveEditor::showScreen()
         c->setVisible (! in && ! picking);
     for (auto* c : std::initializer_list<juce::Component*> {
              &accountLabel, &licenseLabel, &logoutButton, &statusLabel, &timerLabel, &messageLabel, &linkLabel,
-             &startButton, &stopButton, &copyButton, &trialButton, &muteToggle, &listenersCountLabel, &searchEditor, &allowedRows,
+             &startButton, &stopButton, &copyButton, &trialButton, &moveButton, &muteToggle, &listenersCountLabel, &searchEditor, &allowedRows,
              &hintLabel, &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle, &noteEditor,
              &noteButton, &commentsCountLabel, &commentList })
         c->setVisible (in);
@@ -628,6 +631,7 @@ void LeFlowLiveEditor::doLogin()
             acc.me.id = (int) me.json["id"];
             acc.me.username = me.json["username"].toString();
             acc.license = SiteApi::parseLicense (me.json);
+            acc.device = SiteApi::parseDevice (me.json);
             acc.licenseKnown = true;
             ed.processor.saveLogin();
             ed.passEditor.clear();
@@ -641,6 +645,7 @@ void LeFlowLiveEditor::doLogout (const juce::String& reason)
 {
     processor.clearLogin();
     trialError.clear();
+    moveError.clear();
     searchEditor.clear();
     searchResults.clear();
     userEditor.setText ({}, false);
@@ -675,11 +680,54 @@ void LeFlowLiveEditor::startTrial()
             if (me.ok())
             {
                 acc.license = SiteApi::parseLicense (me.json);
+                acc.device = SiteApi::parseDevice (me.json);
                 acc.licenseKnown = true;
             }
+            const auto why = r.json["code"].toString();
             ed.trialError = r.ok() ? juce::String()
+                          : r.status == 409 && why == "device" ? tr ("The free trial has already been used on this computer.", "Probni period je na ovom računaru već iskorišćen.")
                           : r.status == 409 ? tr ("The free trial has already been used on this account.", "Probni period je za ovaj nalog već iskorišćen.")
                                             : r.errorText();
+            ed.refresh();
+        });
+    });
+}
+
+void LeFlowLiveEditor::moveLicenseHere()
+{
+    if (moveBusy)
+        return;
+    moveBusy = true;
+    moveButton.setEnabled (false);
+    auto& acc = processor.getAccount();
+    const auto server = acc.server;
+    const auto token = acc.token;
+    juce::Component::SafePointer<LeFlowLiveEditor> safe (this);
+    juce::Thread::launch ([safe, server, token]
+    {
+        auto r = SiteApi::moveDevice (server, token);
+        auto me = SiteApi::me (server, token);
+        juce::MessageManager::callAsync ([safe, r, me, token]
+        {
+            if (safe == nullptr)
+                return;
+            auto& ed = *safe;
+            ed.moveBusy = false;
+            ed.moveButton.setEnabled (true);
+            auto& acc = ed.processor.getAccount();
+            if (acc.token != token)
+                return;
+            if (me.ok())
+            {
+                acc.license = SiteApi::parseLicense (me.json);
+                acc.device = SiteApi::parseDevice (me.json);
+                acc.licenseKnown = true;
+            }
+            ed.moveError = r.ok() ? juce::String()
+                         : r.status == 409 ? tr ("The licence was moved recently. Try again later or contact the studio.",
+                                                 "Licenca je nedavno prebačena. Pokušajte kasnije ili se javite studiju.")
+                                           : r.errorText();
+            ed.lastHandledError.clear();
             ed.refresh();
         });
     });
@@ -713,6 +761,7 @@ void LeFlowLiveEditor::fetchAccount()
             acc.me.id = (int) me.json["id"];
             acc.me.username = me.json["username"].toString();
             acc.license = SiteApi::parseLicense (me.json);
+            acc.device = SiteApi::parseDevice (me.json);
             acc.licenseKnown = true;
             ed.refresh();
         });
@@ -836,7 +885,7 @@ void LeFlowLiveEditor::timerCallback()
                 doLogout (tr ("Your sign-in has expired. Please sign in again.", "Prijava je istekla. Prijavite se ponovo."));
                 return;
             }
-            if (code == "license")
+            if (code == "license" || code == "device")
                 fetchAccount();
         }
     }
@@ -892,10 +941,28 @@ void LeFlowLiveEditor::refresh()
                                                          " dana besplatno, jednom po nalogu. Počinje kad pritisnete dugme.");
     if (msg.isEmpty() && ! s.isActive() && ! (acc.licenseKnown && acc.license.active) && acc.licenseKnown)
         msg = tr ("Streaming needs a valid licence.", "Za prenos je potrebna važeća licenca.");
-    // the trial button takes the place of Start / Stop until the trial is running
+    // licence locked to another computer: offer to move it here (once per 30 days)
+    const bool elsewhere = acc.licenseKnown && acc.license.active && acc.device.state == "other" && ! s.isActive();
+    const bool canMove = elsewhere && acc.device.canMove;
+    if (elsewhere && moveError.isNotEmpty())
+        msg = moveError;
+    else if (elsewhere && canMove)
+        msg = tr ("Your licence is locked to another computer. You can move it here once every 30 days.",
+                  "Licenca je vezana za drugi računar. Ovde je možete prebaciti jednom u 30 dana.");
+    else if (elsewhere)
+    {
+        const auto t = juce::Time::fromISO8601 (acc.device.moveAvailableAt);
+        const auto day = i18n::english() ? juce::String (t.getDayOfMonth()) + " " + t.getMonthName (true)
+                                         : juce::String (t.getDayOfMonth()) + ". " + juce::String (t.getMonth() + 1) + ".";
+        msg = tr ("Your licence is locked to another computer. You can move it here from ", "Licenca je vezana za drugi računar. Ovde je možete prebaciti od ")
+              + day + tr (", or contact the studio.", ", ili se javite studiju.");
+    }
+    messageLabel.setText (msg, juce::dontSendNotification);
+    // the trial / move button takes the place of Start / Stop
     trialButton.setVisible (canTry);
-    startButton.setVisible (! canTry);
-    stopButton.setVisible (! canTry);
+    moveButton.setVisible (canMove);
+    startButton.setVisible (! canTry && ! canMove);
+    stopButton.setVisible (! canTry && ! canMove);
     messageLabel.setText (msg, juce::dontSendNotification);
 
     const auto link = s.getLink();
@@ -904,7 +971,7 @@ void LeFlowLiveEditor::refresh()
     linkLabel.setFont (link.isNotEmpty() ? fonts::mono (13.0f) : fonts::ui (13.5f));
     linkLabel.setColour (juce::Label::textColourId, link.isNotEmpty() ? palette::oak : palette::faint);
 
-    startButton.setEnabled (! s.isActive() && acc.licenseKnown && acc.license.active);
+    startButton.setEnabled (! s.isActive() && acc.licenseKnown && acc.license.active && ! elsewhere);
     stopButton.setEnabled (s.isActive());
     copyButton.setEnabled (link.isNotEmpty() && s.isActive());
     copyButton.setButtonText (copiedTicks > 0 ? tr ("Copied", "Kopirano") : tr ("Copy", "Kopiraj"));
@@ -1086,6 +1153,7 @@ void LeFlowLiveEditor::resized()
     copyButton.setBounds (pad + leftW - 96 - 7, 173, 96, 32);
     startButton.setBounds (pad, 228, 210, 44);
     trialButton.setBounds (pad, 228, 340, 44);
+    moveButton.setBounds (pad, 228, 340, 44);
     stopButton.setBounds (pad + 220, 228, 120, 44);
     muteToggle.setBounds (pad, 286, 300, 28);
 

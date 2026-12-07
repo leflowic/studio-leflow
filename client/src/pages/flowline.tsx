@@ -25,7 +25,7 @@ import phoneSr from "@/assets/flowline/phone-sr.webp";
 type PlanKey = "month" | "half" | "year";
 // installer, served from client/public/downloads (same name every version, so links keep working)
 const DOWNLOAD_URL = "/downloads/Flowline-Setup.exe";
-const DOWNLOAD_VERSION = "0.5.1";
+const DOWNLOAD_VERSION = "0.6.0";
 const DOWNLOAD_MB = "10,7";
 
 const PLANS: Record<PlanKey, { total: number; months: number }> = {
@@ -119,6 +119,7 @@ const T = {
     faqTitle: "Questions",
     faq: [
       { q: "Can I try it first?", a: "Yes. Download the installer, sign in inside the plugin with your studioleflow.com account and press Start the free trial. You get 7 days, once per account. The clock starts when you press the button, not when you download." },
+      { q: "Can I use it on two computers?", a: "A licence works on one computer at a time. Changing computers? Open Flowline on the new one and move the licence there yourself, once every 30 days. If you need it sooner, write to us." },
       { q: "How do I get a licence?", a: "Pick a plan and send a request. Within 24h you get the payment details, and the licence is switched on for your studioleflow.com account." },
       { q: "Why so cheap?", a: "Because it's not our business, it's our tool. We use Flowline in our own sessions, and the price covers what it costs to keep it running for everyone." },
       { q: "How big is the delay?", a: "Usually a fraction of a second, depending on the connection. Plenty for judging a mix together, not meant for recording along." },
@@ -209,6 +210,7 @@ const T = {
     faqTitle: "Pitanja",
     faq: [
       { q: "Mogu li prvo da probam?", a: "Možete. Preuzmite installer, prijavite se u pluginu nalogom sa studioleflow.com i pritisnite Pokreni besplatnu probu. Dobijate 7 dana, jednom po nalogu. Vreme počinje da teče kad pritisnete dugme, ne kad preuzmete plugin." },
+      { q: "Mogu li da ga koristim na dva računara?", a: "Licenca važi na jednom računaru. Prelazite na drugi? Otvorite Flowline na novom i sami prebacite licencu, jednom u 30 dana. Ako vam treba ranije, pišite nam." },
       { q: "Kako dobijam licencu?", a: "Izaberite period i pošaljite upit. U roku od 24h dobijate podatke za uplatu, a licenca se uključuje na vašem nalogu na studioleflow.com." },
       { q: "Zašto je tako jeftino?", a: "Zato što nam ovo nije posao, nego alat. Flowline koristimo na svojim sesijama, a cena pokriva ono što košta da radi za sve." },
       { q: "Koliko je kašnjenje?", a: "Obično delić sekunde, zavisno od veze. Sasvim dovoljno da zajedno ocenjujete miks, nije namenjeno snimanju uz prenos." },

@@ -34,6 +34,17 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## One computer per licence (0.6.0, 2026-12-07)
+
+Owner asked for an HWID lock.
+- Plugin `src/Device.h`: `device::id()` = SHA-256 hex of `"flowline-device-v1:" + MachineGuid` (`HKLM\SOFTWARE\Microsoft\Cryptography`, 64-bit view; fallback computer+logon name). Sent as `X-Flowline-Device` on every REST call and as `device` in the WS `publish`. A Windows reinstall changes it - the user just moves the licence.
+- `users.live_device_hash` + `live_device_bound_at`. WS publish: no/invalid device -> error `update` (blocks pre-0.6 plugins); unbound -> binds to this one; different -> error `device`. `/api/live/me` adds `device: { state: none|this|other, canMove, moveAvailableAt }`.
+- `POST /api/live/device`: move the licence to this computer, allowed when unbound or the last bind/move is 30+ days old (`LIVE_DEVICE_MOVE_DAYS`); 409 `wait` otherwise. Super Admin: `DELETE /api/admin/users/:id/live-device` ("Odveži računar" in Korisnici; the next computer to stream claims it).
+- Trial is now also once **per computer**: `live_trial_devices` (device_hash PK) is inserted in the same transaction as the trial; if the account isn't eligible it rolls back so the computer's trial isn't burned. 409 `code: device|account`.
+- Plugin UI: licence elsewhere + can move -> "Prebaci licencu na ovaj računar" replaces Start/Stop; can't move yet -> message with the date, Start disabled.
+- Privacy (`terms.tsx` #privatnost) mentions the hashed computer marker. A client-side id is spoofable by design (any HWID is); the point is stopping casual account sharing.
+- Tested with the harness + smoke test: first computer binds, same computer passes, other computer -> `device`, publish without device -> `update`; plugin UI for wait / move / moved. The real-DB SQL was not run.
+
 ## Free trial (0.5.1, 2026-12-07)
 
 Owner picked it from the idea list. 7 days (`LIVE_TRIAL_DAYS`), once per account, started **from the plugin** after sign-in so the clock starts when it's actually installed.
@@ -42,7 +53,7 @@ Owner picked it from the idea list. 7 days (`LIVE_TRIAL_DAYS`), once per account
 - Plugin: when `trialAvailable`, "Pokreni besplatnu probu" replaces Start/Stop and the header text is oak ("Još nemate licencu. Flowline možete da probate besplatno 7 dana."). Running: "Probni period do ... - još N dana"; expired: "Probni period je istekao ... Licenca: studioleflow.com/flowline".
 - Admin Korisnici shows "Probni period pokrenut <datum>". Removing a licence does not give the trial back.
 - /flowline: hero link "Probajte 7 dana besplatno" (downloads the installer), a line under the price, FAQ "Mogu li prvo da probam?".
-- Multiple accounts per person can each take a trial (verified email is the only gate) - acceptable at $5; tighten if abused.
+- Since 0.6.0 also once per computer (see above).
 - Tested with the local harness (mock endpoint mirroring the SQL condition): new account -> button -> trial running, EN + SR; an expired account gets 409. The SQL itself was not run against a real DB.
 
 ## Lossless (0.5.0, 2026-12-07)

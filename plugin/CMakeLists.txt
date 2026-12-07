@@ -65,6 +65,7 @@ target_link_libraries(LeFlowLive
   PRIVATE
     FlowlineAssets
     juce::juce_audio_utils
+    juce::juce_cryptography
     LibDataChannel::LibDataChannel
     Opus::opus
   PUBLIC
@@ -81,7 +82,7 @@ if(LEFLOW_LIVE_SMOKE_TEST)
   target_sources(LeFlowLiveSmokeTest PRIVATE test/SmokeTest.cpp src/LiveStreamer.cpp src/SiteApi.cpp)
   target_compile_definitions(LeFlowLiveSmokeTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
   target_link_libraries(LeFlowLiveSmokeTest PRIVATE
-    juce::juce_core juce::juce_audio_basics
+    juce::juce_core juce::juce_audio_basics juce::juce_cryptography
     LibDataChannel::LibDataChannel Opus::opus
     juce::juce_recommended_config_flags)
 endif()

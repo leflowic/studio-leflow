@@ -50,6 +50,8 @@ Kasnije se menja dugmetom gore desno. Stranica za slušanje pita isto.
 DODATNE OPCIJE
 --------------
 Kvalitet            128-320 kb/s; manje ako je internet u studiju spor.
+Jedan računar       licenca radi na jednom računaru; na drugom je možete
+                    prebaciti iz plugina, jednom u 30 dana.
 Besplatna proba     7 dana, jednom po nalogu; dugme se vidi posle prijave
                     ako nalog nikad nije imao licencu.
 Lossless, 24-bit    nekompresovano, za slušaoce na brzoj vezi (~2,3 Mb/s
@@ -81,7 +83,7 @@ na "Povezivanje"). Neka proba drugu mrežu (Wi-Fi umesto mobilnog ili
 obrnuto).
 
 
-OGRANIČENJA (verzija 0.5.1)
+OGRANIČENJA (verzija 0.6.0)
 ---------------------------
 - Do 10 slušalaca istovremeno (svaki ~260 kb/s upload-a studija, na lossless-u ~2,3 Mb/s).
 - Novi deploy sajta prekida prenos; plugin se sam vrati, ali sa novim linkom.
