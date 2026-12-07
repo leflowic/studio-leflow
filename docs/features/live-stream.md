@@ -2,7 +2,7 @@
 
 Named "LeFlow Live" until 0.3.0 (2026-12-07, owner renamed it). Internal names kept on purpose: the CMake target `LeFlowLive`, the plugin codes `Lflw`/`LfLv` and the settings file `%APPDATA%\Studio LeFlow\LeFlowLive.settings` (so the saved login survives). The 0.3.0 installer deletes the old `LeFlow Live.vst3`.
 
-Prototype, 2026-12-07. The plugin's source, build script and installer live in their own folder, `Documents\Flowline\` (see its README); `plugin/` in this repo is a synced copy for history. The studio puts the **Flowline** VST3 plugin last on the DAW's master bus (Cubase, FL Studio), signs in with their **site account**, picks which site users may listen, and clicks "Pokreni prenos". Invited users get a site notification + push with the link; they open `studioleflow.com/plugin/id/<id>` **signed in**, tap "Slušaj" and hears the mix live. Every fader or pan move in the studio reaches the client in well under a second.
+Prototype, 2026-12-07. The plugin's source, build script and installer live in their own folder, `Documents\Flowline\` (see its README); `plugin/` in this repo is a synced copy for history. The studio puts the **Flowline** VST3 plugin last on the DAW's master bus (Cubase, FL Studio), signs in with their **site account**, picks which site users may listen, and clicks "Pokreni prenos". Invited users get a site notification + push with the link; they open `studioleflow.com/flowline/<id>` **signed in**, tap "Slušaj" and hears the mix live. Every fader or pan move in the studio reaches the client in well under a second.
 
 ## Pieces
 
@@ -10,17 +10,17 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 |---|---|---|
 | Plugin | `plugin/` (C++20, JUCE 8.0.15, libdatachannel 0.24.6, Opus 1.6) | Audio passes through untouched. A copy is resampled to 48 kHz, encoded as 10 ms stereo Opus at 256 kb/s and sent over WebRTC, one peer connection per listener. |
 | Signaling | `server/live-stream.ts`, WS `/api/live` | Sessions in memory. It relays SDP offers and answers between the plugin and listeners. **Audio never passes through the server** (peer-to-peer). |
-| Player | `client/src/pages/live-listen.tsx`, route `/plugin/id/:id` | Standalone layout, placed **before** the maintenance check in `App.tsx`, so it works during maintenance. "Slušaj" unlocks audio within the tap, forces stereo in the answer SDP and asks the browser for minimum buffering (`jitterBufferTarget = 0`). It shows latency, bitrate and channel count. |
+| Player | `client/src/pages/live-listen.tsx`, route `/flowline/:id` | Standalone layout, placed **before** the maintenance check in `App.tsx`, so it works during maintenance. "Slušaj" unlocks audio within the tap, forces stereo in the answer SDP and asks the browser for minimum buffering (`jitterBufferTarget = 0`). It shows latency, bitrate and channel count. |
 
 ## Access control (2026-12-07)
 
 - **Producer = site account + licence.** The plugin calls `POST /api/login` (same login as the site), then `GET /api/live/me` (`registerLiveRoutes` in `server/live-stream.ts`, `requireVerifiedEmail`) for the licence: `users.live_license_until` (timestamp, null = none). `liveLicense()` turns it into `{ active, until, daysLeft }`; the plugin shows "Licenca važi do ... - još N dana" and only enables "Pokreni prenos" while active. The WS `publish` message carries the JWT; the server re-checks login + licence there (`code: "login"` / `"license"` errors).
 - **Licence admin:** Korisnici tab → user → "Flowline licenca" (`LiveLicenseControl` in `admin.tsx`), `PATCH /api/admin/users/:id/live-license { until: "YYYY-MM-DD" | null }`, **Super Admin only** (`requireAdmin`). The date is valid through the end of that day.
-- **Listeners = invited site users, signed in.** The plugin searches `GET /api/users/search` and sends the full list as `{type:"allow", users:[ids]}` (max 20), on every change and after every (re)connect. Each newly allowed user gets one notification per session (`type: "live"`, `link: "/plugin/id/<id>"`, real-time via `feed_notification` + push category `live`). `listen` carries the listener's JWT: no token -> `login-required` (page shows "Prijavite se", `/prijava?next=...` brings them back), not the owner and not on the list -> `not_allowed`. Removing someone from the list closes their connection right away.
+- **Listeners = invited site users, signed in.** The plugin searches `GET /api/users/search` and sends the full list as `{type:"allow", users:[ids]}` (max 20), on every change and after every (re)connect. Each newly allowed user gets one notification per session (`type: "live"`, `link: "/flowline/<id>"`, real-time via `feed_notification` + push category `live`). `listen` carries the listener's JWT: no token -> `login-required` (page shows "Prijavite se", `/prijava?next=...` brings them back), not the owner and not on the list -> `not_allowed`. Removing someone from the list closes their connection right away.
 - `notifications.link` (new column) is where a notification click goes; null keeps the old `/zajednica`. `NotificationBell` uses it.
 - The plugin keeps the login token encrypted with Windows DPAPI in `%APPDATA%\Studio LeFlow\LeFlowLive.settings` (plus username / userId). The listener list is **not** saved anywhere, so a reopened project never invites last week's client.
 - `LIVE_STREAM_KEY` (the old shared key) is gone.
-- **Maintenance mode:** `/api/live/` and `/api/users/search` are in `checkMaintenanceMode`'s allowlist (the plugin needs them), and `App.tsx` lets `/prijava?next=/plugin/id/...` through the maintenance gate so invited listeners can sign in.
+- **Maintenance mode:** `/api/live/` and `/api/users/search` are in `checkMaintenanceMode`'s allowlist (the plugin needs them), and `App.tsx` lets `/prijava?next=/flowline/...` through the maintenance gate so invited listeners can sign in.
 
 ## Studio tools (0.4.0, 2026-12-07)
 

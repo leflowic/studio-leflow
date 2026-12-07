@@ -115,7 +115,7 @@ function send(ws: WebSocket | null | undefined, msg: object) {
 }
 
 function linkPath(id: string) {
-  return `/plugin/id/${id}`;
+  return `/flowline/${id}`;
 }
 
 function publicUrl(id: string) {

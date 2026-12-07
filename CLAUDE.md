@@ -60,7 +60,7 @@ Tests: `npm test` runs `server/__tests__/*.test.ts` with Node's built-in test ru
 - All pages are lazy-loaded via `React.lazy`. Routes are defined in `client/src/App.tsx` using `wouter`.
 
 **Standalone layouts:**
-- The `music.studioleflow.com` subdomain (Smart Links), legacy `/l/:slug`, `/plugin/id/:id` (Flowline listener, before the maintenance check), `/portal/:token` (Client Portal) and the auth pages (`/prijava`, `/registracija`, `/auth` - `AUTH_PATHS`) skip the main header/footer entirely. They are matched in `App.tsx`'s `Router()` before the main layout (hostname check first, then path prefixes; the auth branch sits after the maintenance check) and rendered in their own `<Suspense>` wrappers.
+- The `music.studioleflow.com` subdomain (Smart Links), legacy `/l/:slug`, `/flowline/:id` (Flowline listener; old `/flowline/:id` links redirect, before the maintenance check), `/portal/:token` (Client Portal) and the auth pages (`/prijava`, `/registracija`, `/auth` - `AUTH_PATHS`) skip the main header/footer entirely. They are matched in `App.tsx`'s `Router()` before the main layout (hostname check first, then path prefixes; the auth branch sits after the maintenance check) and rendered in their own `<Suspense>` wrappers.
 - `WhatsAppButton` and similar global UI components must check `useLocation()` and return `null` on these routes.
 
 **Admin panel tabs:**
@@ -215,7 +215,7 @@ Detailed per-feature notes live in `docs/features/`. They are not loaded automat
 | `docs/features/community-messaging.md` | Real-time messaging (WS), community feed, notification bell, wavesurfer, image crop |
 | `docs/features/content-seo.md` | Homepage sections, CMS, SEO (static + server meta), navbar, /pravila, video spots, newsletter, giveaway, Moje pesme, announcement, maintenance mode, verify license, /zastita-brenda |
 | `docs/features/news.md` | Vesti (/news portal) |
-| `docs/features/live-stream.md` | Flowline: VST3 master-bus plugin (source + installer in `Documents\Flowline\`, synced to `plugin/`; C++/JUCE/WebRTC/Opus), site-account login + licence (`users.live_license_until`), invite-only listeners, `/api/live` signaling, `/plugin/id/:id` listener page |
+| `docs/features/live-stream.md` | Flowline: VST3 master-bus plugin (source + installer in `Documents\Flowline\`, synced to `plugin/`; C++/JUCE/WebRTC/Opus), site-account login + licence (`users.live_license_until`), invite-only listeners, `/api/live` signaling, `/flowline/:id` listener page |
 | `docs/features/platform.md` | File uploads (every endpoint + Cloudinary limits), email (Resend, templates, Railway SMTP block), Google OAuth |
 
 When you add or change a feature, update its doc file (or add one and list it here); keep this file for rules that apply everywhere.

@@ -170,12 +170,16 @@ function Router() {
   // Flowline listener (link copied from the studio's master-bus plugin):
   // standalone, and before the maintenance check so clients can listen even
   // while the site is in maintenance. See docs/features/live-stream.md.
+  // Links sent before 2026-12-07 were /plugin/id/<id>: forward them.
   if (location.startsWith("/plugin/id/")) {
+    return <Redirect to={`/flowline/${location.slice("/plugin/id/".length)}`} replace />;
+  }
+  if (location.startsWith("/flowline/")) {
     return (
       <ChunkErrorBoundary>
         <Suspense fallback={<div className="min-h-screen bg-background" data-route-loading />}>
           <Switch location={location}>
-            <Route path="/plugin/id/:id"><LiveListenPage /></Route>
+            <Route path="/flowline/:id"><LiveListenPage /></Route>
           </Switch>
         </Suspense>
       </ChunkErrorBoundary>
@@ -204,8 +208,8 @@ function Router() {
 
   // If maintenance mode is active and user is not admin, show maintenance page
   // Flowline listeners must be able to sign in during maintenance: the
-  // listener page sends them to /prijava?next=/plugin/id/<id>.
-  const signingInToLive = AUTH_PATHS.includes(location) && (new URLSearchParams(window.location.search).get("next") ?? "").startsWith("/plugin/id/");
+  // listener page sends them to /prijava?next=/flowline/<id>.
+  const signingInToLive = AUTH_PATHS.includes(location) && (new URLSearchParams(window.location.search).get("next") ?? "").startsWith("/flowline/");
   const isMaintenanceMode = maintenanceData?.maintenanceMode && user?.role !== "admin" && !localStorage.getItem("maintenance_bypass") && !signingInToLive;
   
   if (isMaintenanceMode) {

@@ -9,7 +9,7 @@ import leflowLogo from "@/assets/leflow-logo.png";
 import { getAuthToken } from "@/lib/queryClient";
 
 // Flowline listener (2026-12-07): the page behind the link the studio's
-// master-bus plugin copies (studioleflow.com/plugin/id/<id>). Standalone
+// master-bus plugin copies (studioleflow.com/flowline/<id>). Standalone
 // layout (no header/footer, see App.tsx). "Slušaj" unlocks audio in the
 // click (mobile browsers need a gesture), joins the session over
 // WS /api/live and plays the plugin's stereo Opus stream, peer-to-peer.
@@ -85,7 +85,7 @@ function formatClock(at: number) {
 }
 
 export default function LiveListenPage() {
-  const [, params] = useRoute("/plugin/id/:id");
+  const [, params] = useRoute("/flowline/:id");
   const id = params?.id ?? "";
   const [phase, setPhase] = useState<Phase>("idle");
   const [message, setMessage] = useState<string | null>(null);
@@ -414,7 +414,7 @@ export default function LiveListenPage() {
                 </Button>
               ) : phase === "login" ? (
                 <Button asChild size="lg" data-testid="button-login">
-                  <Link href={`/prijava?next=${encodeURIComponent(`/plugin/id/${id}`)}`}>
+                  <Link href={`/prijava?next=${encodeURIComponent(`/flowline/${id}`)}`}>
                     <LogIn className="w-4 h-4" /> Prijavite se
                   </Link>
                 </Button>

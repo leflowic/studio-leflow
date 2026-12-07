@@ -1,6 +1,6 @@
 # Flowline: uputstvo
 
-Flowline je VST3 plugin za master kanal. Izabranim klijentima šalje stereo miks uživo, preko linka `studioleflow.com/plugin/id/...`. Zvuk kroz plugin prolazi netaknut: u studiju čuješ isto što i bez njega.
+Flowline je VST3 plugin za master kanal. Izabranim klijentima šalje stereo miks uživo, preko linka `studioleflow.com/flowline/...`. Zvuk kroz plugin prolazi netaknut: u studiju čuješ isto što i bez njega.
 
 ## Kako radi
 
@@ -79,4 +79,4 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 Rezultat je u `dist\`. Verzija se menja u `installer\flowline.iss` (`AppVersion`). Privremeni build fajlovi idu u `C:\lfbuild` namerno, van OneDrive-a.
 
-Serverski deo i web plejer su u projektu sajta (`studioleflow`, `server/live-stream.ts` i `/plugin/id/:id`); tehnički opis je tamo u `docs/features/live-stream.md`.
+Serverski deo i web plejer su u projektu sajta (`studioleflow`, `server/live-stream.ts` i `/flowline/:id`); tehnički opis je tamo u `docs/features/live-stream.md`.

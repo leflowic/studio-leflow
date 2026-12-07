@@ -6,7 +6,7 @@
 #include <vector>
 #include <memory>
 
-// Streams a stereo signal to listeners of studioleflow.com/plugin/id/<id>.
+// Streams a stereo signal to listeners of studioleflow.com/flowline/<id>.
 //
 //   audio thread  -> pushAudio(): copy into a lock-free FIFO, nothing else
 //   encoder thread -> resample to 48 kHz, Opus-encode 10 ms stereo frames,

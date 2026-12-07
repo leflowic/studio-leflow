@@ -2,7 +2,7 @@ Flowline - Studio LeFlow
 ===========================
 
 Plugin za master kanal: izabranim klijentima šalje stereo miks uživo, preko
-linka studioleflow.com/plugin/id/...  U studiju zvuk prolazi netaknut.
+linka studioleflow.com/flowline/...  U studiju zvuk prolazi netaknut.
 
 
 1. PRVO POKRETANJE
