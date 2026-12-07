@@ -130,6 +130,15 @@ function Router() {
 
   useScrollToTop();
   usePWARedirect(); // Auto-redirect in PWA standalone mode
+  // Maintenance flag. Every hook must sit above the early returns below: this one used
+  // to come after them, so navigating in-app from the site to a standalone page
+  // (/flowline/<id> from a notification, /portal/...) ran fewer hooks than the
+  // render before and React took the whole app down - a blank anthracite screen.
+  const { data: maintenanceData } = useQuery<{ maintenanceMode: boolean }>({
+    queryKey: ["/api/maintenance"],
+    retry: false,
+    staleTime: 30000, // Cache for 30 seconds
+  });
 
   // GA4 page views - SPA navigation doesn't reload the page, so each location
   // change must be reported manually (initial load included; auto page_view is off)
@@ -199,13 +208,6 @@ function Router() {
       </ChunkErrorBoundary>
     );
   }
-
-  // Check if maintenance mode is active
-  const { data: maintenanceData } = useQuery<{ maintenanceMode: boolean }>({
-    queryKey: ["/api/maintenance"],
-    retry: false,
-    staleTime: 30000, // Cache for 30 seconds
-  });
 
   // If maintenance mode is active and user is not admin, show maintenance page
   // Flowline listeners must be able to sign in during maintenance: the

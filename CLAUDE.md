@@ -62,6 +62,7 @@ Tests: `npm test` runs `server/__tests__/*.test.ts` with Node's built-in test ru
 **Standalone layouts:**
 - The `music.studioleflow.com` subdomain (Smart Links), legacy `/l/:slug`, `/flowline/:id` (Flowline listener; old `/flowline/:id` links redirect, before the maintenance check), `/portal/:token` (Client Portal) and the auth pages (`/prijava`, `/registracija`, `/auth` - `AUTH_PATHS`) skip the main header/footer entirely. They are matched in `App.tsx`'s `Router()` before the main layout (hostname check first, then path prefixes; the auth branch sits after the maintenance check) and rendered in their own `<Suspense>` wrappers.
 - `WhatsAppButton` and similar global UI components must check `useLocation()` and return `null` on these routes.
+- **Every hook in `Router()` goes above its first early `return`** (2026-12-07). The maintenance `useQuery` used to sit after the standalone branches, so an in-app move from the main layout to a standalone page (e.g. a Flowline invite notification -> `/flowline/<id>`, `/portal/...`, `/l/...`) ran fewer hooks than the previous render, React threw "Rendered fewer hooks than expected" and the whole app went blank (anthracite). Direct loads were fine, which is why it hid.
 
 **Admin panel tabs:**
 - Each tab is its own component, either defined inline in `client/src/pages/admin.tsx` or as a separate file in `client/src/components/admin/`.
