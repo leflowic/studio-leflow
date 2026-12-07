@@ -41,6 +41,7 @@ target_sources(LeFlowLive PRIVATE
   src/PluginProcessor.cpp
   src/PluginEditor.cpp
   src/LiveStreamer.cpp
+  src/SiteApi.cpp
 )
 
 target_compile_definitions(LeFlowLive PUBLIC
@@ -66,10 +67,17 @@ target_link_libraries(LeFlowLive
 option(LEFLOW_LIVE_SMOKE_TEST "Build the headless streaming smoke test" ON)
 if(LEFLOW_LIVE_SMOKE_TEST)
   juce_add_console_app(LeFlowLiveSmokeTest PRODUCT_NAME "LeFlowLiveSmokeTest")
-  target_sources(LeFlowLiveSmokeTest PRIVATE test/SmokeTest.cpp src/LiveStreamer.cpp)
+  target_sources(LeFlowLiveSmokeTest PRIVATE test/SmokeTest.cpp src/LiveStreamer.cpp src/SiteApi.cpp)
   target_compile_definitions(LeFlowLiveSmokeTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
   target_link_libraries(LeFlowLiveSmokeTest PRIVATE
     juce::juce_core juce::juce_audio_basics
     LibDataChannel::LibDataChannel Opus::opus
     juce::juce_recommended_config_flags)
 endif()
+
+# Source files are UTF-8 (Serbian UI text); make MSVC read them that way.
+foreach(t LeFlowLive LeFlowLiveSmokeTest)
+  if(TARGET ${t} AND MSVC)
+    target_compile_options(${t} PRIVATE /utf-8)
+  endif()
+endforeach()

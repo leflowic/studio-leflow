@@ -1,34 +1,60 @@
-// Headless end-to-end check of the real streaming code (LiveStreamer.cpp):
-//   LeFlowLiveSmokeTest <server> <key> <seconds> [sampleRate]
-// Feeds a stereo test tone (440 Hz left, 660 Hz right) through pushAudio()
-// in real time, like a DAW's master bus, and prints status and the link.
-// Open the link in a browser to listen; the left/right pitch proves the
-// stereo image survives. Not shipped in the plugin.
+// Headless end-to-end check of the real plugin code (SiteApi + LiveStreamer), no DAW:
+//   LeFlowLiveSmokeTest <server> <username> <password> <seconds> [listener] [removeAfterSec]
+// Signs in like the plugin, prints the licence, invites <listener> (searched by
+// name), then feeds a stereo test tone (440 Hz left, 660 Hz right) at 44.1 kHz in
+// real time like a master bus. Optionally takes the listener off the list after
+// removeAfterSec. Not shipped in the plugin.
 #include <juce_core/juce_core.h>
 #include "../src/LiveStreamer.h"
+#include "../src/SiteApi.h"
 #include <cmath>
 #include <iostream>
 
 int main (int argc, char** argv)
 {
-    if (argc < 4)
+    if (argc < 5)
     {
-        std::cout << "usage: LeFlowLiveSmokeTest <server> <key> <seconds> [sampleRate]\n";
+        std::cout << "usage: LeFlowLiveSmokeTest <server> <username> <password> <seconds> [listener] [removeAfterSec]\n";
         return 2;
     }
-    const double rate = argc > 4 ? std::atof (argv[4]) : 44100.0;
-    const int seconds = std::atoi (argv[3]);
-    const int block = (int) (rate / 100.0); // 10 ms blocks
+    const juce::String server = argv[1];
+    const int seconds = std::atoi (argv[4]);
+    const juce::String listener = argc > 5 ? argv[5] : "";
+    const int removeAfter = argc > 6 ? std::atoi (argv[6]) : -1;
+    const double rate = 44100.0;
+    const int block = 441; // 10 ms
+
+    auto login = SiteApi::login (server, argv[2], argv[3]);
+    std::cout << "login status=" << login.status << (login.ok() ? "" : " error=" + login.errorText()) << std::endl;
+    if (! login.ok())
+        return 1;
+    const auto token = login.json["token"].toString();
+    auto me = SiteApi::me (server, token);
+    std::cout << "me=" << me.json["username"].toString() << " | " << SiteApi::describeLicense (SiteApi::parseLicense (me.json)) << std::endl;
+
+    // token round trip through the Windows-protected store
+    const auto stored = SiteApi::protect (token);
+    std::cout << "dpapi ok=" << (SiteApi::unprotect (stored) == token ? "yes" : "NO") << " stored-prefix=" << stored.substring (0, 6) << std::endl;
+
+    std::vector<int> allowed;
+    if (listener.isNotEmpty())
+    {
+        auto found = SiteApi::searchUsers (server, token, listener.substring (0, 3));
+        if (auto* list = found.json.getArray())
+            for (auto& u : *list)
+                if (u["username"].toString() == listener)
+                    allowed.push_back ((int) u["id"]);
+        std::cout << "search '" << listener.substring (0, 3) << "' -> " << juce::JSON::toString (found.json, true) << std::endl;
+    }
 
     LiveStreamer s;
     s.setHostSampleRate (rate);
-    s.start (argv[1], argv[2]);
+    s.setAllowedUsers (allowed);
+    s.start (server, token);
 
     std::vector<float> l ((size_t) block), r ((size_t) block);
     double phase = 0.0;
-    auto lastState = LiveStreamer::State::Off;
-    juce::String lastLink;
-    int lastListeners = -1;
+    juce::String last;
     const auto t0 = juce::Time::getMillisecondCounterHiRes();
     for (int i = 0; i < seconds * 100; ++i)
     {
@@ -39,19 +65,24 @@ int main (int argc, char** argv)
         }
         s.pushAudio (l.data(), r.data(), block);
 
-        if (s.getState() != lastState || s.getLink() != lastLink || s.getListenerCount() != lastListeners)
+        if (removeAfter >= 0 && i == removeAfter * 100)
         {
-            lastState = s.getState();
-            lastLink = s.getLink();
-            lastListeners = s.getListenerCount();
-            std::cout << "state=" << (int) lastState << " listeners=" << lastListeners << " link=" << lastLink
-                      << " msg=" << s.getMessage() << std::endl;
+            s.setAllowedUsers ({});
+            std::cout << "removed all listeners from the list" << std::endl;
         }
-        // real-time pacing: block i is due at t0 + 10 ms * i
+
+        const juce::String now = "state=" + juce::String ((int) s.getState()) + " listeners=" + juce::String (s.getListenerCount())
+                               + " names=[" + s.getListenerNames().joinIntoString (",") + "] link=" + s.getLink()
+                               + " msg=" + s.getMessage() + " code=" + s.getErrorCode();
+        if (now != last)
+        {
+            last = now;
+            std::cout << now << std::endl;
+        }
         const double due = t0 + 10.0 * (i + 1);
-        const double now = juce::Time::getMillisecondCounterHiRes();
-        if (due > now)
-            juce::Thread::sleep ((int) (due - now));
+        const double cur = juce::Time::getMillisecondCounterHiRes();
+        if (due > cur)
+            juce::Thread::sleep ((int) (due - cur));
     }
     s.stop();
     std::cout << "stopped" << std::endl;

@@ -1,41 +1,61 @@
-import { randomBytes, timingSafeEqual } from "crypto";
+import { randomBytes } from "crypto";
 import type { IncomingMessage } from "http";
+import type { Express, RequestHandler } from "express";
 import { WebSocketServer, WebSocket } from "ws";
 import { getTrustedClientIp } from "./client-ip";
+import { verifyToken } from "./jwt-auth";
+import { storage } from "./storage";
+import { sendPushToUser } from "./push";
+import { broadcastToUser } from "./websocket-helpers";
+import type { User } from "@shared/schema";
 
-// LeFlow Live (2026-12-07): the studio's VST3 plugin on the master bus streams
-// the mix to a client's phone/browser over WebRTC. This module is only the
-// signaling relay - it hands SDP offers/answers between the plugin and the
-// listeners. The audio itself goes peer-to-peer (plugin -> listener) and never
-// touches this server. Sessions live in memory: a restart ends them, the
-// plugin reconnects on its own and keeps the same link (it resends its id).
+// LeFlow Live: the studio's VST3 plugin on the master bus streams the mix to
+// invited listeners over WebRTC. This module is the signaling relay (SDP
+// offers/answers between plugin and listeners) plus access control. The audio
+// goes peer-to-peer and never touches this server. Sessions live in memory.
+//
+// Access (2026-12-07): the producer signs in to the plugin with their site
+// account and needs a live licence (`users.live_license_until`, set by the
+// Super Admin in Korisnici). They pick which site users may listen; only those
+// users (plus the producer) can join, signed in. Invited users get a site
+// notification + push with the link.
 //
 // Protocol (JSON over WS /api/live):
-//   plugin   -> {type:"publish", key, id?}            id = resume after a drop
+//   plugin   -> {type:"publish", token, id?}            id = resume after a drop
 //   server   -> {type:"published", id, url, iceServers}
-//   server   -> {type:"listener-join", listener}      plugin then sends an offer
-//   plugin   -> {type:"offer", to, sdp}               complete SDP (non-trickle)
-//   server   -> {type:"answer", from, sdp}            from the listener
+//   plugin   -> {type:"allow", users:[userId...]}       full list, replaces the old one
+//   server   -> {type:"allowed", users:[{id,username}]}
+//   server   -> {type:"listener-join", listener, name}  plugin then sends an offer
+//   plugin   -> {type:"offer", to, sdp}                 complete SDP (non-trickle)
+//   server   -> {type:"answer", from, sdp}
 //   server   -> {type:"listener-leave", listener}
-//   server   -> {type:"listeners", count}
+//   server   -> {type:"listeners", count, names}
 //   plugin   -> {type:"stop"}
-//   listener -> {type:"listen", id}
-//   server   -> {type:"joined", iceServers, live}     live=false: plugin away
+//   listener -> {type:"listen", id, token}
+//   server   -> {type:"login-required"}                 no / expired token
+//   server   -> {type:"joined", iceServers, live, host}
 //   server   -> {type:"offer", sdp}
-//   listener -> {type:"answer", sdp}
-//   server   -> {type:"paused"} / {type:"ended"} / {type:"error", error}
+//   listener -> {type:"answer", sdp} / {type:"retry"}
+//   server   -> {type:"paused"} / {type:"resumed"} / {type:"ended"} / {type:"error", error, code?}
 //
 // Docs: docs/features/live-stream.md
 
 const MAX_LISTENERS = 10;
+const MAX_ALLOWED = 20;
 const MAX_CONNECTIONS_PER_IP = 20;
 const RESUME_GRACE_MS = 5 * 60_000; // plugin offline this long -> session ends
 const ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"; // no 0/o, 1/l/i
 
+type Listener = { ws: WebSocket; userId: number; username: string };
+
 type Session = {
   id: string;
+  ownerId: number;
+  ownerName: string;
   publisher: WebSocket | null;
-  listeners: Map<string, WebSocket>;
+  allowed: Map<number, string>; // userId -> username
+  invited: Set<number>; // already notified, so re-sending the list doesn't spam
+  listeners: Map<string, Listener>;
   expireTimer: NodeJS.Timeout | null;
 };
 
@@ -65,30 +85,89 @@ function iceServers() {
   return servers;
 }
 
-function keyMatches(given: unknown): boolean {
-  const expected = process.env.LIVE_STREAM_KEY;
-  if (!expected || typeof given !== "string") return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
+/** Licence state shown in the plugin. */
+export function liveLicense(user: Pick<User, "liveLicenseUntil">) {
+  const until = user.liveLicenseUntil ? new Date(user.liveLicenseUntil) : null;
+  const active = !!until && until.getTime() > Date.now();
+  const daysLeft = active ? Math.ceil((until!.getTime() - Date.now()) / 86_400_000) : 0;
+  return { active, until: until ? until.toISOString() : null, daysLeft };
+}
+
+async function userFromToken(token: unknown): Promise<User | null> {
+  if (typeof token !== "string" || !token) return null;
+  const payload = verifyToken(token);
+  if (!payload) return null;
+  const user = await storage.getUser(payload.userId);
+  if (!user || user.banned) return null;
+  return user;
 }
 
 function send(ws: WebSocket | null | undefined, msg: object) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
 }
 
+function linkPath(id: string) {
+  return `/plugin/id/${id}`;
+}
+
 function publicUrl(id: string) {
   const base = (process.env.APP_URL || "https://studioleflow.com").replace(/\/$/, "");
-  return `${base}/plugin/id/${id}`;
+  return base + linkPath(id);
+}
+
+function listenerSummary(s: Session) {
+  const names = [...new Set([...s.listeners.values()].map(l => l.username))];
+  return { type: "listeners", count: s.listeners.size, names };
 }
 
 function endSession(s: Session) {
   if (s.expireTimer) clearTimeout(s.expireTimer);
   for (const l of s.listeners.values()) {
-    send(l, { type: "ended" });
-    l.close();
+    send(l.ws, { type: "ended" });
+    l.ws.close();
   }
   sessions.delete(s.id);
+}
+
+async function inviteUser(s: Session, userId: number) {
+  const message = `${s.ownerName} vas poziva da slušate miks uživo.`;
+  try {
+    const notif = await storage.createNotification({ userId, fromUserId: s.ownerId, type: "live", link: linkPath(s.id), message });
+    broadcastToUser(userId, { type: "feed_notification", notification: { ...notif, fromUsername: s.ownerName, fromAvatarUrl: null } });
+    sendPushToUser(userId, { title: "Slušanje uživo", body: message, url: linkPath(s.id), tag: `live-${s.id}`, category: "live" });
+  } catch (err) {
+    console.error("[LiveStream] invite failed", err);
+  }
+}
+
+async function setAllowed(s: Session, raw: unknown) {
+  const ids = Array.isArray(raw)
+    ? [...new Set(raw.filter((v): v is number => Number.isInteger(v) && v > 0 && v !== s.ownerId))].slice(0, MAX_ALLOWED)
+    : [];
+  const next = new Map<number, string>();
+  for (const id of ids) {
+    const u = await storage.getUser(id);
+    if (u && !u.banned) next.set(u.id, u.username);
+  }
+  s.allowed = next;
+
+  // someone taken off the list stops hearing the mix right away
+  for (const [lid, l] of s.listeners) {
+    if (l.userId !== s.ownerId && !next.has(l.userId)) {
+      send(l.ws, { type: "error", code: "not_allowed", error: "Studio vam je uklonio pristup ovom prenosu." });
+      l.ws.close();
+      s.listeners.delete(lid);
+      send(s.publisher, { type: "listener-leave", listener: lid });
+    }
+  }
+  for (const id of next.keys()) {
+    if (!s.invited.has(id)) {
+      s.invited.add(id);
+      void inviteUser(s, id);
+    }
+  }
+  send(s.publisher, { type: "allowed", users: [...next].map(([id, username]) => ({ id, username })) });
+  send(s.publisher, listenerSummary(s));
 }
 
 export function createLiveStreamServer(): WebSocketServer {
@@ -103,28 +182,39 @@ export function createLiveStreamServer(): WebSocketServer {
     }
     connectionsPerIp.set(ip, (connectionsPerIp.get(ip) ?? 0) + 1);
 
-    let role: "publisher" | "listener" | null = null;
+    let role: "publisher" | "listener" | "pending" | null = null;
     let session: Session | null = null;
     let listenerId: string | null = null;
 
+    // messages are handled one at a time: publish/listen hit the database
+    let queue = Promise.resolve();
     ws.on("message", raw => {
+      queue = queue.then(() => handle(raw)).catch(err => console.error("[LiveStream] message error", err));
+    });
+
+    async function handle(raw: unknown) {
       let msg: any;
-      try { msg = JSON.parse(raw.toString()); } catch { return; }
+      try { msg = JSON.parse(String(raw)); } catch { return; }
       if (!msg || typeof msg.type !== "string") return;
 
       // ---- plugin side ----
       if (msg.type === "publish" && role === null) {
-        if (!process.env.LIVE_STREAM_KEY) {
-          send(ws, { type: "error", error: "Prenos nije podešen na serveru." });
+        role = "pending";
+        const user = await userFromToken(msg.token);
+        if (!user) {
+          role = null;
+          send(ws, { type: "error", code: "login", error: "Prijava je istekla. Prijavite se ponovo." });
           return;
         }
-        if (!keyMatches(msg.key)) {
-          send(ws, { type: "error", error: "Pogrešan ključ za prenos." });
+        if (!liveLicense(user).active) {
+          role = null;
+          send(ws, { type: "error", code: "license", error: user.liveLicenseUntil ? "Licenca za LeFlow Live je istekla." : "Vaš nalog nema licencu za LeFlow Live." });
           return;
         }
+        if (ws.readyState !== WebSocket.OPEN) return;
         role = "publisher";
         const resume = typeof msg.id === "string" ? sessions.get(msg.id) : undefined;
-        if (resume) {
+        if (resume && resume.ownerId === user.id) {
           // the plugin came back after a network drop: same link, re-offer everyone
           if (resume.expireTimer) clearTimeout(resume.expireTimer);
           resume.expireTimer = null;
@@ -134,21 +224,27 @@ export function createLiveStreamServer(): WebSocketServer {
         } else {
           let id = newId(8);
           while (sessions.has(id)) id = newId(8);
-          session = { id, publisher: ws, listeners: new Map(), expireTimer: null };
+          session = {
+            id, ownerId: user.id, ownerName: user.username, publisher: ws,
+            allowed: new Map(), invited: new Set(), listeners: new Map(), expireTimer: null,
+          };
           sessions.set(id, session);
         }
         send(ws, { type: "published", id: session.id, url: publicUrl(session.id), iceServers: iceServers() });
-        send(ws, { type: "listeners", count: session.listeners.size });
+        send(ws, { type: "allowed", users: [...session.allowed].map(([id, username]) => ({ id, username })) });
+        send(ws, listenerSummary(session));
         for (const [lid, l] of session.listeners) {
-          send(l, { type: "resumed" });
-          send(ws, { type: "listener-join", listener: lid });
+          send(l.ws, { type: "resumed" });
+          send(ws, { type: "listener-join", listener: lid, name: l.username });
         }
         return;
       }
 
       if (role === "publisher" && session) {
         if (msg.type === "offer" && typeof msg.to === "string" && typeof msg.sdp === "string") {
-          send(session.listeners.get(msg.to), { type: "offer", sdp: msg.sdp });
+          send(session.listeners.get(msg.to)?.ws, { type: "offer", sdp: msg.sdp });
+        } else if (msg.type === "allow") {
+          await setAllowed(session, msg.users);
         } else if (msg.type === "stop") {
           const s = session;
           session = null;
@@ -165,17 +261,31 @@ export function createLiveStreamServer(): WebSocketServer {
           send(ws, { type: "error", error: "Prenos nije aktivan. Proverite link ili sačekajte da studio pokrene prenos." });
           return;
         }
+        role = "pending";
+        const user = await userFromToken(msg.token);
+        if (!user) {
+          role = null;
+          send(ws, { type: "login-required" });
+          return;
+        }
+        if (user.id !== s.ownerId && !s.allowed.has(user.id)) {
+          role = null;
+          send(ws, { type: "error", code: "not_allowed", error: "Ovaj prenos je samo za pozvane. Zamolite studio da vas doda." });
+          return;
+        }
         if (s.listeners.size >= MAX_LISTENERS) {
+          role = null;
           send(ws, { type: "error", error: "Prenos trenutno sluša najveći broj ljudi. Pokušajte malo kasnije." });
           return;
         }
+        if (ws.readyState !== WebSocket.OPEN || !sessions.has(s.id)) return;
         role = "listener";
         session = s;
         listenerId = newId(10);
-        s.listeners.set(listenerId, ws);
-        send(ws, { type: "joined", iceServers: iceServers(), live: !!s.publisher });
-        send(s.publisher, { type: "listener-join", listener: listenerId });
-        send(s.publisher, { type: "listeners", count: s.listeners.size });
+        s.listeners.set(listenerId, { ws, userId: user.id, username: user.username });
+        send(ws, { type: "joined", iceServers: iceServers(), live: !!s.publisher, host: s.ownerName });
+        send(s.publisher, { type: "listener-join", listener: listenerId, name: user.username });
+        send(s.publisher, listenerSummary(s));
         return;
       }
 
@@ -184,25 +294,27 @@ export function createLiveStreamServer(): WebSocketServer {
           send(session.publisher, { type: "answer", from: listenerId, sdp: msg.sdp });
         } else if (msg.type === "retry") {
           // the listener's connection failed - ask the plugin for a fresh offer
-          send(session.publisher, { type: "listener-join", listener: listenerId });
+          const l = session.listeners.get(listenerId);
+          send(session.publisher, { type: "listener-join", listener: listenerId, name: l?.username ?? "" });
         }
       }
-    });
+    }
 
     ws.on("close", () => {
       const left = (connectionsPerIp.get(ip) ?? 1) - 1;
       if (left <= 0) connectionsPerIp.delete(ip); else connectionsPerIp.set(ip, left);
 
       if (role === "listener" && session && listenerId) {
-        session.listeners.delete(listenerId);
-        send(session.publisher, { type: "listener-leave", listener: listenerId });
-        send(session.publisher, { type: "listeners", count: session.listeners.size });
+        if (session.listeners.delete(listenerId)) {
+          send(session.publisher, { type: "listener-leave", listener: listenerId });
+          send(session.publisher, listenerSummary(session));
+        }
       } else if (role === "publisher" && session && session.publisher === ws) {
         // plugin lost its connection (studio internet dropped, DAW closed...):
         // keep the link alive for a while so it can come back to the same id
         const s = session;
         s.publisher = null;
-        for (const l of s.listeners.values()) send(l, { type: "paused" });
+        for (const l of s.listeners.values()) send(l.ws, { type: "paused" });
         s.expireTimer = setTimeout(() => endSession(s), RESUME_GRACE_MS);
       }
     });
@@ -211,4 +323,40 @@ export function createLiveStreamServer(): WebSocketServer {
   });
 
   return wss;
+}
+
+/** REST side: the plugin's account/licence check and the admin licence switch. */
+export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail: RequestHandler; requireAdmin: RequestHandler }) {
+  app.get("/api/live/me", guards.requireVerifiedEmail, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.jwtUser!.id);
+      if (!user) return res.status(404).json({ error: "Nalog nije pronađen." });
+      res.json({ id: user.id, username: user.username, avatarUrl: user.avatarUrl, license: liveLicense(user) });
+    } catch (err) {
+      console.error("[LiveStream] me failed", err);
+      res.status(500).json({ error: "Greška na serveru." });
+    }
+  });
+
+  // body: { until: "YYYY-MM-DD" } (licence valid through the end of that day) or { until: null }
+  app.patch("/api/admin/users/:id/live-license", guards.requireAdmin, async (req, res) => {
+    try {
+      const userId = Number.parseInt(req.params.id ?? "", 10);
+      if (!Number.isInteger(userId)) return res.status(400).json({ error: "Nevažeći korisnik." });
+      const raw = req.body?.until;
+      let until: Date | null = null;
+      if (raw !== null && raw !== undefined && raw !== "") {
+        if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return res.status(400).json({ error: "Nevažeći datum." });
+        until = new Date(`${raw}T23:59:59`);
+        if (Number.isNaN(until.getTime())) return res.status(400).json({ error: "Nevažeći datum." });
+      }
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ error: "Korisnik nije pronađen." });
+      await storage.setLiveLicense(userId, until);
+      res.json({ liveLicenseUntil: until ? until.toISOString() : null, license: liveLicense({ liveLicenseUntil: until }) });
+    } catch (err) {
+      console.error("[LiveStream] set licence failed", err);
+      res.status(500).json({ error: "Greška na serveru." });
+    }
+  });
 }

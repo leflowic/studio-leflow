@@ -1,0 +1,146 @@
+#include "SiteApi.h"
+
+#if JUCE_WINDOWS
+ #include <windows.h>
+ #include <dpapi.h>
+ #pragma comment(lib, "crypt32.lib")
+#endif
+
+namespace SiteApi
+{
+    static juce::String baseUrl (juce::String server)
+    {
+        server = server.trim();
+        if (server.isEmpty())
+            server = "https://studioleflow.com";
+        while (server.endsWith ("/"))
+            server = server.dropLastCharacters (1);
+        return server;
+    }
+
+    juce::String Response::errorText() const
+    {
+        if (! reached)
+            return "Server nije dostupan. Proverite internet vezu.";
+        if (auto* o = json.getDynamicObject())
+            if (o->hasProperty ("error") && json["error"].toString().isNotEmpty())
+                return json["error"].toString(); // the site already sends friendly Serbian messages
+        if (status == 401 || status == 403)
+            return "Prijava nije uspela.";
+        if (status == 429)
+            return juce::String::fromUTF8 ("Previše pokušaja. Sačekajte malo pa pokušajte ponovo.");
+        return juce::String::fromUTF8 ("Greška na serveru. Pokušajte ponovo.");
+    }
+
+    Response request (const juce::String& server, const juce::String& method, const juce::String& path,
+                      const juce::String& token, const juce::var& body)
+    {
+        Response r;
+        auto url = juce::URL (baseUrl (server) + path);
+        const bool post = method != "GET";
+        if (post)
+            url = url.withPOSTData (juce::JSON::toString (body.isVoid() ? juce::var (new juce::DynamicObject()) : body, true));
+
+        juce::String headers = "Accept: application/json\r\n";
+        if (post)
+            headers << "Content-Type: application/json\r\n";
+        if (token.isNotEmpty())
+            headers << "Authorization: Bearer " << token << "\r\n";
+
+        juce::WebInputStream stream (url, post);
+        stream.withExtraHeaders (headers).withConnectionTimeout (10000);
+        if (post && method != "POST")
+            stream.withCustomRequestCommand (method);
+
+        if (! stream.connect (nullptr))
+            return r;
+        r.reached = true;
+        r.status = stream.getStatusCode();
+        r.json = juce::JSON::parse (stream.readEntireStreamAsString());
+        return r;
+    }
+
+    Response login (const juce::String& server, const juce::String& username, const juce::String& password)
+    {
+        auto* body = new juce::DynamicObject();
+        body->setProperty ("username", username.trim());
+        body->setProperty ("password", password);
+        body->setProperty ("rememberMe", true);
+        return request (server, "POST", "/api/login", {}, juce::var (body));
+    }
+
+    Response me (const juce::String& server, const juce::String& token)
+    {
+        return request (server, "GET", "/api/live/me", token);
+    }
+
+    Response searchUsers (const juce::String& server, const juce::String& token, const juce::String& query)
+    {
+        return request (server, "GET", "/api/users/search?q=" + juce::URL::addEscapeChars (query.trim(), true), token);
+    }
+
+    LicenseInfo parseLicense (const juce::var& meJson)
+    {
+        LicenseInfo l;
+        const auto lic = meJson["license"];
+        l.active = (bool) lic["active"];
+        l.until = lic["until"].isString() ? lic["until"].toString() : juce::String();
+        l.daysLeft = (int) lic["daysLeft"];
+        return l;
+    }
+
+    static juce::String daysPhrase (int n)
+    {
+        const bool singular = n % 10 == 1 && n % 100 != 11; // 1, 21, 31 dan; ostalo dana
+        return juce::String (n) + (singular ? " dan" : " dana");
+    }
+
+    juce::String describeLicense (const LicenseInfo& l)
+    {
+        if (l.until.isEmpty())
+            return "Ovaj nalog nema licencu za LeFlow Live. Javite se studiju.";
+        const auto t = juce::Time::fromISO8601 (l.until);
+        const auto date = juce::String (t.getDayOfMonth()) + ". " + juce::String (t.getMonth() + 1) + ". " + juce::String (t.getYear()) + ".";
+        if (! l.active)
+            return "Licenca je istekla " + date + juce::String::fromUTF8 (" Javite se studiju za produženje.");
+        return juce::String::fromUTF8 ("Licenca važi do ") + date + juce::String::fromUTF8 (" - još ") + daysPhrase (juce::jmax (1, l.daysLeft));
+    }
+
+    juce::String protect (const juce::String& secret)
+    {
+        if (secret.isEmpty())
+            return {};
+       #if JUCE_WINDOWS
+        const auto utf8 = secret.toStdString();
+        DATA_BLOB in { (DWORD) utf8.size(), (BYTE*) utf8.data() };
+        DATA_BLOB out {};
+        if (! CryptProtectData (&in, L"LeFlow Live", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out))
+            return {};
+        auto encoded = "dpapi:" + juce::Base64::toBase64 (out.pbData, out.cbData);
+        LocalFree (out.pbData);
+        return encoded;
+       #else
+        return secret;
+       #endif
+    }
+
+    juce::String unprotect (const juce::String& stored)
+    {
+       #if JUCE_WINDOWS
+        if (! stored.startsWith ("dpapi:"))
+            return {};
+        juce::MemoryOutputStream raw;
+        if (! juce::Base64::convertFromBase64 (raw, stored.substring (6)))
+            return {};
+        DATA_BLOB in { (DWORD) raw.getDataSize(), (BYTE*) raw.getData() };
+        DATA_BLOB out {};
+        if (! CryptUnprotectData (&in, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out))
+            return {};
+        auto text = juce::String::fromUTF8 ((const char*) out.pbData, (int) out.cbData);
+        LocalFree (out.pbData);
+        return text;
+       #else
+        return stored;
+       #endif
+    }
+}

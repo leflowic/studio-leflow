@@ -1777,6 +1777,65 @@ function RankBadge({ rank }: { rank: string }) {
   );
 }
 
+// LeFlow Live plugin licence (Super Admin only, PATCH /api/admin/users/:id/live-license).
+// The producer signs in to the plugin with this account; streaming works while
+// the date is in the future. The plugin shows the date and days left.
+function LiveLicenseControl({ userId, until }: { userId: number; until: string | null }) {
+  const { toast } = useToast();
+  const current = until ? new Date(until) : null;
+  const active = !!current && current.getTime() > Date.now();
+  const [date, setDate] = useState(current ? current.toLocaleDateString("sv-SE") : "");
+  const mutation = useMutation({
+    mutationFn: async (value: string | null) => {
+      await apiRequest("PATCH", `/api/admin/users/${userId}/live-license`, { until: value });
+    },
+    onSuccess: (_d, value) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      if (value === null) setDate("");
+      toast({ title: value ? "Licenca je sačuvana" : "Licenca je uklonjena" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Greška", description: error.message || "Licenca nije sačuvana", variant: "destructive" });
+    },
+  });
+  const quick = (months: number) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + months);
+    setDate(d.toLocaleDateString("sv-SE"));
+  };
+  return (
+    <div className="space-y-3">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <p className="text-sm font-medium">LeFlow Live licenca</p>
+          <p className="text-xs text-muted-foreground">
+            {active
+              ? `Važi do ${current!.toLocaleDateString("sr-Latn")} - plugin za prenos miksa radi.`
+              : current
+                ? `Istekla ${current.toLocaleDateString("sr-Latn")}.`
+                : "Nema licencu za plugin."}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="w-[160px]" data-testid={`input-live-license-${userId}`} />
+          <Button size="sm" onClick={() => mutation.mutate(date || null)} loading={mutation.isPending} disabled={!date}>Sačuvaj</Button>
+          {current && (
+            <Button size="sm" variant="ghost" onClick={() => mutation.mutate(null)} disabled={mutation.isPending}>Ukloni</Button>
+          )}
+        </div>
+      </div>
+      <div className="flex gap-2 text-xs">
+        <span className="text-muted-foreground">Brzo:</span>
+        {[1, 3, 12].map(m => (
+          <button key={m} type="button" className="text-primary hover:underline" onClick={() => quick(m)}>
+            {m === 1 ? "1 mesec" : m === 12 ? "1 godina" : `${m} meseca`}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function UsersTab() {
   const { toast } = useToast();
   const { user: viewerUser } = useAuth();
@@ -2246,6 +2305,8 @@ function UserDetailPanel({
                       Ovo je Super Admin nalog - prvo ukloni admin prava ispod da bi mogao da mu dodeliš ograničenu ulogu.
                     </p>
                   )}
+                  <Separator />
+                  <LiveLicenseControl userId={user.id} until={(user as any).liveLicenseUntil ?? null} />
                   <Separator />
                   <div className="flex items-center justify-between gap-4 flex-wrap">
                     <div>

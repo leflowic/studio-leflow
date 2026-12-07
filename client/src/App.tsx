@@ -203,7 +203,10 @@ function Router() {
   });
 
   // If maintenance mode is active and user is not admin, show maintenance page
-  const isMaintenanceMode = maintenanceData?.maintenanceMode && user?.role !== "admin" && !localStorage.getItem("maintenance_bypass");
+  // LeFlow Live listeners must be able to sign in during maintenance: the
+  // listener page sends them to /prijava?next=/plugin/id/<id>.
+  const signingInToLive = AUTH_PATHS.includes(location) && (new URLSearchParams(window.location.search).get("next") ?? "").startsWith("/plugin/id/");
+  const isMaintenanceMode = maintenanceData?.maintenanceMode && user?.role !== "admin" && !localStorage.getItem("maintenance_bypass") && !signingInToLive;
   
   if (isMaintenanceMode) {
     return (

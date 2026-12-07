@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "LiveStreamer.h"
+#include "SiteApi.h"
 
 // LeFlow Live: put it last on the master bus. The audio passes through
 // untouched (the studio always hears exactly what it heard before); a copy
@@ -36,14 +37,33 @@ public:
     void changeProgramName (int, const juce::String&) override {}
 
     // Nothing per-project is saved on purpose: a project reopened later must
-    // never start streaming by itself. Server/key live in global settings.
+    // never start streaming by itself, and never to last week's client. The
+    // login lives in global settings (token encrypted, see SiteApi::protect).
     void getStateInformation (juce::MemoryBlock&) override {}
     void setStateInformation (const void*, int) override {}
 
     LiveStreamer& getStreamer() { return streamer; }
 
+    // Account + chosen listeners. Message thread only; kept here (not in the
+    // editor) so closing the plugin window doesn't lose them mid-session.
+    struct Account
+    {
+        juce::String server, token;
+        SiteUser me;
+        LicenseInfo license;
+        bool licenseKnown = false;
+    };
+    Account& getAccount() { return account; }
+    std::vector<SiteUser>& getAllowed() { return allowed; }
+    void saveLogin();   // token + username -> settings
+    void clearLogin();  // logout: forget the token, stop streaming
+    void pushAllowedToStreamer();
+
 private:
     LiveStreamer streamer;
+    Account account;
+    std::vector<SiteUser> allowed;
+    std::unique_ptr<juce::PropertiesFile> settings;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LeFlowLiveProcessor)
 };

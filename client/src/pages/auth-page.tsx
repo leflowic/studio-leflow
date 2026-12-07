@@ -395,7 +395,9 @@ export default function AuthPage() {
 
   useEffect(() => {
     if (user !== null) {
-      setLocation("/");
+      // ?next=/plugin/id/abc brings the user back where they came from (same-site paths only)
+      const next = new URLSearchParams(window.location.search).get("next");
+      setLocation(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
     }
   }, [user, setLocation]);
 

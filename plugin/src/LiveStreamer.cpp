@@ -88,18 +88,18 @@ struct Net : std::enable_shared_from_this<Net>
     };
 
     LiveStreamer& owner;
-    std::string url, key;
+    std::string url, token;
 
     std::recursive_mutex m; // recursive: libdatachannel may call back on the same thread
     bool closed = false;
-    bool fatal = false; // wrong key etc: don't keep retrying
+    bool fatal = false; // login expired / no licence: don't keep retrying
     std::shared_ptr<rtc::WebSocket> ws;
     std::map<std::string, Peer> peers;
     std::string sessionId;
     std::vector<rtc::IceServer> iceServers;
     juce::int64 reconnectAt = 0;
 
-    Net (LiveStreamer& o, std::string u, std::string k) : owner (o), url (std::move (u)), key (std::move (k)) {}
+    Net (LiveStreamer& o, std::string u, std::string t) : owner (o), url (std::move (u)), token (std::move (t)) {}
 
     void connect()
     {
@@ -177,7 +177,7 @@ struct Net : std::enable_shared_from_this<Net>
         std::lock_guard<std::recursive_mutex> lock (m);
         if (closed)
             return;
-        auto msg = obj ({ { "type", "publish" }, { "key", juce::String (key) } });
+        auto msg = obj ({ { "type", "publish" }, { "token", juce::String (token) } });
         if (! sessionId.empty())
             msg.getDynamicObject()->setProperty ("id", juce::String (sessionId)); // resume: same link
         sendJson (msg);
@@ -193,6 +193,10 @@ struct Net : std::enable_shared_from_this<Net>
         // link, we come back to the same session id in a moment
         graveyard.swap (peers);
         owner.listeners = 0;
+        {
+            const juce::ScopedLock sl (owner.textLock);
+            owner.listenerNames.clear();
+        }
         reconnectAt = juce::Time::currentTimeMillis() + 3000;
         owner.setStatus (LiveStreamer::State::Reconnecting, "Veza sa serverom je prekinuta. Reprodukcija u studiju radi normalno.");
     }
@@ -216,6 +220,7 @@ struct Net : std::enable_shared_from_this<Net>
                     addIceServer (s);
             owner.setLink (msg["url"].toString());
             owner.setStatus (LiveStreamer::State::Live, {});
+            sendAllow (owner.getAllowedUsers());
         }
         else if (type == "listener-join")
         {
@@ -242,12 +247,33 @@ struct Net : std::enable_shared_from_this<Net>
         else if (type == "listeners")
         {
             owner.listeners = (int) msg["count"];
+            juce::StringArray names;
+            if (auto* list = msg["names"].getArray())
+                for (auto& n : *list)
+                    names.add (n.toString());
+            const juce::ScopedLock sl (owner.textLock);
+            owner.listenerNames = names;
         }
         else if (type == "error")
         {
             fatal = true;
+            {
+                const juce::ScopedLock sl (owner.textLock);
+                owner.errorCode = msg["code"].toString();
+            }
             owner.setStatus (LiveStreamer::State::Error, msg["error"].toString());
         }
+    }
+
+    void sendAllow (const std::vector<int>& ids)
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (closed || sessionId.empty())
+            return; // sent right after "published" anyway
+        juce::Array<juce::var> list;
+        for (int id : ids)
+            list.add (id);
+        sendJson (obj ({ { "type", "allow" }, { "users", juce::var (list) } }));
     }
 
     void addIceServer (const juce::var& s) // m held
@@ -386,7 +412,7 @@ struct LiveStreamer::Impl : private juce::Thread
     explicit Impl (LiveStreamer& o) : juce::Thread ("LeFlow Live"), owner (o) {}
     ~Impl() override { end(); }
 
-    bool begin (const juce::String& server, const juce::String& key)
+    bool begin (const juce::String& server, const juce::String& token)
     {
         end();
         int err = 0;
@@ -405,7 +431,7 @@ struct LiveStreamer::Impl : private juce::Thread
         seconds = 0.0;
         lastRate = 0.0;
 
-        net = std::make_shared<Net> (owner, toWsUrl (server), key.toStdString());
+        net = std::make_shared<Net> (owner, toWsUrl (server), token.toStdString());
         net->connect();
         startThread (juce::Thread::Priority::high);
         return true;
@@ -432,7 +458,7 @@ struct LiveStreamer::Impl : private juce::Thread
         {
             if (net->isFatal())
             {
-                owner.active = false; // wrong key etc: stop, the editor shows the error
+                owner.active = false; // login expired / no licence: stop, the editor shows why
                 return;
             }
             if (net->dueForReconnect())
@@ -558,20 +584,24 @@ void LiveStreamer::pushAudio (const float* left, const float* right, int numSamp
     fifo.finishedWrite (n1 + n2);
 }
 
-void LiveStreamer::start (const juce::String& serverUrl, const juce::String& key)
+void LiveStreamer::start (const juce::String& serverUrl, const juce::String& loginToken)
 {
-    if (key.isEmpty())
+    if (loginToken.isEmpty())
     {
-        setStatus (State::Error, "Unesite ključ za prenos.");
+        setStatus (State::Error, "Prijavite se na nalog.");
         return;
     }
     stop();
+    {
+        const juce::ScopedLock sl (textLock);
+        errorCode.clear();
+    }
     setLink ({});
     listeners = 0;
     fifo.reset();
     setStatus (State::Connecting, {});
     active = true;
-    if (! impl->begin (serverUrl, key))
+    if (! impl->begin (serverUrl, loginToken))
     {
         active = false;
         setStatus (State::Error, "Opus enkoder nije mogao da se pokrene.");
@@ -584,6 +614,10 @@ void LiveStreamer::stop()
     impl->end();
     listeners = 0;
     setLink ({});
+    {
+        const juce::ScopedLock sl (textLock);
+        listenerNames.clear();
+    }
     if (wasActive || state.load() != State::Error)
         setStatus (State::Off, {});
 }
@@ -592,6 +626,34 @@ juce::String LiveStreamer::getLink() const
 {
     const juce::ScopedLock sl (textLock);
     return link;
+}
+
+void LiveStreamer::setAllowedUsers (const std::vector<int>& userIds)
+{
+    {
+        const juce::ScopedLock sl (textLock);
+        allowedUsers = userIds;
+    }
+    if (impl->net) // message thread, like start/stop: net can't be swapped under us
+        impl->net->sendAllow (userIds);
+}
+
+std::vector<int> LiveStreamer::getAllowedUsers() const
+{
+    const juce::ScopedLock sl (textLock);
+    return allowedUsers;
+}
+
+juce::StringArray LiveStreamer::getListenerNames() const
+{
+    const juce::ScopedLock sl (textLock);
+    return listenerNames;
+}
+
+juce::String LiveStreamer::getErrorCode() const
+{
+    const juce::ScopedLock sl (textLock);
+    return errorCode;
 }
 
 juce::String LiveStreamer::getMessage() const

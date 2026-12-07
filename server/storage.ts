@@ -462,7 +462,8 @@ export interface IStorage {
   deletePostComment(commentId: number, userId: number): Promise<boolean>;
 
   // Notifications
-  createNotification(data: { userId: number; fromUserId: number; type: string; postId?: number; message: string }): Promise<Notification>;
+  createNotification(data: { userId: number; fromUserId: number; type: string; postId?: number; link?: string; message: string }): Promise<Notification>;
+  setLiveLicense(userId: number, until: Date | null): Promise<void>;
   getNotifications(userId: number): Promise<Array<Notification & { fromUsername: string | null; fromAvatarUrl: string | null }>>;
   markNotificationsRead(userId: number): Promise<void>;
   getUnreadNotificationCount(userId: number): Promise<number>;
@@ -3704,9 +3705,13 @@ export class DatabaseStorage implements IStorage {
     return result.length > 0;
   }
 
-  async createNotification(data: { userId: number; fromUserId: number; type: string; postId?: number; message: string }): Promise<Notification> {
+  async createNotification(data: { userId: number; fromUserId: number; type: string; postId?: number; link?: string; message: string }): Promise<Notification> {
     const [n] = await db.insert(notifications).values(data).returning();
     return n!;
+  }
+
+  async setLiveLicense(userId: number, until: Date | null): Promise<void> {
+    await db.update(users).set({ liveLicenseUntil: until }).where(eq(users.id, userId));
   }
 
   async getNotifications(userId: number): Promise<Array<Notification & { fromUsername: string | null; fromAvatarUrl: string | null }>> {
@@ -3718,6 +3723,7 @@ export class DatabaseStorage implements IStorage {
         fromUserId: notifications.fromUserId,
         type: notifications.type,
         postId: notifications.postId,
+        link: notifications.link,
         message: notifications.message,
         read: notifications.read,
         createdAt: notifications.createdAt,

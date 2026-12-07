@@ -1,6 +1,6 @@
 # LeFlow Live (master-bus streaming plugin)
 
-Prototype, 2026-12-07. The studio puts the **LeFlow Live** VST3 plugin last on the DAW's master bus (Cubase, FL Studio), clicks "Pokreni prenos", copies the link and sends it to a client. The client opens `studioleflow.com/plugin/id/<id>`, taps "Slušaj" and hears the mix live. Every fader or pan move in the studio reaches the client in well under a second.
+Prototype, 2026-12-07. The plugin's source, build script and installer live in their own folder, `Documents\LeFlow Live\` (see its README); `plugin/` in this repo is a synced copy for history. The studio puts the **LeFlow Live** VST3 plugin last on the DAW's master bus (Cubase, FL Studio), signs in with their **site account**, picks which site users may listen, and clicks "Pokreni prenos". Invited users get a site notification + push with the link; they open `studioleflow.com/plugin/id/<id>` **signed in**, tap "Slušaj" and hears the mix live. Every fader or pan move in the studio reaches the client in well under a second.
 
 ## Pieces
 
@@ -9,6 +9,16 @@ Prototype, 2026-12-07. The studio puts the **LeFlow Live** VST3 plugin last on t
 | Plugin | `plugin/` (C++20, JUCE 8.0.15, libdatachannel 0.24.6, Opus 1.6) | Audio passes through untouched. A copy is resampled to 48 kHz, encoded as 10 ms stereo Opus at 256 kb/s and sent over WebRTC, one peer connection per listener. |
 | Signaling | `server/live-stream.ts`, WS `/api/live` | Sessions in memory. It relays SDP offers and answers between the plugin and listeners. **Audio never passes through the server** (peer-to-peer). |
 | Player | `client/src/pages/live-listen.tsx`, route `/plugin/id/:id` | Standalone layout, placed **before** the maintenance check in `App.tsx`, so it works during maintenance. "Slušaj" unlocks audio within the tap, forces stereo in the answer SDP and asks the browser for minimum buffering (`jitterBufferTarget = 0`). It shows latency, bitrate and channel count. |
+
+## Access control (2026-12-07)
+
+- **Producer = site account + licence.** The plugin calls `POST /api/login` (same login as the site), then `GET /api/live/me` (`registerLiveRoutes` in `server/live-stream.ts`, `requireVerifiedEmail`) for the licence: `users.live_license_until` (timestamp, null = none). `liveLicense()` turns it into `{ active, until, daysLeft }`; the plugin shows "Licenca važi do ... - još N dana" and only enables "Pokreni prenos" while active. The WS `publish` message carries the JWT; the server re-checks login + licence there (`code: "login"` / `"license"` errors).
+- **Licence admin:** Korisnici tab → user → "LeFlow Live licenca" (`LiveLicenseControl` in `admin.tsx`), `PATCH /api/admin/users/:id/live-license { until: "YYYY-MM-DD" | null }`, **Super Admin only** (`requireAdmin`). The date is valid through the end of that day.
+- **Listeners = invited site users, signed in.** The plugin searches `GET /api/users/search` and sends the full list as `{type:"allow", users:[ids]}` (max 20), on every change and after every (re)connect. Each newly allowed user gets one notification per session (`type: "live"`, `link: "/plugin/id/<id>"`, real-time via `feed_notification` + push category `live`). `listen` carries the listener's JWT: no token -> `login-required` (page shows "Prijavite se", `/prijava?next=...` brings them back), not the owner and not on the list -> `not_allowed`. Removing someone from the list closes their connection right away.
+- `notifications.link` (new column) is where a notification click goes; null keeps the old `/zajednica`. `NotificationBell` uses it.
+- The plugin keeps the login token encrypted with Windows DPAPI in `%APPDATA%\Studio LeFlow\LeFlowLive.settings` (plus username / userId). The listener list is **not** saved anywhere, so a reopened project never invites last week's client.
+- `LIVE_STREAM_KEY` (the old shared key) is gone.
+- **Maintenance mode:** `/api/live/` and `/api/users/search` are in `checkMaintenanceMode`'s allowlist (the plugin needs them), and `App.tsx` lets `/prijava?next=/plugin/id/...` through the maintenance gate so invited listeners can sign in.
 
 ## Protocol
 
@@ -19,23 +29,24 @@ The message list is at the top of `server/live-stream.ts`. Offers and answers ar
 - **Studio playback never depends on the network.** `processBlock` does one lock-free copy into a FIFO (`juce::AbstractFifo`, about 1 s) and returns. If the encoder falls behind, samples are dropped from the stream, never from the DAW.
 - **Internet drop.** The plugin WebSocket closes and the plugin reconnects every 3 s with the same session id (`publish {id}`). The server keeps the session for 5 minutes (`RESUME_GRACE_MS`), listeners see "Pauzirano" and get a fresh offer when the plugin is back. The link stays the same.
 - **Server restart** ends all sessions (they are in-memory). The plugin reconnects and gets a **new** id, so the old link stops working. Fine for a prototype; persist sessions if this matters.
-- **Nothing is saved per project.** Reopening a project never starts a stream. The server URL and key are global settings in `%APPDATA%\Studio LeFlow\LeFlowLive.settings`. The key is stored in plain text there.
+- **Nothing is saved per project.** Reopening a project never starts a stream. The login is global (see above). The server URL is not in the UI; a `server` value in the settings file overrides `https://studioleflow.com` for local testing.
+- **UTF-8 text in C++:** JUCE treats a plain `const char*` as Latin-1, so every Serbian literal is `juce::String::fromUTF8 ("...")` and MSVC builds with `/utf-8`. Unwrapped literals show "vaÅ¾i" instead of "važi".
 - **TLS on Windows.** OpenSSL has no system CA store, so the plugin exports Windows' ROOT store to `%TEMP%\leflow-live-roots.pem` and passes it as `caCertificatePemFile`. Verification stays on. Never set `disableTlsVerification`, because the stream key travels over that socket.
 - **WebSocket routing.** `server/index.ts` has ONE `upgrade` dispatcher (`/api/ws` messaging, `/api/live` streaming). Two `WebSocketServer({ server, path })` instances would each reject the other's path with a 400.
 
 ## Config (Railway)
 
-- `LIVE_STREAM_KEY`: required. The plugin's "Ključ za prenos" must match it. Without it every publish gets "Prenos nije podešen na serveru."
+- No stream key: access is the producer's licence (admin) and the invite list.
 - `LIVE_TURN_URL`, `LIVE_TURN_USERNAME`, `LIVE_TURN_CREDENTIAL`: optional TURN relay. Without TURN, listeners on networks that block direct UDP (some mobile carriers, strict corporate Wi-Fi) can't connect. STUN (`stun.l.google.com`) is always sent.
 
 ## Limits
 
-- 10 listeners per session (`MAX_LISTENERS`). Each costs the studio about 260 kb/s upload, because the plugin sends one copy per listener and there is no SFU.
+- 10 simultaneous listeners per session (`MAX_LISTENERS`), 20 invited users (`MAX_ALLOWED`). Each costs the studio about 260 kb/s upload, because the plugin sends one copy per listener and there is no SFU.
 - 20 WebSocket connections per IP.
 
 ## Building the plugin
 
-See `plugin/README.md` (Serbian, for the owner). In short: build the deps with vcpkg manifest mode into `C:/lfbuild/vcpkg_installed` (outside OneDrive), then CMake + MSVC with `-DVCPKG_TARGET_TRIPLET=x64-windows-static`. The output is `LeFlow Live.vst3` plus a Standalone `.exe` for testing without a DAW.
+See `Documents\LeFlow Live\README.md` (Serbian, for the owner); `build.ps1` there builds deps, plugin and the Inno Setup installer (`dist\LeFlowLive-Setup-<ver>.exe`). In short: build the deps with vcpkg manifest mode into `C:/lfbuild/vcpkg_installed` (outside OneDrive), then CMake + MSVC with `-DVCPKG_TARGET_TRIPLET=x64-windows-static`. The output is `LeFlow Live.vst3` plus a Standalone `.exe` for testing without a DAW.
 
 ## Tested (2026-12-07)
 
@@ -44,4 +55,6 @@ See `plugin/README.md` (Serbian, for the owner). In short: build the deps with v
 - Killing the signaling server mid-stream: the plugin showed "Veza sa serverom je prekinuta. Reprodukcija u studiju radi normalno." and reconnected on its own once the server was back (new id, as expected after a restart).
 - **Not tested yet:** inside Cubase / FL Studio themselves, over the real internet / mobile networks, and a studio-side network drop with the server alive (the same-id resume path is covered by code review only).
 
-Run the smoke test: `C:/lfbuild/plugin/LeFlowLiveSmokeTest_artefacts/Release/LeFlowLiveSmokeTest.exe <server> <key> <seconds> [rate]`, then open the printed link.
+- **Access control (2026-12-07)**, real plugin code (`SiteApi` + `LiveStreamer`) against the real `live-stream.ts` with in-memory users: wrong password -> site's message; expired / missing licence -> refused with the right message; producer with licence invites `klijent` (notification row created with the link). In the browser: no login -> "Prijavite se" with `?next=`; a signed-in user not on the list -> "Ovaj prenos je samo za pozvane"; the invited user hears 439/662 Hz stereo, ~27 ms; the plugin shows "Slušaju: klijent"; removing them from the list -> "Studio vam je uklonio pristup ovom prenosu." DPAPI token round trip OK. Plugin window screenshotted (login + main screen).
+
+Run the smoke test (signs in like the plugin): `LeFlowLiveSmokeTest.exe <server> <username> <password> <seconds> [listener] [removeAfterSec]`, then open the printed link.

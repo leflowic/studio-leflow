@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useRoute } from "wouter";
-import { Headphones, Play, Square } from "lucide-react";
+import { Headphones, LogIn, Play, Square } from "lucide-react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Status, type StatusTone } from "@/components/ui/status";
 import leflowLogo from "@/assets/leflow-logo.png";
+import { getAuthToken } from "@/lib/queryClient";
 
 // LeFlow Live listener (2026-12-07): the page behind the link the studio's
 // master-bus plugin copies (studioleflow.com/plugin/id/<id>). Standalone
@@ -11,8 +13,11 @@ import leflowLogo from "@/assets/leflow-logo.png";
 // click (mobile browsers need a gesture), joins the session over
 // WS /api/live and plays the plugin's stereo Opus stream, peer-to-peer.
 // Protocol and server side: server/live-stream.ts, docs/features/live-stream.md.
+// Only signed-in users the producer invited (plus the producer) can listen:
+// the JWT goes with the "listen" message, a missing one sends them to /prijava
+// and back here via ?next=.
 
-type Phase = "idle" | "connecting" | "live" | "paused" | "ended" | "error";
+type Phase = "idle" | "connecting" | "live" | "paused" | "ended" | "error" | "login";
 
 const PHASE: Record<Phase, { tone: StatusTone; label: string }> = {
   idle: { tone: "neutral", label: "Spremno" },
@@ -21,6 +26,7 @@ const PHASE: Record<Phase, { tone: StatusTone; label: string }> = {
   paused: { tone: "pending", label: "Pauzirano" },
   ended: { tone: "neutral", label: "Prenos je završen" },
   error: { tone: "negative", label: "Greška" },
+  login: { tone: "neutral", label: "Potrebna je prijava" },
 };
 
 type Stats = { latencyMs: number | null; kbps: number | null; channels: number | null };
@@ -56,6 +62,8 @@ export default function LiveListenPage() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats>({ latencyMs: null, kbps: null, channels: null });
+  const [host, setHost] = useState<string | null>(null);
+  const signedIn = !!getAuthToken();
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -142,6 +150,12 @@ export default function LiveListenPage() {
 
   async function start() {
     if (!id) return;
+    const token = getAuthToken();
+    if (!token) {
+      setPhase("login");
+      setMessage(null);
+      return;
+    }
     activeRef.current = true;
     setPhase("connecting");
     setMessage(null);
@@ -159,12 +173,17 @@ export default function LiveListenPage() {
 
     const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/live`);
     wsRef.current = ws;
-    ws.onopen = () => ws.send(JSON.stringify({ type: "listen", id }));
+    ws.onopen = () => ws.send(JSON.stringify({ type: "listen", id, token }));
     ws.onmessage = ev => {
       let msg: any;
       try { msg = JSON.parse(ev.data); } catch { return; }
-      if (msg.type === "joined") {
+      if (msg.type === "login-required") {
+        stop();
+        setPhase("login");
+        setMessage("Prijava je istekla. Prijavite se ponovo.");
+      } else if (msg.type === "joined") {
         iceRef.current = msg.iceServers ?? [];
+        if (typeof msg.host === "string") setHost(msg.host);
         if (!msg.live) { setPhase("paused"); setMessage("Studio je trenutno van mreže. Slušanje se nastavlja čim se vrati."); }
       } else if (msg.type === "offer") {
         handleOffer(msg.sdp).catch(err => {
@@ -225,7 +244,11 @@ export default function LiveListenPage() {
           <h1 className="display-md mt-3">Slušanje uživo</h1>
           <p className="mt-4 text-muted-foreground leading-relaxed">
             Čujete miks direktno iz studija, dok se radi. Svaka izmena u miksu stiže do vas za tren.
+            {host && <> Prenos vodi <span className="text-foreground font-medium">{host}</span>.</>}
           </p>
+          {!signedIn && phase === "idle" && (
+            <p className="mt-3 text-sm text-muted-foreground">Prenos je samo za pozvane, pa je potrebna prijava na nalog.</p>
+          )}
           <p className="mt-3 text-sm text-muted-foreground inline-flex items-center gap-2">
             <Headphones className="w-4 h-4 text-primary" /> Za pravu stereo sliku koristite slušalice.
           </p>
@@ -235,6 +258,12 @@ export default function LiveListenPage() {
             {listening ? (
               <Button variant="outline" size="lg" onClick={() => { stop(); setPhase("idle"); setMessage(null); }}>
                 <Square className="w-4 h-4" /> Zaustavi
+              </Button>
+            ) : phase === "login" ? (
+              <Button asChild size="lg" data-testid="button-login">
+                <Link href={`/prijava?next=${encodeURIComponent(`/plugin/id/${id}`)}`}>
+                  <LogIn className="w-4 h-4" /> Prijavite se
+                </Link>
               </Button>
             ) : (
               <Button size="lg" onClick={start} disabled={!id} data-testid="button-listen">

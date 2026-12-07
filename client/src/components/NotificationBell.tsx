@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
-import { Bell, Heart, MessageCircle, AtSign } from "lucide-react";
+import { Bell, Heart, MessageCircle, AtSign, Radio } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { srLatn } from "date-fns/locale";
 import { Link } from "wouter";
@@ -17,6 +17,7 @@ type Notif = {
   read: boolean;
   createdAt: string;
   postId: number | null;
+  link?: string | null;
   fromUsername: string | null;
   fromAvatarUrl: string | null;
 };
@@ -25,6 +26,7 @@ const TYPE_ICON: Record<string, typeof Bell> = {
   like: Heart,
   comment: MessageCircle,
   mention: AtSign,
+  live: Radio,
 };
 
 export function NotificationBell() {
@@ -113,7 +115,7 @@ export function NotificationBell() {
               notifs.map(n => (
                 <Link
                   key={n.id}
-                  href={n.postId ? "/zajednica" : "/zajednica"}
+                  href={n.link || "/zajednica"}
                   onClick={() => setOpen(false)}
                   className={cn(
                     "relative flex items-start gap-3 px-4 py-3 hover:bg-muted/50 transition-colors border-b border-border/20 last:border-0",

@@ -50,6 +50,7 @@ import rateLimit from "express-rate-limit";
 import { fileTypeFromBuffer } from "file-type";
 import { safeFetchHtml } from "./safe-fetch";
 import { isNewsCategory, readingMinutes } from "@shared/news";
+import { registerLiveRoutes } from "./live-stream";
 import { generatePhoneCode, extractPhoneCode, hashPhone, verifyMetaSignature, parseInboundMessages, whatsappConfig, whatsappLink, PHONE_CODE_TTL_MS, SETTING_PHONE_REQUIRED } from "./phone-verify";
 
 // Rate limiters for security
@@ -410,6 +411,8 @@ async function checkMaintenanceMode(req: any, res: any, next: any) {
     '/messages',  // Messaging must work in maintenance
     '/ws',        // WebSocket auth must work in maintenance
     '/newsletter/u/', // Unsubscribe links in sent emails must always work
+    '/live/',     // LeFlow Live plugin: account + licence check (streaming works in maintenance)
+    '/users/search', // LeFlow Live plugin picks listeners (verified users only)
   ];
   
   // Check if the request is for an allowed path
@@ -2538,6 +2541,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Search users (verified users only) - MUST BE BEFORE /api/users/:id
+  registerLiveRoutes(app, { requireVerifiedEmail, requireAdmin });
+
   app.get("/api/users/search", requireVerifiedEmail, async (req, res) => {
     try {
       const { q } = req.query;

@@ -74,6 +74,7 @@ export const users = pgTable("users", {
   usernameLastChanged: timestamp("username_last_changed"),
   avatarUrl: text("avatar_url"),
   avatarFrameUntil: timestamp("avatar_frame_until"), // Studio Coins shop: oak ring around the avatar until this time
+  liveLicenseUntil: timestamp("live_license_until"), // LeFlow Live plugin licence (set in admin Korisnici); null = none
   notificationPrefs: json("notification_prefs").$type<Record<string, boolean>>(), // per-category opt-outs (see NOTIFICATION_CATEGORIES); missing key = on
   referralCode: text("referral_code").unique(), // "Pozovi prijatelja" link code, created on first request
   lastSeen: timestamp("last_seen"),
@@ -1233,6 +1234,7 @@ export const notifications = pgTable("notifications", {
   fromUserId: integer("from_user_id").references(() => users.id, { onDelete: "cascade" }),
   type: text("type").notNull(), // "like" | "comment" | "mention"
   postId: integer("post_id").references(() => posts.id, { onDelete: "cascade" }),
+  link: text("link"), // where a click goes; null = /zajednica (feed notifications)
   message: text("message").notNull(),
   read: boolean("read").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -1374,6 +1376,7 @@ export const NOTIFICATION_CATEGORIES = [
   { key: "spin", label: "Ploča dana", desc: "Uveče, ako imaš niz i još nisi zavrteo ploču." },
   { key: "challenge", label: "Izazov meseca", desc: "Nova tema i podsetnik dan pre roka." },
   { key: "rewards", label: "Nagrade i coini", desc: "Kad dobiješ coine, nov rang ili nagradu sa tabele." },
+  { key: "live", label: "Slušanje uživo", desc: "Kad te studio pozove da slušaš miks uživo." },
   { key: "weekly_report", label: "Nedeljni izveštaj", desc: "Ponedeljkom: koliko je ljudi otvorilo tvoje smart linkove (email i obaveštenje)." },
 ] as const;
 

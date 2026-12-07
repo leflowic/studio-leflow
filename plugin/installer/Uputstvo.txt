@@ -1,0 +1,70 @@
+LeFlow Live - Studio LeFlow
+===========================
+
+Plugin za master kanal: izabranim klijentima šalje stereo miks uživo, preko
+linka studioleflow.com/plugin/id/...  U studiju zvuk prolazi netaknut.
+
+
+1. PRVO POKRETANJE
+------------------
+FL Studio:  Options > Manage plugins > Find plugins
+Cubase:     Studio > VST Plug-in Manager > Rescan (ili ponovo pokrenite Cubase)
+
+LeFlow Live je među efektima (proizvođač: Studio LeFlow).
+
+
+2. PRIJAVA
+----------
+Otvorite plugin i prijavite se ISTIM podacima kao na sajtu studioleflow.com
+(email ili korisničko ime + lozinka). Prijava se pamti.
+
+Ispod imena piše do kada važi licenca, na primer:
+  "Licenca važi do 7. 1. 2027. - još 31 dan"
+Bez važeće licence dugme "Pokreni prenos" nije aktivno - javite se studiju.
+
+
+3. PRENOS
+---------
+1. Na MASTER kanalu stavite LeFlow Live kao POSLEDNJI efekat (posle limitera).
+2. U polje "Ko sme da sluša" ukucajte ime klijenta (nalog na sajtu) i
+   kliknite "Dodaj". Može više ljudi.
+3. Kliknite "Pokreni prenos". Status pređe u "Uživo" i pojavi se link.
+   Izabrani klijenti dobijaju obaveštenje na sajtu sa linkom.
+4. Po želji "Kopiraj link" i pošaljite ga i porukom.
+5. Na kraju "Zaustavi prenos".
+
+Slušati mogu SAMO izabrani, i to prijavljeni na svoj nalog. Ko otvori link
+bez prijave, dobije poziv da se prijavi; ko nije na spisku, ne može da sluša.
+Klik na "Ukloni" pored imena odmah prekida tom korisniku slušanje.
+
+Svako pokretanje pravi novi link. Projekat otvoren kasnije nikad ne pokreće
+prenos sam od sebe, i spisak slušalaca se ne pamti između sesija.
+
+
+4. PROVERA CELOG PUTA ZVUKA
+---------------------------
+1. Pustite muziku u DAW-u - mora normalno da se čuje (plugin propušta zvuk).
+2. Dodajte sebe drugim nalogom (ili klijenta) i pokrenite prenos.
+3. Na telefonu otvorite link (ili obaveštenje na sajtu), prijavite se,
+   pritisnite "Slušaj". Na telefonu "Uživo", u pluginu "Slušaju: <ime>".
+4. Sa slušalicama: pomerite instrument skroz levo u DAW-u - za manje od
+   sekunde čuje se samo levo. Promena glasnoće stiže odmah.
+5. Isključite internet dok svira: u studiju muzika svira DALJE bez prekida,
+   plugin javlja "Veza prekinuta", telefon "Pauzirano". Vratite internet -
+   za par sekundi oba se vraćaju na "Uživo", sa istim linkom.
+
+
+AKO KLIJENT NE MOŽE DA SE POVEŽE
+--------------------------------
+Neke mobilne mreže i strogi Wi-Fi blokiraju direktnu vezu (klijent ostaje
+na "Povezivanje"). Neka proba drugu mrežu (Wi-Fi umesto mobilnog ili
+obrnuto).
+
+
+OGRANIČENJA (verzija 0.2.0)
+---------------------------
+- Do 10 slušalaca istovremeno (svaki ~260 kb/s upload-a studija).
+- Novi deploy sajta prekida prenos; plugin se sam vrati, ali sa novim linkom.
+- Nalozi napravljeni samo preko Google prijave nemaju lozinku za plugin -
+  na sajtu postavite lozinku (Zaboravljena lozinka) pa se prijavite njom.
+- Samo Windows (64-bit).

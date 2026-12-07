@@ -3,6 +3,7 @@
 #include <juce_core/juce_core.h>
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <atomic>
+#include <vector>
 #include <memory>
 
 // Streams a stereo signal to listeners of studioleflow.com/plugin/id/<id>.
@@ -31,8 +32,10 @@ public:
     void pushAudio (const float* left, const float* right, int numSamples) noexcept;
 
     // control (message thread)
-    void start (const juce::String& serverUrl, const juce::String& key);
+    void start (const juce::String& serverUrl, const juce::String& loginToken);
     void stop();
+    // site users allowed to listen; sent now if live, and again on every (re)connect
+    void setAllowedUsers (const std::vector<int>& userIds);
 
     // status (any thread)
     State getState() const noexcept { return state.load(); }
@@ -40,6 +43,8 @@ public:
     bool isActive() const noexcept { return active.load(); }
     juce::String getLink() const;
     juce::String getMessage() const;
+    juce::StringArray getListenerNames() const;
+    juce::String getErrorCode() const; // "login" = token expired, "license" = no / expired licence
 
     struct Impl; // WebRTC + Opus internals, LiveStreamer.cpp
 
@@ -48,6 +53,7 @@ private:
     friend struct Net;
     void setStatus (State s, const juce::String& message);
     void setLink (const juce::String& link);
+    std::vector<int> getAllowedUsers() const;
 
     std::atomic<State> state { State::Off };
     std::atomic<int> listeners { 0 };
@@ -58,7 +64,9 @@ private:
     juce::AudioBuffer<float> fifoBuffer { 2, 48000 };
 
     mutable juce::CriticalSection textLock;
-    juce::String link, message;
+    juce::String link, message, errorCode;
+    juce::StringArray listenerNames;
+    std::vector<int> allowedUsers;
 
     std::unique_ptr<Impl> impl;
 
