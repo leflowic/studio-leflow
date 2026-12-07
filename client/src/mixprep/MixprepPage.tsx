@@ -18,8 +18,11 @@ import { SEO, SIGN_IN_PATH, SectionIndex, Up, Words, useMixprepUser, usePageMoti
 import alignImage from "./poravnanje.webp";
 import organiseImage from "./organizacija.webp";
 
-// Address of MixPrep-Setup.exe once the site hosts it. Empty = no download button yet.
-const DOWNLOAD_URL: string = "";
+// Installer, served from client/public/downloads (same name every version, so links keep working).
+// Shown to visitors with an active licence; the program itself checks the licence too.
+const DOWNLOAD_URL: string = "/downloads/MixPrep-Setup.exe";
+const DOWNLOAD_VERSION = "0.1.1";
+const DOWNLOAD_MB = "4,7";
 
 type Me = { license: { active: boolean; until: string | null } };
 
@@ -124,7 +127,12 @@ function LicenceState({ signedIn }: { signedIn: boolean }) {
         {!signedIn && <Button asChild variant="outline" className="w-full"><a href={SIGN_IN_PATH}>Prijavite se</a></Button>}
         {signedIn && !active && data && <p className="text-sm text-muted-foreground">Licenca se vezuje za vaš nalog na sajtu. Javite nam se i uključujemo je.</p>}
         {active && DOWNLOAD_URL && (
-          <Button asChild className="w-full"><a href={DOWNLOAD_URL} download><Download className="w-4 h-4" />Preuzmite za Windows</a></Button>
+          <>
+            <Button asChild className="w-full"><a href={DOWNLOAD_URL} download data-testid="button-mixprep-download"><Download className="w-4 h-4" />Preuzmite za Windows</a></Button>
+            <p className="text-sm text-muted-foreground">
+              <span className="font-mono">{DOWNLOAD_VERSION}</span> · Windows · <span className="font-mono">{DOWNLOAD_MB} MB</span>. Prijavite se u programu istim nalogom.
+            </p>
+          </>
         )}
         {active && !DOWNLOAD_URL && <p className="text-sm text-muted-foreground">Preuzimanje će se pojaviti ovde.</p>}
       </div>
