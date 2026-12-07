@@ -67,6 +67,8 @@ const TEXT = {
     losslessOff: "Opus, compressed. Lighter on the connection.",
     losslessSlow: "The connection couldn't keep up with lossless, so you're on Opus now.",
     tryAgain: "Try lossless again",
+    monitor: "Listen as",
+    monitorHint: { stereo: "The mix as it is.", mono: "Both channels on one speaker, like a phone or a club PA.", mid: "Only what is the same in both channels: center vocal, kick, bass.", side: "Only the difference between the channels: the width, reverbs, wide guitars." },
     talk: "Hold to talk", talking: "Talking...",
     talkHint: "While you hold the button, the studio hears you and the mix goes quiet on your side.",
     talkOff: "The studio has turned talkback off.",
@@ -114,6 +116,8 @@ const TEXT = {
     losslessOff: "Opus, kompresovano. Lakše za vezu.",
     losslessSlow: "Veza nije stigla lossless, pa sada slušate Opus.",
     tryAgain: "Probaj lossless ponovo",
+    monitor: "Slušaj kao",
+    monitorHint: { stereo: "Miks kakav jeste.", mono: "Oba kanala na jednom zvučniku, kao telefon ili ozvučenje u klubu.", mid: "Samo ono što je isto u oba kanala: vokal u sredini, kik, bas.", side: "Samo razlika između kanala: širina, reverbi, široke gitare." },
     talk: "Držite za razgovor", talking: "Govorite...",
     talkHint: "Dok držite dugme, studio vas čuje, a miks se kod vas utiša.",
     talkOff: "Studio je isključio razgovor.",
@@ -159,6 +163,35 @@ function readLang(): Lang | null {
 type Stats = { latencyMs: number | null; kbps: number | null; channels: number | null };
 
 const VOLUME_KEY = "flowline_volume";
+const MONITOR_KEY = "flowline_monitor";
+
+type MonitorMode = "stereo" | "mono" | "mid" | "side";
+const MONITOR_MODES: MonitorMode[] = ["stereo", "mono", "mid", "side"];
+const MONITOR_LABEL: Record<MonitorMode, string> = { stereo: "Stereo", mono: "Mono", mid: "Mid", side: "Side" };
+// [L->L, R->L, L->R, R->R]. Mono and Mid are both (L+R)/2 (a -3 dB pan law would push a
+// mastered mix over 0 dBFS and clip); Side is (L-R)/2. Both ears, like a monitor controller.
+const MONITOR_MATRIX: Record<MonitorMode, [number, number, number, number]> = {
+  stereo: [1, 0, 0, 1],
+  mono: [0.5, 0.5, 0.5, 0.5],
+  mid: [0.5, 0.5, 0.5, 0.5],
+  side: [0.5, -0.5, 0.5, -0.5],
+};
+
+type Monitor = { input: AudioNode; output: AudioNode; set: (m: MonitorMode) => void };
+
+/** 2x2 channel matrix (splitter -> 4 gains -> merger) for stereo / mono / mid / side listening. */
+function createMonitor(ctx: AudioContext, mode: MonitorMode): Monitor {
+  const split = ctx.createChannelSplitter(2);
+  const merge = ctx.createChannelMerger(2);
+  const g = [0, 1, 2, 3].map(() => ctx.createGain());
+  split.connect(g[0]!, 0); g[0]!.connect(merge, 0, 0); // L -> L
+  split.connect(g[1]!, 1); g[1]!.connect(merge, 0, 0); // R -> L
+  split.connect(g[2]!, 0); g[2]!.connect(merge, 0, 1); // L -> R
+  split.connect(g[3]!, 1); g[3]!.connect(merge, 0, 1); // R -> R
+  const set = (m: MonitorMode) => MONITOR_MATRIX[m].forEach((v, i) => g[i]!.gain.setTargetAtTime(v, ctx.currentTime, 0.01));
+  MONITOR_MATRIX[mode].forEach((v, i) => { g[i]!.gain.value = v; });
+  return { input: split, output: merge, set };
+}
 const LOSSLESS_KEY = "flowline_lossless";
 
 type LosslessOffer = { rate: number; bits: number };
@@ -262,6 +295,10 @@ export default function LiveListenPage() {
   const [sentLog, setSentLog] = useState<Array<{ text: string; at: number }>>([]);
   const [losslessOffer, setLosslessOffer] = useState<LosslessOffer | null>(null);
   const [losslessWanted, setLosslessWanted] = useState(() => localStorage.getItem(LOSSLESS_KEY) !== "0");
+  const [monitor, setMonitor] = useState<MonitorMode>(() => {
+    const v = localStorage.getItem(MONITOR_KEY) as MonitorMode | null;
+    return v && MONITOR_MODES.includes(v) ? v : "stereo";
+  });
   const [losslessActive, setLosslessActive] = useState(false);
   const [losslessFellBack, setLosslessFellBack] = useState(false);
   const [losslessLevel, setLosslessLevel] = useState<number | null>(null);
@@ -283,6 +320,11 @@ export default function LiveListenPage() {
   const pcmChannelRef = useRef<RTCDataChannel | null>(null);
   const pcmNodeRef = useRef<AudioWorkletNode | null>(null);
   const pcmGainRef = useRef<GainNode | null>(null);
+  const pcmMonitorRef = useRef<Monitor | null>(null);
+  // Opus through Web Audio, only used when the listener picks mono/mid/side
+  // (stereo keeps playing straight from the <audio> element, no extra processing)
+  const opusPathRef = useRef<{ src: MediaStreamAudioSourceNode; mon: Monitor; gain: GainNode } | null>(null);
+  const monitorRef = useRef<MonitorMode>("stereo");
   const pcmReadyRef = useRef<Promise<boolean> | null>(null);
   const pcmBytesRef = useRef(0);
   const losslessLevelRef = useRef<number | null>(null);
@@ -290,6 +332,7 @@ export default function LiveListenPage() {
   const losslessWantedRef = useRef(losslessWanted);
   const fellBackRef = useRef(false);
   losslessWantedRef.current = losslessWanted;
+  monitorRef.current = monitor;
   const talkChannelRef = useRef<RTCDataChannel | null>(null);
   const micRef = useRef<{ stream: MediaStream; node: AudioWorkletNode } | null>(null);
   const talkingRef = useRef(false);
@@ -311,11 +354,16 @@ export default function LiveListenPage() {
     const a = audioRef.current;
     if (!a) return;
     // while talking the mix goes quiet here, like studio talkback (and the mic doesn't pick it up)
-    a.muted = muted || losslessActive || talking; // Opus stays the silent fallback while lossless plays
+    const viaWebAudio = monitor !== "stereo" && !!opusPathRef.current;
+    a.muted = muted || losslessActive || talking || viaWebAudio; // Opus stays the silent fallback while lossless plays
     if (volumeSupported) a.volume = volume / 100;
     if (pcmGainRef.current) pcmGainRef.current.gain.value = muted || talking ? 0 : volume / 100;
+    if (opusPathRef.current) opusPathRef.current.gain.gain.value = viaWebAudio && !muted && !talking && !losslessActive ? volume / 100 : 0;
+    pcmMonitorRef.current?.set(monitor);
+    opusPathRef.current?.mon.set(monitor);
     localStorage.setItem(VOLUME_KEY, String(volume));
-  }, [volume, muted, volumeSupported, losslessActive, talking]);
+    localStorage.setItem(MONITOR_KEY, monitor);
+  }, [volume, muted, volumeSupported, losslessActive, talking, monitor, phase]);
 
   // session timer (a real live value)
   const listening = phase === "connecting" || phase === "live" || phase === "paused";
@@ -412,7 +460,10 @@ export default function LiveListenPage() {
         const node = new AudioWorkletNode(ctx, "flowline-pcm", { numberOfInputs: 0, outputChannelCount: [2] });
         const gain = ctx.createGain();
         gain.gain.value = muted ? 0 : volume / 100;
-        node.connect(gain).connect(ctx.destination);
+        const mon = createMonitor(ctx, monitorRef.current);
+        node.connect(mon.input);
+        mon.output.connect(gain).connect(ctx.destination);
+        pcmMonitorRef.current = mon;
         node.port.onmessage = e => {
           const m = e.data;
           if (m.type === "playing") setLosslessActive(true);
@@ -572,6 +623,28 @@ export default function LiveListenPage() {
     pcRef.current = null;
     streamRef.current?.getTracks().forEach(t => streamRef.current?.removeTrack(t));
     analysersRef.current = null;
+    opusPathRef.current?.src.disconnect();
+    opusPathRef.current?.gain.disconnect();
+    opusPathRef.current = null;
+  }
+
+  function buildOpusPath(stream: MediaStream) {
+    const ctx = ctxRef.current;
+    if (!ctx) return;
+    try {
+      opusPathRef.current?.src.disconnect();
+      opusPathRef.current?.gain.disconnect();
+      const src = ctx.createMediaStreamSource(stream);
+      const mon = createMonitor(ctx, monitorRef.current);
+      const gain = ctx.createGain();
+      gain.gain.value = 0; // the levels effect turns it on when needed
+      src.connect(mon.input);
+      mon.output.connect(gain).connect(ctx.destination);
+      opusPathRef.current = { src, mon, gain };
+    } catch (err) {
+      opusPathRef.current = null; // stereo from the element still works
+      console.error("[Live] monitor path failed", err);
+    }
   }
 
   function attachMeter(stream: MediaStream) {
@@ -603,6 +676,7 @@ export default function LiveListenPage() {
       streamRef.current?.addTrack(e.track);
       audioRef.current?.play().catch(() => {});
       attachMeter(new MediaStream([e.track]));
+      buildOpusPath(new MediaStream([e.track]));
     };
     pc.onconnectionstatechange = () => {
       if (!activeRef.current || pcRef.current !== pc) return;
@@ -869,6 +943,28 @@ export default function LiveListenPage() {
                   ) : (
                     <span className="text-xs text-muted-foreground">{t.phoneVolume}</span>
                   )}
+                </div>
+
+                <div className="pt-1">
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="text-sm font-medium">{t.monitor}</p>
+                    <div className="inline-flex rounded-lg border border-border p-0.5" role="radiogroup" aria-label={t.monitor}>
+                      {MONITOR_MODES.map(m => (
+                        <button
+                          key={m}
+                          type="button"
+                          role="radio"
+                          aria-checked={monitor === m}
+                          onClick={() => setMonitor(m)}
+                          className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors ${monitor === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                          data-testid={`monitor-${m}`}
+                        >
+                          {MONITOR_LABEL[m]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">{t.monitorHint[monitor]}</p>
                 </div>
 
                 {losslessOffer && (
