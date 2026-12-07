@@ -14,6 +14,12 @@
 //   network threads (libdatachannel) -> signaling WebSocket to the site,
 //                     one WebRTC peer connection per listener
 //
+// Lossless (0.5): every peer connection also carries a data channel "pcm".
+// When lossless is on and the listener's page asks for it, the encoder
+// thread sends 10 ms chunks of 24-bit PCM at the project's sample rate over
+// it (no resampling, no codec). Opus keeps flowing next to it, so the page
+// can fall back without a gap if the connection can't keep up.
+//
 // If the internet drops, only the network side notices: the FIFO keeps being
 // drained (packets are dropped), the WebSocket reconnects every few seconds
 // and resumes the same session id, so the client's link keeps working.
@@ -39,6 +45,10 @@ public:
     // 128000..320000; applied by the encoder within one frame
     void setBitrate (int bitsPerSecond);
     int getBitrate() const noexcept { return bitrate.load(); }
+    // full quality next to Opus: 24-bit PCM at the host rate, for listeners who ask for it
+    void setLossless (bool on);
+    bool isLossless() const noexcept { return lossless.load(); }
+    int getLosslessListenerCount() const noexcept { return losslessListeners.load(); }
     // listeners hear silence (the studio keeps hearing everything); they see "utišano"
     void setMutedForListeners (bool on);
     bool isMutedForListeners() const noexcept { return mutedForListeners.load(); }
@@ -75,11 +85,13 @@ private:
     std::atomic<double> hostSampleRate { 48000.0 };
     std::atomic<int> bitrate { 256000 };
     std::atomic<bool> mutedForListeners { false };
+    std::atomic<bool> lossless { false };
+    std::atomic<int> losslessListeners { 0 };
     std::atomic<int> commentCount { 0 };
     std::atomic<juce::int64> liveSince { 0 };
 
-    juce::AbstractFifo fifo { 48000 }; // ~1 s at 48 kHz
-    juce::AudioBuffer<float> fifoBuffer { 2, 48000 };
+    juce::AbstractFifo fifo { 96000 }; // ~1 s at 96 kHz, 2 s at 48 kHz
+    juce::AudioBuffer<float> fifoBuffer { 2, 96000 };
 
     mutable juce::CriticalSection textLock;
     juce::String link, message, errorCode;

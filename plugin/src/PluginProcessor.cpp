@@ -21,6 +21,7 @@ LeFlowLiveProcessor::LeFlowLiveProcessor()
     account.me.id = settings->getIntValue ("userId");
     settings->removeValue ("key"); // the old shared stream key is gone
     streamer.setBitrate (settings->getIntValue ("bitrate", 256000));
+    streamer.setLossless (settings->getBoolValue ("lossless", false));
     i18n::setEnglish (settings->getValue ("lang", "en") != "sr");
 }
 
@@ -92,6 +93,13 @@ void LeFlowLiveProcessor::rememberRecent (const SiteUser& user)
         arr.add (juce::var (o));
     }
     settings->setValue ("recent", juce::JSON::toString (juce::var (arr), true));
+    settings->saveIfNeeded();
+}
+
+void LeFlowLiveProcessor::saveLossless (bool on)
+{
+    streamer.setLossless (on);
+    settings->setValue ("lossless", on);
     settings->saveIfNeeded();
 }
 

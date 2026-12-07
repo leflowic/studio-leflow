@@ -4,6 +4,7 @@ import { Headphones, Languages, LogIn, MessageSquare, Play, Send, Square, Volume
 import { Button, RollLabel } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { Status, type StatusTone } from "@/components/ui/status";
 import leflowLogo from "@/assets/leflow-logo.png";
 import { getAuthToken } from "@/lib/queryClient";
@@ -23,6 +24,12 @@ import { getAuthToken } from "@/lib/queryClient";
 // first visit asks (localStorage flowline_lang), a header button switches.
 // Server errors carry a code and are translated here; the server's Serbian
 // text is only a fallback for unknown codes.
+// Lossless (0.5): the plugin also opens a data channel "pcm". When the studio
+// offers lossless and the listener wants it (default on, localStorage
+// flowline_lossless), we ask for 24-bit PCM, play it through an AudioWorklet
+// (public/flowline-pcm-worklet.js) and mute the Opus copy, which keeps
+// arriving as a fallback. Three underruns in 10 s, or the plugin saying the
+// connection is too slow, switch back to Opus without a gap.
 
 type Phase = "idle" | "connecting" | "live" | "paused" | "ended" | "error" | "login";
 
@@ -49,6 +56,11 @@ const TEXT = {
     commentPlaceholder: "Your comment",
     send: "Send", sent: "Sent",
     language: "Language", other: "Srpski",
+    lossless: "Lossless",
+    losslessHint: (bits: number, khz: string) => `Uncompressed, ${bits}-bit / ${khz} kHz. Needs a fast connection.`,
+    losslessOff: "Opus, compressed. Lighter on the connection.",
+    losslessSlow: "The connection couldn't keep up with lossless, so you're on Opus now.",
+    tryAgain: "Try lossless again",
     choose: "Choose your language", chooseSr: "Izaberite jezik",
     msg: {
       retrying: "Connection dropped, trying again.",
@@ -86,6 +98,11 @@ const TEXT = {
     commentPlaceholder: "Vaš komentar",
     send: "Pošalji", sent: "Poslato",
     language: "Jezik", other: "English",
+    lossless: "Lossless",
+    losslessHint: (bits: number, khz: string) => `Nekompresovano, ${bits}-bit / ${khz} kHz. Traži brzu vezu.`,
+    losslessOff: "Opus, kompresovano. Lakše za vezu.",
+    losslessSlow: "Veza nije stigla lossless, pa sada slušate Opus.",
+    tryAgain: "Probaj lossless ponovo",
     choose: "Choose your language", chooseSr: "Izaberite jezik",
     msg: {
       retrying: "Veza je prekinuta, pokušavamo ponovo.",
@@ -126,6 +143,32 @@ function readLang(): Lang | null {
 type Stats = { latencyMs: number | null; kbps: number | null; channels: number | null };
 
 const VOLUME_KEY = "flowline_volume";
+const LOSSLESS_KEY = "flowline_lossless";
+
+type LosslessOffer = { rate: number; bits: number };
+
+/** 24-bit little-endian interleaved stereo -> two float arrays. Header: see the plugin (16 bytes). */
+function decodePcm(buf: ArrayBuffer): { rate: number; l: Float32Array; r: Float32Array } | null {
+  const v = new DataView(buf);
+  if (buf.byteLength < 16 || v.getUint8(0) !== 0x46 || v.getUint8(1) !== 0x4c || v.getUint8(14) !== 24) return null;
+  const rate = v.getUint32(4, true);
+  const frames = v.getUint16(12, true);
+  if (buf.byteLength < 16 + frames * 6) return null;
+  const b = new Uint8Array(buf, 16);
+  const l = new Float32Array(frames);
+  const r = new Float32Array(frames);
+  for (let i = 0, k = 0; i < frames; i++) {
+    let x = b[k]! | (b[k + 1]! << 8) | (b[k + 2]! << 16);
+    if (x & 0x800000) x -= 0x1000000;
+    l[i] = x / 8388608;
+    k += 3;
+    let y = b[k]! | (b[k + 1]! << 8) | (b[k + 2]! << 16);
+    if (y & 0x800000) y -= 0x1000000;
+    r[i] = y / 8388608;
+    k += 3;
+  }
+  return { rate, l, r };
+}
 
 /** Chrome only decodes Opus in stereo when the answer asks for it. */
 function forceStereo(sdp: string): string {
@@ -201,6 +244,11 @@ export default function LiveListenPage() {
   const [comment, setComment] = useState("");
   const [sentAt, setSentAt] = useState(0);
   const [sentLog, setSentLog] = useState<Array<{ text: string; at: number }>>([]);
+  const [losslessOffer, setLosslessOffer] = useState<LosslessOffer | null>(null);
+  const [losslessWanted, setLosslessWanted] = useState(() => localStorage.getItem(LOSSLESS_KEY) !== "0");
+  const [losslessActive, setLosslessActive] = useState(false);
+  const [losslessFellBack, setLosslessFellBack] = useState(false);
+  const [losslessLevel, setLosslessLevel] = useState<number | null>(null);
   const signedIn = !!getAuthToken();
 
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -213,6 +261,16 @@ export default function LiveListenPage() {
   const ctxRef = useRef<AudioContext | null>(null);
   const analysersRef = useRef<AnalyserNode[] | null>(null);
   const meterRefs = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
+  const pcmChannelRef = useRef<RTCDataChannel | null>(null);
+  const pcmNodeRef = useRef<AudioWorkletNode | null>(null);
+  const pcmGainRef = useRef<GainNode | null>(null);
+  const pcmReadyRef = useRef<Promise<boolean> | null>(null);
+  const pcmBytesRef = useRef(0);
+  const losslessLevelRef = useRef<number | null>(null);
+  const underrunsRef = useRef<number[]>([]);
+  const losslessWantedRef = useRef(losslessWanted);
+  const fellBackRef = useRef(false);
+  losslessWantedRef.current = losslessWanted;
 
   useEffect(() => {
     document.title = "Flowline - Studio LeFlow";
@@ -228,10 +286,11 @@ export default function LiveListenPage() {
   useEffect(() => {
     const a = audioRef.current;
     if (!a) return;
-    a.muted = muted;
+    a.muted = muted || losslessActive; // Opus stays the silent fallback while lossless plays
     if (volumeSupported) a.volume = volume / 100;
+    if (pcmGainRef.current) pcmGainRef.current.gain.value = muted ? 0 : volume / 100;
     localStorage.setItem(VOLUME_KEY, String(volume));
-  }, [volume, muted, volumeSupported]);
+  }, [volume, muted, volumeSupported, losslessActive]);
 
   // session timer (a real live value)
   const listening = phase === "connecting" || phase === "live" || phase === "paused";
@@ -293,13 +352,113 @@ export default function LiveListenPage() {
         if (s.type === "candidate-pair" && s.nominated && s.currentRoundTripTime != null) rttMs = s.currentRoundTripTime * 1000;
       });
       if (codecId) channels = (report.get(codecId) as any)?.channels ?? null;
-      const latencyMs = jitterMs != null ? Math.round(jitterMs + (rttMs ?? 0) / 2 + 10) : null; // +10 ms frame
+      let latencyMs = jitterMs != null ? Math.round(jitterMs + (rttMs ?? 0) / 2 + 10) : null; // +10 ms frame
+      const pcmBytes = pcmBytesRef.current;
+      pcmBytesRef.current = 0;
+      if (pcmNodeRef.current && pcmBytes > 0) {
+        kbps = (kbps ?? 0) + (pcmBytes * 8) / 1000; // per second
+        if (losslessLevelRef.current != null) latencyMs = Math.round(losslessLevelRef.current * 1000 + (rttMs ?? 0) / 2 + 10);
+      }
       setStats({ latencyMs, kbps: kbps != null ? Math.round(kbps) : null, channels });
     }, 1000);
     return () => clearInterval(t);
   }, [phase]);
 
+  function stopLossless() {
+    pcmNodeRef.current?.port.postMessage({ type: "reset" });
+    setLosslessActive(false);
+    losslessLevelRef.current = null;
+    setLosslessLevel(null);
+  }
+
+  function requestPcm(on: boolean) {
+    const ch = pcmChannelRef.current;
+    if (ch && ch.readyState === "open") ch.send(JSON.stringify({ pcm: on }));
+  }
+
+  /** The worklet + gain node, created once per audio context. */
+  function ensurePcmPlayer(): Promise<boolean> {
+    if (pcmReadyRef.current) return pcmReadyRef.current;
+    pcmReadyRef.current = (async () => {
+      const ctx = ctxRef.current;
+      if (!ctx || !ctx.audioWorklet) return false;
+      try {
+        await ctx.audioWorklet.addModule("/flowline-pcm-worklet.js");
+        const node = new AudioWorkletNode(ctx, "flowline-pcm", { numberOfInputs: 0, outputChannelCount: [2] });
+        const gain = ctx.createGain();
+        gain.gain.value = muted ? 0 : volume / 100;
+        node.connect(gain).connect(ctx.destination);
+        node.port.onmessage = e => {
+          const m = e.data;
+          if (m.type === "playing") setLosslessActive(true);
+          else if (m.type === "stat") { losslessLevelRef.current = m.level; setLosslessLevel(m.level); }
+          else if (m.type === "underrun") {
+            const now = Date.now();
+            underrunsRef.current = [...underrunsRef.current.filter(t => now - t < 10000), now];
+            if (underrunsRef.current.length >= 3) fallBack();
+          }
+        };
+        pcmNodeRef.current = node;
+        pcmGainRef.current = gain;
+        return true;
+      } catch (err) {
+        console.error("[Live] lossless player failed", err);
+        return false;
+      }
+    })();
+    return pcmReadyRef.current;
+  }
+
+  function fallBack() {
+    fellBackRef.current = true;
+    setLosslessFellBack(true);
+    underrunsRef.current = [];
+    requestPcm(false);
+    stopLossless();
+  }
+
+  async function startLossless() {
+    if (!(await ensurePcmPlayer())) return;
+    fellBackRef.current = false;
+    setLosslessFellBack(false);
+    underrunsRef.current = [];
+    requestPcm(true);
+  }
+
+  function setupPcmChannel(ch: RTCDataChannel) {
+    if (ch.label !== "pcm") return;
+    ch.binaryType = "arraybuffer";
+    pcmChannelRef.current = ch;
+    ch.onmessage = ev => {
+      if (typeof ev.data === "string") {
+        let m: any;
+        try { m = JSON.parse(ev.data); } catch { return; }
+        if (m.type !== "lossless") return;
+        if (m.on) setLosslessOffer({ rate: Number(m.rate) || 48000, bits: Number(m.bits) || 24 });
+        else { setLosslessOffer(null); stopLossless(); }
+        if (m.reason === "slow") { fallBack(); return; }
+        if (m.on && losslessWantedRef.current && !fellBackRef.current) startLossless();
+        return;
+      }
+      const node = pcmNodeRef.current;
+      if (!node) return;
+      pcmBytesRef.current += (ev.data as ArrayBuffer).byteLength;
+      const pcm = decodePcm(ev.data as ArrayBuffer);
+      if (pcm) node.port.postMessage({ type: "pcm", rate: pcm.rate, l: pcm.l, r: pcm.r }, [pcm.l.buffer, pcm.r.buffer]);
+    };
+  }
+
+  function toggleLossless(on: boolean) {
+    setLosslessWanted(on);
+    localStorage.setItem(LOSSLESS_KEY, on ? "1" : "0");
+    if (on) startLossless();
+    else { requestPcm(false); stopLossless(); }
+  }
+
   function closePeer() {
+    pcmChannelRef.current = null;
+    stopLossless();
+    setLosslessOffer(null);
     pcRef.current?.close();
     pcRef.current = null;
     streamRef.current?.getTracks().forEach(t => streamRef.current?.removeTrack(t));
@@ -326,6 +485,7 @@ export default function LiveListenPage() {
     closePeer();
     const pc = new RTCPeerConnection({ iceServers: iceRef.current });
     pcRef.current = pc;
+    pc.ondatachannel = e => setupPcmChannel(e.channel);
     pc.ontrack = e => {
       // as little buffering as the browser allows: the point is to hear changes now
       const r = e.receiver as RTCRtpReceiver & { jitterBufferTarget?: number; playoutDelayHint?: number };
@@ -372,6 +532,11 @@ export default function LiveListenPage() {
       if (volumeSupported) audioRef.current.volume = volume / 100;
       audioRef.current.play().catch(() => {});
     }
+    try {
+      // iOS: Web Audio (lossless path) is silenced by the ring switch unless the session is "playback"
+      const session = (navigator as any).audioSession;
+      if (session) session.type = "playback";
+    } catch { /* older Safari */ }
     try {
       const Ctx = window.AudioContext ?? (window as any).webkitAudioContext;
       ctxRef.current ??= new Ctx();
@@ -595,6 +760,25 @@ export default function LiveListenPage() {
                     <span className="text-xs text-muted-foreground">{t.phoneVolume}</span>
                   )}
                 </div>
+
+                {losslessOffer && (
+                  <div className="flex items-start justify-between gap-4 pt-1">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">{t.lossless}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {losslessWanted && !losslessFellBack
+                          ? t.losslessHint(losslessOffer.bits, String(losslessOffer.rate / 1000).replace(".", lang === "sr" ? "," : "."))
+                          : losslessFellBack ? t.losslessSlow : t.losslessOff}
+                      </p>
+                      {losslessFellBack && losslessWanted && (
+                        <button type="button" onClick={() => startLossless()} className="mt-1 text-xs font-medium text-primary link-sweep" data-testid="button-lossless-retry">
+                          {t.tryAgain}
+                        </button>
+                      )}
+                    </div>
+                    <Switch checked={losslessWanted} onCheckedChange={toggleLossless} aria-label={t.lossless} data-testid="switch-lossless" />
+                  </div>
+                )}
               </div>
             )}
           </section>
@@ -623,7 +807,7 @@ export default function LiveListenPage() {
               </div>
               <div>
                 <dt className="text-muted-foreground text-xs">{t.sound}</dt>
-                <dd className="font-mono mt-1">{stats.channels === 2 ? "Stereo" : stats.channels === 1 ? "Mono" : "-"}</dd>
+                <dd className="font-mono mt-1">{losslessActive && losslessOffer ? `${losslessOffer.bits}-bit / ${String(losslessOffer.rate / 1000).replace(".", lang === "sr" ? "," : ".")}k` : stats.channels === 2 ? "Stereo" : stats.channels === 1 ? "Mono" : "-"}</dd>
               </div>
             </dl>
           )}

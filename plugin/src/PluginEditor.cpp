@@ -455,6 +455,8 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     quality256.onClick = [this] { setQuality (256000); };
     quality320.onClick = [this] { setQuality (320000); };
     styleLabel (qualityHint, fonts::ui (12.0f), palette::faint, juce::Justification::topLeft);
+    losslessToggle.setToggleState (processor.getStreamer().isLossless(), juce::dontSendNotification);
+    losslessToggle.onClick = [this] { processor.saveLossless (losslessToggle.getToggleState()); refresh(); };
 
     styleEditor (noteEditor);
     noteEditor.setFont (fonts::ui (14.0f));
@@ -479,7 +481,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
              &loginIntro, &userCaption, &passCaption, &userEditor, &passEditor, &loginButton, &loginMessage, &registerLink,
              &statusLabel, &timerLabel, &messageLabel, &linkLabel, &startButton, &stopButton, &copyButton, &muteToggle,
              &listenersCountLabel, &searchEditor, &recentRow, &allowedRows, &hintLabel,
-             &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint,
+             &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle,
              &noteEditor, &noteButton, &noteClear, &noteCurrent, &commentsCountLabel, &commentList,
              &resultRows })
         addChildComponent (c);
@@ -511,7 +513,9 @@ void LeFlowLiveEditor::applyLanguage()
     resultRows.emptyText = tr ("No user with that name", "Nema korisnika sa tim imenom");
     allowedRows.actionText = tr ("Remove", "Ukloni");
     allowedRows.emptyText = tr ("Nobody yet. Add a client above.", "Još niko. Dodajte klijenta iznad.");
-    qualityHint.setText (tr ("kb/s per listener. Slow internet in the studio: pick less. Can be changed while streaming.", "kb/s po slušaocu. Sporiji internet u studiju: izaberite manje. Menja se i tokom prenosa."), juce::dontSendNotification);
+    losslessToggle.setButtonText (tr ("Lossless, 24-bit", "Lossless, 24-bit"));
+    losslessToggle.setTooltip (tr ("Uncompressed 24-bit at the project's sample rate, for listeners on a fast connection. The others stay on the quality above.",
+                                   "Nekompresovano, 24-bit na sample rate-u projekta, za slušaoce na brzoj vezi. Ostali ostaju na kvalitetu iznad."));
     noteEditor.setTextToShowWhenEmpty (tr ("E.g. version B is up next", "Npr. sad ide verzija B"), palette::faint);
     noteButton.setButtonText (tr ("Send", "Pošalji"));
     logoutButton.setButtonText (tr ("Sign out", "Odjava"));
@@ -555,7 +559,7 @@ void LeFlowLiveEditor::showScreen()
     for (auto* c : std::initializer_list<juce::Component*> {
              &accountLabel, &licenseLabel, &logoutButton, &statusLabel, &timerLabel, &messageLabel, &linkLabel,
              &startButton, &stopButton, &copyButton, &muteToggle, &listenersCountLabel, &searchEditor, &allowedRows,
-             &hintLabel, &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &noteEditor,
+             &hintLabel, &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle, &noteEditor,
              &noteButton, &commentsCountLabel, &commentList })
         c->setVisible (in);
     updateRowLists();
@@ -869,6 +873,23 @@ void LeFlowLiveEditor::refresh()
     quality256.setToggleState (br == 256000, juce::dontSendNotification);
     quality320.setToggleState (br == 320000, juce::dontSendNotification);
 
+    // lossless: what it costs in upload, and who is on it
+    losslessToggle.setToggleState (s.isLossless(), juce::dontSendNotification);
+    if (s.isLossless())
+    {
+        const double rate = processor.getSampleRate() > 0 ? processor.getSampleRate() : 48000.0;
+        const auto mbps = juce::String (rate * 2.0 * 24.0 / 1.0e6, 1);
+        const int onIt = s.getLosslessListenerCount();
+        qualityHint.setText (i18n::english()
+                                 ? "About " + mbps + " Mb/s upload per listener. " + juce::String (onIt) + " on lossless, the rest on Opus above."
+                                 : juce::String::fromUTF8 ("Oko ") + mbps + " Mb/s upload-a po slušaocu. " + juce::String (onIt) + juce::String::fromUTF8 (" na lossless-u, ostali na Opus-u iznad."),
+                             juce::dontSendNotification);
+    }
+    else
+        qualityHint.setText (tr ("kb/s per listener. Slow internet in the studio: pick less. Changes while streaming.",
+                                 "kb/s po slušaocu. Sporiji internet u studiju: izaberite manje. Menja se i tokom prenosa."),
+                             juce::dontSendNotification);
+
     // note
     const auto note = s.getNote();
     noteCurrent.setText (note.isNotEmpty() ? tr ("On screen: ", "Na ekranu: ") + note : juce::String(), juce::dontSendNotification);
@@ -978,11 +999,11 @@ void LeFlowLiveEditor::paint (juce::Graphics& g)
     g.drawHorizontalLine (194, (float) rightX, (float) (W - pad));
     sectionLabel (g, tr ("Quality", "Kvalitet"), rightX, 210);
     g.setColour (palette::border);
-    g.drawHorizontalLine (320, (float) rightX, (float) (W - pad));
-    sectionLabel (g, tr ("Note to listeners", "Poruka slušaocima"), rightX, 336);
+    g.drawHorizontalLine (340, (float) rightX, (float) (W - pad));
+    sectionLabel (g, tr ("Note to listeners", "Poruka slušaocima"), rightX, 354);
     g.setColour (palette::border);
-    g.drawHorizontalLine (440, (float) rightX, (float) (W - pad));
-    sectionLabel (g, tr ("Comments", "Komentari"), rightX, 456);
+    g.drawHorizontalLine (448, (float) rightX, (float) (W - pad));
+    sectionLabel (g, tr ("Comments", "Komentari"), rightX, 462);
 }
 
 void LeFlowLiveEditor::resized()
@@ -1032,13 +1053,14 @@ void LeFlowLiveEditor::resized()
         b->setBounds (x, 232, segW, 32);
         x += segW + 6;
     }
-    qualityHint.setBounds (rightX, 272, rightW, 40);
-    noteEditor.setBounds (rightX, 358, rightW - 86, 38);
-    noteButton.setBounds (W - pad - 78, 358, 78, 38);
-    noteCurrent.setBounds (rightX, 404, rightW - 70, 26);
-    noteClear.setBounds (W - pad - 64, 404, 64, 26);
-    commentsCountLabel.setBounds (W - pad - 120, 452, 120, 20);
-    commentList.setBounds (rightX, 478, rightW, H - 478 - pad);
+    losslessToggle.setBounds (rightX, 272, rightW, 26);
+    qualityHint.setBounds (rightX, 302, rightW, 32);
+    noteEditor.setBounds (rightX, 374, rightW - 86, 38);
+    noteButton.setBounds (W - pad - 78, 374, 78, 38);
+    noteCurrent.setBounds (rightX, 416, rightW - 70, 26);
+    noteClear.setBounds (W - pad - 64, 416, 64, 26);
+    commentsCountLabel.setBounds (W - pad - 120, 458, 120, 20);
+    commentList.setBounds (rightX, 484, rightW, H - 484 - pad);
 
     updateRowLists();
 }

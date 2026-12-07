@@ -118,7 +118,7 @@ private:
     // stream
     juce::Label statusLabel, timerLabel, messageLabel, linkLabel;
     juce::TextButton startButton, stopButton, copyButton;
-    juce::ToggleButton muteToggle;
+    juce::ToggleButton muteToggle, losslessToggle;
 
     // listeners
     juce::Label listenersCountLabel, hintLabel;

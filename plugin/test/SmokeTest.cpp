@@ -1,3 +1,4 @@
+#include <cstdlib>
 // Headless end-to-end check of the real plugin code (SiteApi + LiveStreamer), no DAW:
 //   LeFlowLiveSmokeTest <server> <username> <password> <seconds> [listener] [removeAfterSec]
 // Signs in like the plugin, prints the licence, invites <listener> (searched by
@@ -50,6 +51,8 @@ int main (int argc, char** argv)
     LiveStreamer s;
     s.setHostSampleRate (rate);
     s.setAllowedUsers (allowed);
+    if (std::getenv ("FLOWLINE_LOSSLESS") != nullptr)
+        s.setLossless (true); // listeners who ask get 24-bit PCM next to Opus
     s.start (server, token);
 
     std::vector<float> l ((size_t) block), r ((size_t) block);
@@ -71,7 +74,7 @@ int main (int argc, char** argv)
             std::cout << "removed all listeners from the list" << std::endl;
         }
 
-        const juce::String now = "state=" + juce::String ((int) s.getState()) + " listeners=" + juce::String (s.getListenerCount())
+        const juce::String now = "state=" + juce::String ((int) s.getState()) + " listeners=" + juce::String (s.getListenerCount()) + " lossless=" + juce::String (s.getLosslessListenerCount())
                                + " names=[" + s.getListenerNames().joinIntoString (",") + "] link=" + s.getLink()
                                + " msg=" + s.getMessage() + " code=" + s.getErrorCode();
         if (now != last)

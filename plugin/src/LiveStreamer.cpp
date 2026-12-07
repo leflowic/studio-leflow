@@ -86,7 +86,12 @@ struct Net : std::enable_shared_from_this<Net>
     {
         std::shared_ptr<rtc::PeerConnection> pc;
         std::shared_ptr<rtc::Track> track;
+        std::shared_ptr<rtc::DataChannel> pcm; // lossless side channel
+        bool wantsPcm = false;                 // the page asked for it
     };
+
+    // past this much unsent data the listener's connection can't keep up
+    static constexpr size_t kPcmBacklogLimit = 1500 * 1024;
 
     LiveStreamer& owner;
     std::string url, token;
@@ -194,6 +199,7 @@ struct Net : std::enable_shared_from_this<Net>
         // link, we come back to the same session id in a moment
         graveyard.swap (peers);
         owner.listeners = 0;
+        owner.losslessListeners = 0;
         {
             const juce::ScopedLock sl (owner.textLock);
             owner.listenerNames.clear();
@@ -254,6 +260,7 @@ struct Net : std::enable_shared_from_this<Net>
             {
                 graveyard.push_back (std::move (it->second));
                 peers.erase (it);
+                countLossless();
             }
         }
         else if (type == "listeners")
@@ -363,6 +370,35 @@ struct Net : std::enable_shared_from_this<Net>
 
         std::weak_ptr<Net> weak = shared_from_this();
         std::weak_ptr<rtc::PeerConnection> weakPc = pc;
+
+        // lossless: reliable + ordered, the page keeps its own buffer
+        auto dc = pc->createDataChannel ("pcm");
+        std::weak_ptr<rtc::DataChannel> weakDc = dc;
+        dc->onOpen ([weak, weakDc]
+        {
+            auto self = weak.lock();
+            auto d = weakDc.lock();
+            if (! self || ! d)
+                return;
+            std::lock_guard<std::recursive_mutex> lock (self->m);
+            if (! self->closed)
+                self->sendLosslessState (d);
+        });
+        dc->onMessage ([weak, listenerId, weakDc] (rtc::message_variant msg)
+        {
+            auto self = weak.lock();
+            auto* text = std::get_if<std::string> (&msg);
+            if (! self || text == nullptr)
+                return;
+            const auto v = juce::JSON::parse (juce::String::fromUTF8 (text->c_str()));
+            std::lock_guard<std::recursive_mutex> lock (self->m);
+            auto it = self->peers.find (listenerId);
+            if (self->closed || it == self->peers.end() || it->second.pcm != weakDc.lock())
+                return;
+            if (v.hasProperty ("pcm"))
+                it->second.wantsPcm = (bool) v["pcm"];
+            self->countLossless();
+        });
         pc->onGatheringStateChange ([weak, weakPc, listenerId] (rtc::PeerConnection::GatheringState state)
         {
             if (state != rtc::PeerConnection::GatheringState::Complete)
@@ -382,7 +418,8 @@ struct Net : std::enable_shared_from_this<Net>
                                    { "sdp", juce::String (std::string (*desc)) } }));
         });
 
-        peers[listenerId] = Peer { pc, track };
+        peers[listenerId] = Peer { pc, track, dc, false };
+        countLossless();
         pc->setLocalDescription(); // creates the offer, starts gathering
     }
 
@@ -403,6 +440,86 @@ struct Net : std::enable_shared_from_this<Net>
                 catch (...) {}
             }
         }
+    }
+
+    // tells one page what the studio offers: {"type":"lossless","on":..,"rate":..,"bits":24}
+    void sendLosslessState (const std::shared_ptr<rtc::DataChannel>& dc, const char* reason = nullptr) // m held
+    {
+        if (! dc || ! dc->isOpen())
+            return;
+        auto o = obj ({ { "type", "lossless" }, { "on", owner.lossless.load() },
+                        { "rate", (int) std::lround (owner.hostSampleRate.load()) }, { "bits", 24 } });
+        if (reason != nullptr)
+            o.getDynamicObject()->setProperty ("reason", reason);
+        try { dc->send (juce::JSON::toString (o, true).toStdString()); }
+        catch (...) {}
+    }
+
+    void broadcastLosslessState()
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (closed)
+            return;
+        for (auto& [id, peer] : peers)
+        {
+            if (! owner.lossless.load())
+                peer.wantsPcm = false;
+            sendLosslessState (peer.pcm);
+        }
+        countLossless();
+    }
+
+    void countLossless() // m held
+    {
+        int n = 0;
+        for (auto& [id, peer] : peers)
+            n += peer.wantsPcm && peer.pcm && peer.pcm->isOpen() ? 1 : 0;
+        owner.losslessListeners = n;
+    }
+
+    bool anyoneWantsPcm()
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        for (auto& [id, peer] : peers)
+            if (peer.wantsPcm)
+                return true;
+        return false;
+    }
+
+    void sendPcm (const std::byte* data, size_t size)
+    {
+        std::lock_guard<std::recursive_mutex> lock (m);
+        if (closed)
+            return;
+        bool changed = false;
+        for (auto& [id, peer] : peers)
+        {
+            if (! peer.wantsPcm || ! peer.pcm || ! peer.pcm->isOpen())
+                continue;
+            if (peer.pcm->bufferedAmount() > kPcmBacklogLimit)
+            {
+                // their connection (or ours) can't carry it: back to Opus for them
+                peer.wantsPcm = false;
+                changed = true;
+                const bool was = owner.lossless.load();
+                sendLosslessStateOff (peer.pcm, was);
+                continue;
+            }
+            try { peer.pcm->send (data, size); }
+            catch (...) {}
+        }
+        if (changed)
+            countLossless();
+    }
+
+    void sendLosslessStateOff (const std::shared_ptr<rtc::DataChannel>& dc, bool offered) // m held
+    {
+        if (! dc || ! dc->isOpen())
+            return;
+        auto o = obj ({ { "type", "lossless" }, { "on", offered }, { "rate", (int) std::lround (owner.hostSampleRate.load()) },
+                        { "bits", 24 }, { "reason", "slow" } });
+        try { dc->send (juce::JSON::toString (o, true).toStdString()); }
+        catch (...) {}
     }
 
     bool dueForReconnect()
@@ -447,6 +564,9 @@ struct LiveStreamer::Impl : private juce::Thread
     OpusEncoder* encoder = nullptr;
     juce::LagrangeInterpolator resamplerL, resamplerR;
     std::vector<float> inL, inR, outL, outR, scratchL, scratchR;
+    std::vector<float> pcmL, pcmR;          // native-rate copy for lossless
+    std::vector<std::byte> pcmPacket;
+    uint32_t pcmSeq = 0;
     std::vector<float> interleaved = std::vector<float> (kFrameSamples * 2);
     unsigned char packet[4000];
     double seconds = 0.0, lastRate = 0.0;
@@ -470,7 +590,8 @@ struct LiveStreamer::Impl : private juce::Thread
         opus_encoder_ctl (encoder, OPUS_SET_INBAND_FEC (1));
         opus_encoder_ctl (encoder, OPUS_SET_PACKET_LOSS_PERC (5));
 
-        inL.clear(); inR.clear(); outL.clear(); outR.clear();
+        inL.clear(); inR.clear(); outL.clear(); outR.clear(); pcmL.clear(); pcmR.clear();
+        pcmSeq = 0;
         resamplerL.reset(); resamplerR.reset();
         seconds = 0.0;
         lastRate = 0.0;
@@ -513,6 +634,7 @@ struct LiveStreamer::Impl : private juce::Thread
                 wait (3);
                 continue;
             }
+            sendLossless();
             resampleTo48k();
             encodeFrames();
         }
@@ -525,7 +647,13 @@ struct LiveStreamer::Impl : private juce::Thread
             return false;
         int s1, n1, s2, n2;
         owner.fifo.prepareToRead (ready, s1, n1, s2, n2);
-        auto append = [this] (int start, int n)
+        const bool wantPcm = owner.lossless.load() && net->anyoneWantsPcm();
+        if (! wantPcm)
+        {
+            pcmL.clear();
+            pcmR.clear();
+        }
+        auto append = [this, wantPcm] (int start, int n)
         {
             if (n <= 0)
                 return;
@@ -533,11 +661,51 @@ struct LiveStreamer::Impl : private juce::Thread
             const float* r = owner.fifoBuffer.getReadPointer (1, start);
             inL.insert (inL.end(), l, l + n);
             inR.insert (inR.end(), r, r + n);
+            if (wantPcm)
+            {
+                pcmL.insert (pcmL.end(), l, l + n);
+                pcmR.insert (pcmR.end(), r, r + n);
+            }
         };
         append (s1, n1);
         append (s2, n2);
         owner.fifo.finishedRead (n1 + n2);
         return true;
+    }
+
+    // 10 ms chunks: header (16 bytes) + interleaved 24-bit little-endian
+    //   0 'F' 1 'L' 2 version=1 3 channels=2 | 4..7 sample rate | 8..11 seq | 12..13 frames | 14 bits=24 | 15 flags
+    void sendLossless()
+    {
+        const int rate = (int) std::lround (owner.hostSampleRate.load());
+        const int chunk = juce::jmax (1, rate / 100);
+        const bool silent = owner.mutedForListeners.load();
+        size_t offset = 0;
+        while (pcmL.size() - offset >= (size_t) chunk)
+        {
+            pcmPacket.resize (16 + (size_t) chunk * 6);
+            auto* p = reinterpret_cast<uint8_t*> (pcmPacket.data());
+            auto put32 = [] (uint8_t* d, uint32_t v) { d[0] = (uint8_t) v; d[1] = (uint8_t) (v >> 8); d[2] = (uint8_t) (v >> 16); d[3] = (uint8_t) (v >> 24); };
+            p[0] = 'F'; p[1] = 'L'; p[2] = 1; p[3] = 2;
+            put32 (p + 4, (uint32_t) rate);
+            put32 (p + 8, pcmSeq++);
+            p[12] = (uint8_t) chunk; p[13] = (uint8_t) (chunk >> 8);
+            p[14] = 24; p[15] = 0;
+            auto* d = p + 16;
+            for (int i = 0; i < chunk; ++i)
+            {
+                for (int ch = 0; ch < 2; ++ch)
+                {
+                    const float x = silent ? 0.0f : (ch == 0 ? pcmL : pcmR)[offset + (size_t) i];
+                    const auto v = (int32_t) std::lround (juce::jlimit (-1.0f, 1.0f, x) * 8388607.0f);
+                    *d++ = (uint8_t) v; *d++ = (uint8_t) (v >> 8); *d++ = (uint8_t) (v >> 16);
+                }
+            }
+            net->sendPcm (pcmPacket.data(), pcmPacket.size());
+            offset += (size_t) chunk;
+        }
+        pcmL.erase (pcmL.begin(), pcmL.begin() + (std::ptrdiff_t) offset);
+        pcmR.erase (pcmR.begin(), pcmR.begin() + (std::ptrdiff_t) offset);
     }
 
     void resampleTo48k()
@@ -652,6 +820,7 @@ void LiveStreamer::start (const juce::String& serverUrl, const juce::String& log
     commentCount = 0;
     setLink ({});
     listeners = 0;
+    losslessListeners = 0;
     fifo.reset();
     setStatus (State::Connecting, {});
     active = true;
@@ -667,6 +836,7 @@ void LiveStreamer::stop()
     const bool wasActive = active.exchange (false);
     impl->end();
     listeners = 0;
+    losslessListeners = 0;
     liveSince = 0;
     setLink ({});
     {
@@ -696,6 +866,13 @@ void LiveStreamer::setAllowedUsers (const std::vector<int>& userIds)
 void LiveStreamer::setBitrate (int bps)
 {
     bitrate = juce::jlimit (64000, 320000, bps);
+}
+
+void LiveStreamer::setLossless (bool on)
+{
+    lossless = on;
+    if (impl->net)
+        impl->net->broadcastLosslessState();
 }
 
 void LiveStreamer::setMutedForListeners (bool on)

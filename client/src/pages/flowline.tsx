@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { RollingDigits } from "@/components/ui/rolling-digits";
 import { Link } from "wouter";
-import { ArrowRight, Languages } from "lucide-react";
+import { ArrowRight, Download, Languages } from "lucide-react";
 import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { SectionIndex } from "@/components/home/HomeSections";
@@ -23,6 +23,11 @@ import phoneSr from "@/assets/flowline/phone-sr.webp";
 // nothing about how access is enforced beyond what users need.
 
 type PlanKey = "month" | "half" | "year";
+// installer, served from client/public/downloads (same name every version, so links keep working)
+const DOWNLOAD_URL = "/downloads/Flowline-Setup.exe";
+const DOWNLOAD_VERSION = "0.5.0";
+const DOWNLOAD_MB = "10,7";
+
 const PLANS: Record<PlanKey, { total: number; months: number }> = {
   month: { total: 5, months: 1 },
   half: { total: 27, months: 6 },
@@ -40,7 +45,7 @@ const T = {
     cta: "Get Flowline",
     ctaRoll: "$5 a month",
     how: "How it works",
-    spec: "VST3 · Windows 10 / 11 · stereo up to 320 kb/s",
+    spec: "VST3 · Windows 10 / 11 · up to 320 kb/s or lossless 24-bit",
     pluginAlt: "The Flowline plugin while streaming: one client listening, a note on their screen and a comment from them",
     phoneAlt: "The listening page on a phone: live, level meter, volume and stream details",
     stepsTitle: "Three steps, no setup on their side",
@@ -53,7 +58,7 @@ const T = {
     toolsLead: "Everything you need while someone is listening, in one window next to your mixer.",
     tools: [
       { t: "Output meter", d: "Left and right with peak hold: you see exactly what goes out to your clients." },
-      { t: "Quality from 128 to 320 kb/s", d: "Pick what your connection can carry. It changes mid-stream, no restart." },
+      { t: "From 128 kb/s to lossless", d: "Pick what your connection can carry, up to uncompressed 24-bit at the project's sample rate. It changes mid-stream, no restart." },
       { t: "Mute for listeners", d: "Checking something they shouldn't hear yet? Mute them for a moment. The stream stays open and nothing changes in the studio." },
       { t: "Note to listeners", d: "Put a line on their screen, like \"Version B is up next\"." },
       { t: "Comments", d: "Clients answer from their phone and it lands in the plugin, with their name and the time." },
@@ -70,7 +75,7 @@ const T = {
     includes: [
       "Unlimited streaming time",
       "Up to 10 listeners per session",
-      "Quality up to 320 kb/s, stereo",
+      "Up to 320 kb/s, or lossless 24-bit",
       "Every update, as it comes out",
       "Help from the studio, in English or Serbian",
     ],
@@ -97,6 +102,8 @@ const T = {
       { t: "Remove anyone, instantly", d: "Take someone off the list and their audio stops right away." },
       { t: "The session comes first", d: "If the internet drops, playback in the studio carries on as normal and the stream reconnects by itself." },
     ],
+    download: "Download the installer",
+    downloadNote: "The plugin works once your licence is on. Without one it only shows the sign-in.",
     reqTitle: "What you need",
     req: [
       ["Format", "VST3, 64-bit"],
@@ -111,7 +118,7 @@ const T = {
       { q: "How do I get a licence?", a: "Pick a plan and send a request. Within 24h you get the payment details, and the licence is switched on for your studioleflow.com account." },
       { q: "Why so cheap?", a: "Because it's not our business, it's our tool. We use Flowline in our own sessions, and the price covers what it costs to keep it running for everyone." },
       { q: "How big is the delay?", a: "Usually a fraction of a second, depending on the connection. Plenty for judging a mix together, not meant for recording along." },
-      { q: "Is the sound compressed?", a: "Yes, with a high-quality stereo codec at up to 320 kb/s. Flowline is for listening together. Final files still go out as WAV." },
+      { q: "Is the sound compressed?", a: "Only if you want it to be. By default it goes out as high-quality stereo at up to 320 kb/s. Turn on lossless and listeners on a fast connection get the mix uncompressed, 24-bit at the project's sample rate. If their connection can't keep up, they drop back to the compressed version without a gap." },
       { q: "Does it change my sound in the studio?", a: "No. Flowline passes the audio through untouched and only sends a copy to your listeners." },
     ],
     endTitle: "Bring your client into the room.",
@@ -124,7 +131,7 @@ const T = {
     cta: "Nabavite Flowline",
     ctaRoll: "$5 mesečno",
     how: "Kako radi",
-    spec: "VST3 · Windows 10 / 11 · stereo do 320 kb/s",
+    spec: "VST3 · Windows 10 / 11 · do 320 kb/s ili lossless 24-bit",
     pluginAlt: "Flowline plugin tokom prenosa: jedan klijent sluša, poruka na njegovom ekranu i njegov komentar",
     phoneAlt: "Stranica za slušanje na telefonu: uživo, merač, jačina zvuka i podaci o prenosu",
     stepsTitle: "Tri koraka, klijent ništa ne podešava",
@@ -137,7 +144,7 @@ const T = {
     toolsLead: "Sve što vam treba dok neko sluša, u jednom prozoru pored miksete.",
     tools: [
       { t: "Merač izlaza", d: "Levo i desno, sa zadržavanjem vrha: vidite tačno šta ide klijentima." },
-      { t: "Kvalitet od 128 do 320 kb/s", d: "Izaberite koliko vaša veza može da nosi. Menja se tokom prenosa, bez ponovnog pokretanja." },
+      { t: "Od 128 kb/s do lossless-a", d: "Izaberite koliko vaša veza može da nosi, sve do nekompresovanog 24-bit zvuka na sample rate-u projekta. Menja se tokom prenosa, bez ponovnog pokretanja." },
       { t: "Utišaj za slušaoce", d: "Proveravate nešto što još ne treba da čuju? Utišajte ih na trenutak. Prenos ostaje otvoren, a u studiju se ništa ne menja." },
       { t: "Poruka slušaocima", d: "Ispišite im red na ekranu, npr. „Sad ide verzija B“." },
       { t: "Komentari", d: "Klijenti odgovaraju sa telefona i to stiže u plugin, sa imenom i vremenom." },
@@ -154,7 +161,7 @@ const T = {
     includes: [
       "Neograničeno vreme prenosa",
       "Do 10 slušalaca po sesiji",
-      "Kvalitet do 320 kb/s, stereo",
+      "Do 320 kb/s ili lossless 24-bit",
       "Svako ažuriranje, čim izađe",
       "Pomoć iz studija, na srpskom ili engleskom",
     ],
@@ -181,6 +188,8 @@ const T = {
       { t: "Uklonite bilo koga, odmah", d: "Skinite nekog sa liste i zvuk mu staje istog trenutka." },
       { t: "Sesija je na prvom mestu", d: "Ako internet pukne, reprodukcija u studiju ide normalno, a prenos se sam ponovo poveže." },
     ],
+    download: "Preuzmite installer",
+    downloadNote: "Plugin radi kad vam je licenca uključena. Bez nje prikazuje samo prijavu.",
     reqTitle: "Šta vam treba",
     req: [
       ["Format", "VST3, 64-bit"],
@@ -195,7 +204,7 @@ const T = {
       { q: "Kako dobijam licencu?", a: "Izaberite period i pošaljite upit. U roku od 24h dobijate podatke za uplatu, a licenca se uključuje na vašem nalogu na studioleflow.com." },
       { q: "Zašto je tako jeftino?", a: "Zato što nam ovo nije posao, nego alat. Flowline koristimo na svojim sesijama, a cena pokriva ono što košta da radi za sve." },
       { q: "Koliko je kašnjenje?", a: "Obično delić sekunde, zavisno od veze. Sasvim dovoljno da zajedno ocenjujete miks, nije namenjeno snimanju uz prenos." },
-      { q: "Da li je zvuk kompresovan?", a: "Jeste, kvalitetnim stereo kodekom do 320 kb/s. Flowline je za zajedničko slušanje. Finalni fajlovi i dalje idu kao WAV." },
+      { q: "Da li je zvuk kompresovan?", a: "Samo ako to želite. Podrazumevano ide kao kvalitetan stereo do 320 kb/s. Uključite lossless i slušaoci na brzoj vezi dobijaju miks nekompresovan, 24-bit na sample rate-u projekta. Ako im veza ne stiže, prelaze na kompresovanu verziju bez prekida." },
       { q: "Da li menja moj zvuk u studiju?", a: "Ne. Flowline propušta zvuk netaknut i samo šalje kopiju vašim slušaocima." },
     ],
     endTitle: "Uvedite klijenta u studio.",
@@ -260,6 +269,9 @@ export default function FlowlinePage() {
                 {ctaButton}
                 <a href="#kako" className="link-sweep text-sm font-medium w-fit">{t.how}</a>
                 <a href="#cena" className="link-sweep text-sm font-medium w-fit">{lang === "sr" ? "Cena" : "Pricing"}</a>
+                <a href={DOWNLOAD_URL} download className="link-sweep text-sm font-medium w-fit inline-flex items-center gap-1.5" data-testid="link-flowline-download-hero">
+                  <Download className="w-4 h-4" /> {lang === "sr" ? "Preuzmi" : "Download"}
+                </a>
               </div>
               <p className="mt-8 font-mono text-xs text-muted-foreground">{t.spec}</p>
             </div>
@@ -478,6 +490,17 @@ export default function FlowlinePage() {
                 </div>
               ))}
             </dl>
+            <div className="mt-8">
+              <a href={DOWNLOAD_URL} download data-testid="button-flowline-download">
+                <Button variant="outline" size="lg" tabIndex={-1}>
+                  <Download className="w-4 h-4" /> {t.download}
+                </Button>
+              </a>
+              <p className="mt-3 text-sm text-muted-foreground">
+                <span className="font-mono">{DOWNLOAD_VERSION}</span> · Windows · <span className="font-mono">{DOWNLOAD_MB} MB</span>
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">{t.downloadNote}</p>
+            </div>
           </div>
           <div>
             <SectionIndex n={7} />

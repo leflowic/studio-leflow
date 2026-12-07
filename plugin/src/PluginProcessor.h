@@ -67,6 +67,7 @@ public:
     std::vector<SiteUser> getRecent() const;
     void rememberRecent (const SiteUser&);
     void saveBitrate (int bps);
+    void saveLossless (bool on);
 
     // output level (what the clients get), read + reset by the editor
     float takePeak (int channel) noexcept { return peaks[channel & 1].exchange (0.0f); }
