@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { RollingDigits } from "@/components/ui/rolling-digits";
 import { Link } from "wouter";
 import { ArrowRight, Languages } from "lucide-react";
 import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { SectionIndex } from "@/components/home/HomeSections";
+import leflowLogo from "@/assets/leflow-logo.png";
 import pluginEn from "@/assets/flowline/plugin-en.webp";
 import pluginSr from "@/assets/flowline/plugin-sr.webp";
 import phoneEn from "@/assets/flowline/phone-en.webp";
@@ -14,8 +16,18 @@ import phoneSr from "@/assets/flowline/phone-sr.webp";
 // choice is shared with the listener page (localStorage flowline_lang).
 // Screenshots are real captures of the plugin and the listener page
 // (client/src/assets/flowline, retake them when the UI changes).
-// Copy rules: no prices (licence = "request access"), no vendor or protocol
-// names, nothing about how access is enforced beyond what users need.
+// Prices (owner, 2026-12-07): the one place on the site that shows prices -
+// the Flowline licence only, never studio services. $5/month is the owner's
+// anchor; 6 months and a year are discounted. The pitch: the money keeps the
+// servers, the site and the plugin running. No vendor or protocol names,
+// nothing about how access is enforced beyond what users need.
+
+type PlanKey = "month" | "half" | "year";
+const PLANS: Record<PlanKey, { total: number; months: number }> = {
+  month: { total: 5, months: 1 },
+  half: { total: 27, months: 6 },
+  year: { total: 48, months: 12 },
+};
 
 type Lang = "en" | "sr";
 const LANG_KEY = "flowline_lang";
@@ -25,8 +37,8 @@ const T = {
     other: "Srpski",
     h1: "Your mix, live, in your client's headphones.",
     lead: "Flowline sits on the master bus and streams what you hear to the clients you pick. They press Listen on their phone and hear every move you make, in stereo, while you work.",
-    cta: "Request access",
-    ctaRoll: "Reply within 24h",
+    cta: "Get Flowline",
+    ctaRoll: "$5 a month",
     how: "How it works",
     spec: "VST3 · Windows 10 / 11 · stereo up to 320 kb/s",
     pluginAlt: "The Flowline plugin while streaming: one client listening, a note on their screen and a comment from them",
@@ -47,6 +59,29 @@ const T = {
       { t: "Comments", d: "Clients answer from their phone and it lands in the plugin, with their name and the time." },
       { t: "Recent clients", d: "The people you work with most are one click away. Each one shows if they are listening right now." },
     ],
+    priceTitle: "Five dollars. That's what it takes to keep it on.",
+    priceLead: "No tiers, no counting hours, no cap on how long you stream. What you pay keeps the servers, the site and the plugin running. That's the whole deal.",
+    plans: { month: "Monthly", half: "6 months", year: "Yearly" },
+    per: { month: "/ month", half: "/ 6 months", year: "/ year" },
+    perMonth: (m: string) => `$${m} a month`,
+    save: (n: number) => `you save $${n}`,
+    best: "best value",
+    noRenew: "pay month by month, nothing renews by itself",
+    includes: [
+      "Unlimited streaming time",
+      "Up to 10 listeners per session",
+      "Quality up to 320 kb/s, stereo",
+      "Every update, as it comes out",
+      "Help from the studio, in English or Serbian",
+    ],
+    priceNote: "Send a request: within 24h you get the payment details and we switch your licence on.",
+    receipt: {
+      title: "Receipt",
+      plan: { month: "Flowline, 1 month", half: "Flowline, 6 months", year: "Flowline, 12 months" },
+      lines: [["Servers that carry your stream", "included"], ["Keeping the site running", "included"], ["Plugin updates", "included"], ["Support from the studio", "included"], ["Profit", "not the point"]] as [string, string][],
+      total: "Total",
+      thanks: "Thanks for keeping the lights on.",
+    },
     clientTitle: "A page, not an app",
     clientLead: "Your client opens the link, signs in and presses Listen. That's it.",
     client: [
@@ -73,20 +108,21 @@ const T = {
     ],
     faqTitle: "Questions",
     faq: [
-      { q: "How do I get a licence?", a: "The licence is tied to your studioleflow.com account. Send us a request and you get an exact offer within 24h." },
+      { q: "How do I get a licence?", a: "Pick a plan and send a request. Within 24h you get the payment details, and the licence is switched on for your studioleflow.com account." },
+      { q: "Why so cheap?", a: "Because it's not our business, it's our tool. We use Flowline in our own sessions, and the price covers what it costs to keep it running for everyone." },
       { q: "How big is the delay?", a: "Usually a fraction of a second, depending on the connection. Plenty for judging a mix together, not meant for recording along." },
       { q: "Is the sound compressed?", a: "Yes, with a high-quality stereo codec at up to 320 kb/s. Flowline is for listening together. Final files still go out as WAV." },
       { q: "Does it change my sound in the studio?", a: "No. Flowline passes the audio through untouched and only sends a copy to your listeners." },
     ],
     endTitle: "Bring your client into the room.",
-    endLead: "Without them having to be there.",
+    endLead: "Without them having to be there. For five dollars a month.",
   },
   sr: {
     other: "English",
     h1: "Vaš miks, uživo, u slušalicama klijenta.",
     lead: "Flowline stoji na master kanalu i šalje ono što čujete klijentima koje izaberete. Oni na telefonu pritisnu Slušaj i čuju svaki vaš potez, u stereu, dok radite.",
-    cta: "Zatražite pristup",
-    ctaRoll: "Odgovor u 24h",
+    cta: "Nabavite Flowline",
+    ctaRoll: "$5 mesečno",
     how: "Kako radi",
     spec: "VST3 · Windows 10 / 11 · stereo do 320 kb/s",
     pluginAlt: "Flowline plugin tokom prenosa: jedan klijent sluša, poruka na njegovom ekranu i njegov komentar",
@@ -107,6 +143,29 @@ const T = {
       { t: "Komentari", d: "Klijenti odgovaraju sa telefona i to stiže u plugin, sa imenom i vremenom." },
       { t: "Nedavni klijenti", d: "Ljudi sa kojima najčešće radite su na jedan klik. Kod svakog piše da li trenutno sluša." },
     ],
+    priceTitle: "Pet dolara. Toliko košta da sve radi.",
+    priceLead: "Bez paketa, bez brojanja sati, bez ograničenja koliko dugo emitujete. Ono što platite održava servere, sajt i plugin. To je ceo dogovor.",
+    plans: { month: "Mesečno", half: "6 meseci", year: "Godišnje" },
+    per: { month: "/ mesec", half: "/ 6 meseci", year: "/ godina" },
+    perMonth: (m: string) => `$${m.replace(".", ",")} mesečno`,
+    save: (n: number) => `ušteda $${n}`,
+    best: "najisplativije",
+    noRenew: "plaćate mesec po mesec, ništa se ne obnavlja samo",
+    includes: [
+      "Neograničeno vreme prenosa",
+      "Do 10 slušalaca po sesiji",
+      "Kvalitet do 320 kb/s, stereo",
+      "Svako ažuriranje, čim izađe",
+      "Pomoć iz studija, na srpskom ili engleskom",
+    ],
+    priceNote: "Pošaljite upit: u roku od 24h dobijate podatke za uplatu i uključujemo vam licencu.",
+    receipt: {
+      title: "Račun",
+      plan: { month: "Flowline, 1 mesec", half: "Flowline, 6 meseci", year: "Flowline, 12 meseci" },
+      lines: [["Serveri koji nose prenos", "uključeno"], ["Održavanje sajta", "uključeno"], ["Ažuriranja plugina", "uključeno"], ["Podrška iz studija", "uključeno"], ["Zarada", "nije poenta"]] as [string, string][],
+      total: "Ukupno",
+      thanks: "Hvala što nam pomažete da sve radi.",
+    },
     clientTitle: "Stranica, ne aplikacija",
     clientLead: "Klijent otvori link, prijavi se i pritisne Slušaj. To je sve.",
     client: [
@@ -133,13 +192,14 @@ const T = {
     ],
     faqTitle: "Pitanja",
     faq: [
-      { q: "Kako dobijam licencu?", a: "Licenca je vezana za vaš nalog na studioleflow.com. Pošaljite upit i tačnu ponudu dobijate u roku od 24h." },
+      { q: "Kako dobijam licencu?", a: "Izaberite period i pošaljite upit. U roku od 24h dobijate podatke za uplatu, a licenca se uključuje na vašem nalogu na studioleflow.com." },
+      { q: "Zašto je tako jeftino?", a: "Zato što nam ovo nije posao, nego alat. Flowline koristimo na svojim sesijama, a cena pokriva ono što košta da radi za sve." },
       { q: "Koliko je kašnjenje?", a: "Obično delić sekunde, zavisno od veze. Sasvim dovoljno da zajedno ocenjujete miks, nije namenjeno snimanju uz prenos." },
       { q: "Da li je zvuk kompresovan?", a: "Jeste, kvalitetnim stereo kodekom do 320 kb/s. Flowline je za zajedničko slušanje. Finalni fajlovi i dalje idu kao WAV." },
       { q: "Da li menja moj zvuk u studiju?", a: "Ne. Flowline propušta zvuk netaknut i samo šalje kopiju vašim slušaocima." },
     ],
     endTitle: "Uvedite klijenta u studio.",
-    endLead: "A da ne mora da dođe.",
+    endLead: "A da ne mora da dođe. Za pet dolara mesečno.",
   },
 } as const;
 
@@ -154,6 +214,11 @@ function readLang(): Lang {
 export default function FlowlinePage() {
   const [lang, setLang] = useState<Lang>(readLang);
   const t = T[lang];
+  const [plan, setPlan] = useState<PlanKey>("year");
+  const chosen = PLANS[plan];
+  const monthly = chosen.total / chosen.months;
+  const saved = PLANS.month.total * chosen.months - chosen.total;
+  const today = new Date().toLocaleDateString(lang === "sr" ? "sr-Latn" : "en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
   const switchLang = () => {
     const next: Lang = lang === "en" ? "sr" : "en";
     setLang(next);
@@ -173,7 +238,7 @@ export default function FlowlinePage() {
     <div lang={lang === "sr" ? "sr-Latn" : "en"}>
       <SEO
         title="Flowline - live mix streaming plugin | Studio LeFlow"
-        description="Flowline is a VST3 plugin for the master bus that streams your mix live, in stereo, to the clients you pick. They listen on their phone, invite only."
+        description="Flowline is a VST3 plugin for the master bus that streams your mix live, in stereo, to the clients you pick. They listen on their phone, invite only. $5 a month."
         canonicalUrl="https://studioleflow.com/flowline"
         keywords={["flowline", "vst3 live streaming", "stream mix to client", "remote mix review", "studio leflow plugin"]}
       />
@@ -194,6 +259,7 @@ export default function FlowlinePage() {
               <div className="mt-9 flex flex-col sm:flex-row sm:items-center gap-5">
                 {ctaButton}
                 <a href="#kako" className="link-sweep text-sm font-medium w-fit">{t.how}</a>
+                <a href="#cena" className="link-sweep text-sm font-medium w-fit">{lang === "sr" ? "Cena" : "Pricing"}</a>
               </div>
               <p className="mt-8 font-mono text-xs text-muted-foreground">{t.spec}</p>
             </div>
@@ -258,11 +324,108 @@ export default function FlowlinePage() {
         </div>
       </section>
 
-      {/* 03 the client's side */}
+      {/* 03 price */}
+      <section id="cena" className="scroll-mt-24 px-4 md:px-6 py-20 md:py-28">
+        <div className="max-w-6xl mx-auto">
+          <SectionIndex n={3} />
+          <h2 className="heading-md max-w-3xl">{t.priceTitle}</h2>
+          <p className="mt-4 text-lg text-muted-foreground max-w-2xl">{t.priceLead}</p>
+
+          <div className="mt-12 grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-12 lg:gap-20 items-start">
+            <div>
+              {/* period */}
+              <div role="radiogroup" aria-label={t.plans.month} className="inline-grid grid-cols-3 rounded-lg border border-border/70 p-1 bg-muted/30">
+                {(Object.keys(PLANS) as PlanKey[]).map(k => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={plan === k}
+                    onClick={() => setPlan(k)}
+                    data-testid={`button-plan-${k}`}
+                    className={`rounded-md px-4 sm:px-5 py-2 text-sm font-medium transition-colors duration-150 ${plan === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    {t.plans[k]}
+                  </button>
+                ))}
+              </div>
+
+              {/* price */}
+              <div className="mt-10 flex items-end gap-3">
+                <span className="font-display font-semibold tracking-tight leading-none text-[5.5rem] md:text-[7.5rem]">
+                  $<RollingDigits value={chosen.total} />
+                </span>
+                <span className="mb-3 md:mb-5 text-lg text-muted-foreground">{t.per[plan]}</span>
+              </div>
+              <p className="mt-4 font-mono text-sm text-muted-foreground h-5">
+                {plan === "month" ? t.noRenew : <>{t.perMonth(monthly.toFixed(2).replace(/\.00$/, ""))} · <span className="text-primary">{t.save(saved)}</span>{plan === "year" && <> · {t.best}</>}</>}
+              </p>
+
+              <ul className="mt-10 border-t border-border/70 divide-y divide-border/70 max-w-lg">
+                {t.includes.map(line => (
+                  <li key={line} className="py-3.5 flex items-baseline gap-4">
+                    <span aria-hidden className="h-px w-4 shrink-0 translate-y-[-0.25em] bg-primary" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-10">{ctaButton}</div>
+              <p className="mt-4 text-sm text-muted-foreground max-w-md">{t.priceNote}</p>
+            </div>
+
+            {/* receipt: what the money is for */}
+            <figure
+              aria-label={t.receipt.title}
+              className="relative mx-auto w-full max-w-sm lg:rotate-1 bg-card border border-border/70 rounded-t-xl px-5 sm:px-7 pt-8 pb-12 text-sm"
+              style={{
+                // torn bottom edge
+                WebkitMask: "conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%",
+                mask: "conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%",
+              }}
+            >
+              <div className="text-center">
+                <img src={leflowLogo} alt="" className="h-7 w-auto mx-auto dark:invert select-none" draggable={false} />
+                <p className="mt-3 tracking-[0.25em] text-xs uppercase font-semibold">Studio LeFlow</p>
+                <p className="mt-1 text-muted-foreground text-xs">studioleflow.com · <span className="font-mono">{today}</span></p>
+              </div>
+              <div className="my-5 border-t border-dashed border-border" />
+              <p className="flex justify-between gap-4 font-semibold">
+                <span>{t.receipt.plan[plan]}</span>
+                <span className="font-mono">${chosen.total}.00</span>
+              </p>
+              <div className="my-5 border-t border-dashed border-border" />
+              <dl className="space-y-2.5">
+                {t.receipt.lines.map(([k, v], i) => (
+                  <div key={k} className="flex items-baseline gap-2">
+                    <dt className="min-w-0">{k}</dt>
+                    <span aria-hidden className="flex-1 min-w-3 border-b border-dotted border-muted-foreground/40 translate-y-[-0.3em]" />
+                    <dd className={`shrink-0 ${i === t.receipt.lines.length - 1 ? "text-primary" : "text-muted-foreground"}`}>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="my-5 border-t border-dashed border-border" />
+              <p className="flex justify-between items-baseline text-base font-semibold">
+                <span className="uppercase tracking-widest text-sm">{t.receipt.total}</span>
+                <span className="font-mono">$<RollingDigits value={`${chosen.total}.00`} /></span>
+              </p>
+              <p className="mt-8 text-center text-xs text-muted-foreground">{t.receipt.thanks}</p>
+              {/* barcode: the plan's own digits, so it changes with the plan */}
+              <div aria-hidden className="mt-5 flex justify-center items-end gap-[2px] h-9">
+                {`${chosen.total}${chosen.months}0712${chosen.total * 7}`.split("").flatMap((d, i) => [Number(d) % 3 + 1, ((Number(d) + i) % 2) + 1]).map((w, i) => (
+                  <span key={i} className={i % 2 ? "h-full" : "h-full bg-foreground/80"} style={{ width: w }} />
+                ))}
+              </div>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      {/* 04 the client's side */}
       <section className="px-4 md:px-6 py-20 md:py-28">
         <div className="max-w-6xl mx-auto grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-12 md:gap-20 items-center">
           <div>
-            <SectionIndex n={3} />
+            <SectionIndex n={4} />
             <h2 className="heading-md">{t.clientTitle}</h2>
             <p className="mt-4 text-lg text-muted-foreground">{t.clientLead}</p>
             <ul className="mt-8 border-t border-border/70 divide-y divide-border/70">
@@ -285,10 +448,10 @@ export default function FlowlinePage() {
         </div>
       </section>
 
-      {/* 04 privacy */}
+      {/* 05 privacy */}
       <section className="border-t border-border/60 px-4 md:px-6 py-20 md:py-28">
         <div className="max-w-6xl mx-auto">
-          <SectionIndex n={4} />
+          <SectionIndex n={5} />
           <h2 className="heading-md">{t.privateTitle}</h2>
           <div className="mt-12 grid md:grid-cols-3 md:divide-x divide-border/70 border-y border-border/70">
             {t.private.map(p => (
@@ -301,11 +464,11 @@ export default function FlowlinePage() {
         </div>
       </section>
 
-      {/* 05 requirements + 06 faq */}
+      {/* 06 requirements + 07 faq */}
       <section className="bg-muted/30 px-4 md:px-6 py-20 md:py-28">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-16">
           <div>
-            <SectionIndex n={5} />
+            <SectionIndex n={6} />
             <h2 className="heading-sm">{t.reqTitle}</h2>
             <dl className="mt-8 border-t border-border/70 divide-y divide-border/70">
               {t.req.map(([k, v]) => (
@@ -317,7 +480,7 @@ export default function FlowlinePage() {
             </dl>
           </div>
           <div>
-            <SectionIndex n={6} />
+            <SectionIndex n={7} />
             <h2 className="heading-sm">{t.faqTitle}</h2>
             <dl className="mt-8 border-t border-border/70 divide-y divide-border/70">
               {t.faq.map(f => (

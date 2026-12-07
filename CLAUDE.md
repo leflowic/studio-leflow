@@ -184,7 +184,7 @@ The owner explicitly dislikes these patterns. Never introduce them:
 - Exceptions: game rules players need (1 second clip, number of listens), honest "the wheel's sectors don't show the odds" disclaimer, and the privacy section, which names data *categories* (not vendors). The internal mechanics stay documented only in CLAUDE.md / `docs/features/`.
 
 **Copy rules (owner decisions — hard constraints):**
-- **Never show prices anywhere.** Pricing questions are answered with "pošaljite upit — tačna ponuda u roku od 24h."
+- **Never show prices anywhere.** Pricing questions are answered with "pošaljite upit — tačna ponuda u roku od 24h." **Sole exception (owner, 2026-12-07): the Flowline plugin licence on `/flowline`** - $5 / month, $27 / 6 months, $48 / year, pitched as "what it costs to keep it running". Studio services still never show prices.
 - **Revision policy is exactly 2 free revisions for every service** — home, usluge, team, FAQ, terms, and the FAQPage structured data in `SEO.tsx` must all agree. Never claim unlimited revisions.
 
 **Auth middleware hierarchy:**
