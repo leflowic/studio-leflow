@@ -24,7 +24,7 @@ When they need more (email, uploads, notifications, admin view), add it to the S
 3. `npm run check`, `npm test`, `git diff --stat` (only those folders + nothing else), read the server code, try `/mixprep` locally, then commit + push.
 
 ## Licence
-`users.mixprep_license_until` (schema + `runMigrations`). No admin UI yet - add a control next to the Flowline licence in Korisnici when MixPrep launches.
+`users.mixprep_license_until` (schema + `runMigrations`). Set in admin Korisnici -> user -> **Dozvole** -> "MixPrep licenca" (date, "+1 mesec", Sačuvaj, Ukloni), `PATCH /api/admin/users/:id/mixprep-license` (`requireAdmin`, site-owned route in `routes.ts`). Admin tools that need the developer's routes (e.g. releasing a computer, usage) wait for their delivery and get their UI on our side.
 
 ## Launch state
 `/mixprep` renders "Stranica nije pronađena" (noindex) for everyone except Super Admin until the developer removes that gate on the owner's word. Not in the navbar, sitemap or `seo-meta.ts` yet - add those at launch.

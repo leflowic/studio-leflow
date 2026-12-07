@@ -1785,6 +1785,47 @@ function RankBadge({ rank }: { rank: string }) {
 // Flowline plugin licence (Super Admin only, PATCH /api/admin/users/:id/live-license).
 // The producer signs in to the plugin with this account; streaming works while
 // the date is in the future. The plugin shows the date and days left.
+// MixPrep licence (Super Admin only, PATCH /api/admin/users/:id/mixprep-license). The MixPrep
+// plugin reads it through the sandbox SDK (docs/features/mixprep.md).
+function MixprepLicenseControl({ userId, until }: { userId: number; until: string | null }) {
+  const { toast } = useToast();
+  const current = until ? new Date(until) : null;
+  const active = !!current && current.getTime() > Date.now();
+  const [date, setDate] = useState(current ? current.toLocaleDateString("sv-SE") : "");
+  const mutation = useMutation({
+    mutationFn: async (value: string | null) => {
+      await apiRequest("PATCH", `/api/admin/users/${userId}/mixprep-license`, { until: value });
+    },
+    onSuccess: (_d, value) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      if (value === null) setDate("");
+      toast({ title: value ? "MixPrep licenca je sačuvana" : "MixPrep licenca je uklonjena" });
+    },
+    onError: (error: Error) => toast({ title: "Greška", description: error.message || "Licenca nije sačuvana", variant: "destructive" }),
+  });
+  const plusMonth = () => {
+    const base = active ? new Date(current!) : new Date();
+    base.setMonth(base.getMonth() + 1);
+    setDate(base.toLocaleDateString("sv-SE"));
+  };
+  return (
+    <div className="flex items-start justify-between gap-4 flex-wrap">
+      <div>
+        <p className="text-sm font-medium">MixPrep licenca</p>
+        <p className="text-xs text-muted-foreground">
+          {active ? `Važi do ${current!.toLocaleDateString("sr-Latn")}.` : current ? `Istekla ${current.toLocaleDateString("sr-Latn")}.` : "Nema licencu za MixPrep."}
+        </p>
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="w-[160px]" aria-label="MixPrep licenca do" data-testid={`input-mixprep-license-${userId}`} />
+        <Button variant="outline" onClick={plusMonth}>+1 mesec</Button>
+        <Button onClick={() => mutation.mutate(date || null)} loading={mutation.isPending} disabled={!date}>Sačuvaj</Button>
+        {current && <Button variant="ghost" onClick={() => mutation.mutate(null)} disabled={mutation.isPending}>Ukloni</Button>}
+      </div>
+    </div>
+  );
+}
+
 function LiveLicenseControl({ userId, until, trialStartedAt, deviceBoundAt }: { userId: number; until: string | null; trialStartedAt?: string | null; deviceBoundAt?: string | null }) {
   const { toast } = useToast();
   const unbind = useMutation({
@@ -2338,6 +2379,8 @@ function UserDetailPanel({
                   )}
                   <Separator />
                   <LiveLicenseControl userId={user.id} until={(user as any).liveLicenseUntil ?? null} trialStartedAt={(user as any).liveTrialStartedAt ?? null} deviceBoundAt={(user as any).liveDeviceHash ? (user as any).liveDeviceBoundAt ?? null : null} />
+                  <Separator />
+                  <MixprepLicenseControl userId={user.id} until={(user as any).mixprepLicenseUntil ?? null} />
                   <Separator />
                   <div className="flex items-center justify-between gap-4 flex-wrap">
                     <div>

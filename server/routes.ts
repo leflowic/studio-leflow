@@ -2588,6 +2588,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerMixprep(mixprepRouter, createMixprepSdk({ requireVerifiedEmail, requireAdmin }));
   app.use("/api/mixprep", mixprepRouter);
 
+  // MixPrep licence (site-owned, Super Admin only) - the SDK's license() reads it
+  app.patch("/api/admin/users/:id/mixprep-license", requireAdmin, async (req, res) => {
+    try {
+      const userId = Number.parseInt(req.params.id ?? "", 10);
+      if (!Number.isInteger(userId)) return res.status(400).json({ error: "Nevažeći korisnik." });
+      const raw = req.body?.until;
+      let until: Date | null = null;
+      if (raw !== null && raw !== undefined && raw !== "") {
+        if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return res.status(400).json({ error: "Nevažeći datum." });
+        until = new Date(`${raw}T23:59:59`);
+        if (Number.isNaN(until.getTime())) return res.status(400).json({ error: "Nevažeći datum." });
+      }
+      if (!(await storage.getUser(userId))) return res.status(404).json({ error: "Korisnik nije pronađen." });
+      await storage.setMixprepLicense(userId, until);
+      res.json({ mixprepLicenseUntil: until ? until.toISOString() : null });
+    } catch (err) {
+      console.error("[MixPrep] set licence failed", err);
+      res.status(500).json({ error: "Greška na serveru." });
+    }
+  });
+
   app.get("/api/users/search", requireVerifiedEmail, async (req, res) => {
     try {
       const { q } = req.query;

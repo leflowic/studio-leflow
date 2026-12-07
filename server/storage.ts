@@ -468,6 +468,7 @@ export interface IStorage {
   // Notifications
   createNotification(data: { userId: number; fromUserId: number; type: string; postId?: number; link?: string; message: string }): Promise<Notification>;
   setLiveLicense(userId: number, until: Date | null): Promise<void>;
+  setMixprepLicense(userId: number, until: Date | null): Promise<void>;
   /** Starts the one-time Flowline trial; null if this account already had a trial or any licence. */
   /**
    * Starts the one-time Flowline trial. Refused ("device" / "taken" / "network") when the computer, its hardware
@@ -3755,6 +3756,10 @@ export class DatabaseStorage implements IStorage {
 
   async setLiveLicense(userId: number, until: Date | null): Promise<void> {
     await db.update(users).set({ liveLicenseUntil: until }).where(eq(users.id, userId));
+  }
+
+  async setMixprepLicense(userId: number, until: Date | null): Promise<void> {
+    await db.update(users).set({ mixprepLicenseUntil: until }).where(eq(users.id, userId));
   }
 
   async startLiveTrial(
