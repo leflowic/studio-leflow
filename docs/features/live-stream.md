@@ -34,6 +34,14 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## Language (2026-12-07)
+
+The plugin and the listener page are **English by default, Serbian on request** (owner's call; an exception to the site-wide "Serbian copy" rule, because Flowline clients may be abroad). Both ask on first use: the plugin shows an English / Srpski screen until settings `lang` is set; the page shows a picker until `localStorage flowline_lang` is set. A header button switches later.
+- Plugin: `src/I18n.h`, `tr ("English", "Srpski")` everywhere (both halves are UTF-8 literals). Fixed texts are set in `applyLanguage()` so a switch updates them in place.
+- The site's own API messages are Serbian, so in English the plugin maps by HTTP status / WS error `code` instead of showing the server's text (`SiteApi::Response::errorText`, `LiveStreamer` `error`).
+- **Every WS `error` carries a `code`** (`login`, `license`, `busy`, `not_live`, `not_allowed`, `removed`, `full`); the listener page translates by code and only falls back to the server's Serbian `error` for an unknown code. Add a code (and both translations in `TEXT` in `live-listen.tsx`) for any new error.
+- Not translated: the site invite notification and the `/prijava` page a signed-out listener is sent to (the site is Serbian).
+
 ## Protocol
 
 The message list is at the top of `server/live-stream.ts`. Offers and answers are **complete SDP** (non-trickle: ICE gathering finishes before the send). This is simpler and costs one round trip at join time, not audio latency.

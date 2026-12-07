@@ -41,7 +41,8 @@ import type { User } from "@shared/schema";
 //   listener -> {type:"comment", text}                  max 300 chars, one per 3 s
 //   server   -> {type:"offer", sdp}
 //   listener -> {type:"answer", sdp} / {type:"retry"}
-//   server   -> {type:"paused"} / {type:"resumed"} / {type:"ended"} / {type:"error", error, code?}
+//   server   -> {type:"paused"} / {type:"resumed"} / {type:"ended"} / {type:"error", error, code}
+//               codes: login, license, busy, not_live, not_allowed, removed, full (clients translate by code)
 //
 // Docs: docs/features/live-stream.md
 
@@ -162,7 +163,7 @@ async function setAllowed(s: Session, raw: unknown) {
   // someone taken off the list stops hearing the mix right away
   for (const [lid, l] of s.listeners) {
     if (l.userId !== s.ownerId && !next.has(l.userId)) {
-      send(l.ws, { type: "error", code: "not_allowed", error: "Studio vam je uklonio pristup ovom prenosu." });
+      send(l.ws, { type: "error", code: "removed", error: "Studio vam je uklonio pristup ovom prenosu." });
       l.ws.close();
       s.listeners.delete(lid);
       send(s.publisher, { type: "listener-leave", listener: lid });
@@ -184,7 +185,7 @@ export function createLiveStreamServer(): WebSocketServer {
   wss.on("connection", (ws: WebSocket, req: IncomingMessage) => {
     const ip = getTrustedClientIp(req) ?? "unknown";
     if ((connectionsPerIp.get(ip) ?? 0) >= MAX_CONNECTIONS_PER_IP) {
-      send(ws, { type: "error", error: "Previše otvorenih veza." });
+      send(ws, { type: "error", code: "busy", error: "Previše otvorenih veza." });
       ws.close();
       return;
     }
@@ -274,7 +275,7 @@ export function createLiveStreamServer(): WebSocketServer {
       if (msg.type === "listen" && role === null) {
         const s = typeof msg.id === "string" ? sessions.get(msg.id) : undefined;
         if (!s) {
-          send(ws, { type: "error", error: "Prenos nije aktivan. Proverite link ili sačekajte da studio pokrene prenos." });
+          send(ws, { type: "error", code: "not_live", error: "Prenos nije aktivan. Proverite link ili sačekajte da studio pokrene prenos." });
           return;
         }
         role = "pending";
@@ -291,7 +292,7 @@ export function createLiveStreamServer(): WebSocketServer {
         }
         if (s.listeners.size >= MAX_LISTENERS) {
           role = null;
-          send(ws, { type: "error", error: "Prenos trenutno sluša najveći broj ljudi. Pokušajte malo kasnije." });
+          send(ws, { type: "error", code: "full", error: "Prenos trenutno sluša najveći broj ljudi. Pokušajte malo kasnije." });
           return;
         }
         if (ws.readyState !== WebSocket.OPEN || !sessions.has(s.id)) return;

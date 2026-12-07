@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
 #include "FlowlineLookAndFeel.h"
+#include "I18n.h"
 
 // A clickable list of site users (search results / chosen listeners).
 class UserRows : public juce::Component
@@ -92,6 +93,9 @@ private:
     void removeListener (const SiteUser&);
     void updateRowLists();
     void setQuality (int bps);
+    void applyLanguage();   // (re)sets every fixed text in the current language
+    void chooseLanguage (bool english);
+    bool choosingLanguage() const;
 
     FlowlineLookAndFeel lnf;
     LeFlowLiveProcessor& processor;
@@ -99,20 +103,21 @@ private:
 
     // header
     juce::Label accountLabel, licenseLabel;
-    juce::TextButton logoutButton { "Odjava" };
+    juce::TextButton logoutButton, languageButton;
+
+    // first start: pick a language
+    juce::TextButton englishButton { "English" }, serbianButton { "Srpski" };
 
     // sign-in screen
     juce::Label loginIntro, userCaption, passCaption, loginMessage;
     juce::TextEditor userEditor, passEditor;
-    juce::TextButton loginButton { "Prijavi se" };
+    juce::TextButton loginButton;
     juce::HyperlinkButton registerLink;
     bool loginBusy = false;
 
     // stream
     juce::Label statusLabel, timerLabel, messageLabel, linkLabel;
-    juce::TextButton startButton { "Pokreni prenos" };
-    juce::TextButton stopButton { "Zaustavi" };
-    juce::TextButton copyButton { "Kopiraj" };
+    juce::TextButton startButton, stopButton, copyButton;
     juce::ToggleButton muteToggle;
 
     // listeners
@@ -130,7 +135,7 @@ private:
     juce::TextButton quality128 { "128" }, quality192 { "192" }, quality256 { "256" }, quality320 { "320" };
     juce::Label qualityHint, noteCurrent, commentsCountLabel;
     juce::TextEditor noteEditor;
-    juce::TextButton noteButton, noteClear { "Ukloni" };
+    juce::TextButton noteButton, noteClear;
     CommentList commentList;
 
     int statusLevel = 0;

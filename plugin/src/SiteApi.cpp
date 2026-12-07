@@ -1,4 +1,5 @@
 #include "SiteApi.h"
+#include "I18n.h"
 
 #if JUCE_WINDOWS
  #include <windows.h>
@@ -21,15 +22,18 @@ namespace SiteApi
     juce::String Response::errorText() const
     {
         if (! reached)
-            return "Server nije dostupan. Proverite internet vezu.";
-        if (auto* o = json.getDynamicObject())
-            if (o->hasProperty ("error") && json["error"].toString().isNotEmpty())
-                return json["error"].toString(); // the site already sends friendly Serbian messages
-        if (status == 401 || status == 403)
-            return "Prijava nije uspela.";
+            return tr ("Can't reach the server. Check your internet connection.", "Server nije dostupan. Proverite internet vezu.");
+        if (! i18n::english())
+            if (auto* o = json.getDynamicObject())
+                if (o->hasProperty ("error") && json["error"].toString().isNotEmpty())
+                    return json["error"].toString(); // the site already sends friendly Serbian messages
+        if (status == 401)
+            return tr ("Sign-in failed. Check your email or username and password.", "Prijava nije uspela.");
+        if (status == 403)
+            return tr ("This account can't sign in here yet. Confirm your email on the site, or contact the studio.", "Prijava nije uspela.");
         if (status == 429)
-            return juce::String::fromUTF8 ("Previše pokušaja. Sačekajte malo pa pokušajte ponovo.");
-        return juce::String::fromUTF8 ("Greška na serveru. Pokušajte ponovo.");
+            return tr ("Too many attempts. Wait a little and try again.", "Previše pokušaja. Sačekajte malo pa pokušajte ponovo.");
+        return tr ("Server error. Please try again.", "Greška na serveru. Pokušajte ponovo.");
     }
 
     Response request (const juce::String& server, const juce::String& method, const juce::String& path,
@@ -98,8 +102,16 @@ namespace SiteApi
     juce::String describeLicense (const LicenseInfo& l)
     {
         if (l.until.isEmpty())
-            return "Ovaj nalog nema licencu za Flowline. Javite se studiju.";
+            return tr ("This account has no Flowline licence. Contact the studio.", "Ovaj nalog nema licencu za Flowline. Javite se studiju.");
         const auto t = juce::Time::fromISO8601 (l.until);
+        if (i18n::english())
+        {
+            const auto day = juce::String (t.getDayOfMonth()) + " " + t.getMonthName (true) + " " + juce::String (t.getYear());
+            if (! l.active)
+                return "Licence expired on " + day + ". Contact the studio to renew.";
+            const int n = juce::jmax (1, l.daysLeft);
+            return "Licence valid until " + day + " - " + juce::String (n) + (n == 1 ? " day left" : " days left");
+        }
         const auto date = juce::String (t.getDayOfMonth()) + ". " + juce::String (t.getMonth() + 1) + ". " + juce::String (t.getYear()) + ".";
         if (! l.active)
             return "Licenca je istekla " + date + juce::String::fromUTF8 (" Javite se studiju za produženje.");

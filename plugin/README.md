@@ -10,6 +10,10 @@ Flowline je VST3 plugin za master kanal. Izabranim klijentima šalje stereo miks
 4. **Pokreni prenos**: izabrani dobijaju obaveštenje na sajtu (i push na telefonu) sa linkom.
 5. Slušati mogu **samo izabrani, prijavljeni na svoj nalog**. Ko otvori link bez prijave, dobija poziv da se prijavi i vraća se na prenos. Ko nije na spisku, ne može da sluša. „Ukloni“ odmah prekida slušanje.
 
+## Jezik
+
+Plugin i stranica za slušanje su na engleskom, a srpski je izbor. Pri prvom pokretanju plugin pita „English / Srpski“, a isto pita i stranica pri prvom otvaranju linka. Kasnije se jezik menja dugmetom gore desno. Izbor se pamti posebno na računaru producenta i u browseru klijenta.
+
 ## Šta još ima u pluginu
 
 - **Izlaz ka slušaocima**: merač levo/desno pokazuje šta tačno ide klijentima (crveno = preblizu 0 dB).

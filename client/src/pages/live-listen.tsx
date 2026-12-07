@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useRoute } from "wouter";
-import { Headphones, LogIn, MessageSquare, Play, Send, Square, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Headphones, Languages, LogIn, MessageSquare, Play, Send, Square, Volume1, Volume2, VolumeX } from "lucide-react";
 import { Button, RollLabel } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -19,18 +19,109 @@ import { getAuthToken } from "@/lib/queryClient";
 // and back here via ?next=.
 // Player (0.4): volume + mute (remembered), L/R level meter of what actually
 // arrives, session timer, the studio's note, and comments back to the studio.
+// Language (owner, 2026-12-07): English by default, Serbian on request. The
+// first visit asks (localStorage flowline_lang), a header button switches.
+// Server errors carry a code and are translated here; the server's Serbian
+// text is only a fallback for unknown codes.
 
 type Phase = "idle" | "connecting" | "live" | "paused" | "ended" | "error" | "login";
 
-const PHASE: Record<Phase, { tone: StatusTone; label: string }> = {
-  idle: { tone: "neutral", label: "Spremno" },
-  connecting: { tone: "pending", label: "Povezivanje" },
-  live: { tone: "live", label: "Uživo" },
-  paused: { tone: "pending", label: "Pauzirano" },
-  ended: { tone: "neutral", label: "Prenos je završen" },
-  error: { tone: "negative", label: "Greška" },
-  login: { tone: "neutral", label: "Potrebna je prijava" },
+type Lang = "en" | "sr";
+const LANG_KEY = "flowline_lang";
+
+const TEXT = {
+  en: {
+    phase: { idle: "Ready", connecting: "Connecting", live: "Live", paused: "Paused", ended: "Stream ended", error: "Error", login: "Sign-in required" },
+    title: "Live listening",
+    intro: "You hear the mix straight from the studio, while it's being made. Every change in the mix reaches you in a moment.",
+    hostLead: "Streamed by",
+    headphones: "Use headphones for a true stereo image.",
+    inviteOnly: "This stream is for invited listeners only, so you need to sign in.",
+    listen: "Listen", stop: "Stop", signIn: "Sign in",
+    duration: "Stream duration",
+    mute: "Mute", unmute: "Unmute", volume: "Volume",
+    phoneVolume: "Use your phone's buttons to set the volume.",
+    studioMuted: "The studio has muted the stream for now.",
+    note: "Note from the studio",
+    latency: "Latency", bitrate: "Bitrate", sound: "Sound",
+    commentTitle: "Comment for the studio",
+    commentHint: "Goes straight to the producer, in the plugin. For example: vocal a bit louder.",
+    commentPlaceholder: "Your comment",
+    send: "Send", sent: "Sent",
+    language: "Language", other: "Srpski",
+    choose: "Choose your language", chooseSr: "Izaberite jezik",
+    msg: {
+      retrying: "Connection dropped, trying again.",
+      expired: "Your sign-in has expired. Please sign in again.",
+      offline: "The studio is offline right now. Listening resumes as soon as it's back.",
+      browser: "This browser can't play the stream. Try a recent Chrome or Safari.",
+      ended: "The studio has stopped the stream.",
+      failed: "Couldn't connect.",
+      closed: "Lost the connection to the server. Press Listen to reconnect.",
+      login: "Your sign-in has expired. Please sign in again.",
+      license: "The studio's licence is not active.",
+      busy: "Too many open connections.",
+      not_live: "The stream isn't live. Check the link or wait for the studio to start it.",
+      not_allowed: "This stream is for invited listeners only. Ask the studio to add you.",
+      removed: "The studio has removed your access to this stream.",
+      full: "The stream has the maximum number of listeners right now. Try again a little later.",
+    },
+  },
+  sr: {
+    phase: { idle: "Spremno", connecting: "Povezivanje", live: "Uživo", paused: "Pauzirano", ended: "Prenos je završen", error: "Greška", login: "Potrebna je prijava" },
+    title: "Slušanje uživo",
+    intro: "Čujete miks direktno iz studija, dok se radi. Svaka izmena u miksu stiže do vas za tren.",
+    hostLead: "Prenos vodi",
+    headphones: "Za pravu stereo sliku koristite slušalice.",
+    inviteOnly: "Prenos je samo za pozvane, pa je potrebna prijava na nalog.",
+    listen: "Slušaj", stop: "Zaustavi", signIn: "Prijavite se",
+    duration: "Trajanje prenosa",
+    mute: "Isključi zvuk", unmute: "Uključi zvuk", volume: "Jačina zvuka",
+    phoneVolume: "Jačinu podesite dugmićima na telefonu.",
+    studioMuted: "Studio je privremeno utišao prenos.",
+    note: "Poruka iz studija",
+    latency: "Kašnjenje", bitrate: "Protok", sound: "Zvuk",
+    commentTitle: "Komentar za studio",
+    commentHint: "Stiže producentu odmah, u plugin. Na primer: vokal malo glasnije.",
+    commentPlaceholder: "Vaš komentar",
+    send: "Pošalji", sent: "Poslato",
+    language: "Jezik", other: "English",
+    choose: "Choose your language", chooseSr: "Izaberite jezik",
+    msg: {
+      retrying: "Veza je prekinuta, pokušavamo ponovo.",
+      expired: "Prijava je istekla. Prijavite se ponovo.",
+      offline: "Studio je trenutno van mreže. Slušanje se nastavlja čim se vrati.",
+      browser: "Ovaj pregledač ne može da pusti prenos. Probajte noviji Chrome ili Safari.",
+      ended: "Studio je zaustavio prenos.",
+      failed: "Povezivanje nije uspelo.",
+      closed: "Veza sa serverom je prekinuta. Pritisnite Slušaj da se ponovo povežete.",
+      login: "Prijava je istekla. Prijavite se ponovo.",
+      license: "Licenca studija nije aktivna.",
+      busy: "Previše otvorenih veza.",
+      not_live: "Prenos nije aktivan. Proverite link ili sačekajte da studio pokrene prenos.",
+      not_allowed: "Ovaj prenos je samo za pozvane. Zamolite studio da vas doda.",
+      removed: "Studio vam je uklonio pristup ovom prenosu.",
+      full: "Prenos trenutno sluša najveći broj ljudi. Pokušajte malo kasnije.",
+    },
+  },
+} as const;
+
+type MsgKey = keyof (typeof TEXT)["en"]["msg"];
+/** A message key, or raw server text for an error code we don't know. */
+type Message = { key: MsgKey } | { raw: string };
+
+const PHASE_TONE: Record<Phase, StatusTone> = {
+  idle: "neutral", connecting: "pending", live: "live", paused: "pending", ended: "neutral", error: "negative", login: "neutral",
 };
+
+function readLang(): Lang | null {
+  try {
+    const v = localStorage.getItem(LANG_KEY);
+    return v === "en" || v === "sr" ? v : null;
+  } catch {
+    return null;
+  }
+}
 
 type Stats = { latencyMs: number | null; kbps: number | null; channels: number | null };
 
@@ -80,15 +171,21 @@ function formatElapsed(ms: number) {
   return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
 }
 
-function formatClock(at: number) {
-  return new Date(at).toLocaleTimeString("sr-Latn", { hour: "2-digit", minute: "2-digit" });
+function formatClock(at: number, lang: Lang) {
+  return new Date(at).toLocaleTimeString(lang === "sr" ? "sr-Latn" : "en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
 export default function LiveListenPage() {
   const [, params] = useRoute("/flowline/:id");
   const id = params?.id ?? "";
   const [phase, setPhase] = useState<Phase>("idle");
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [lang, setLang] = useState<Lang | null>(readLang);
+  const t = TEXT[lang ?? "en"];
+  const chooseLang = (l: Lang) => {
+    setLang(l);
+    try { localStorage.setItem(LANG_KEY, l); } catch { /* private mode: ask again next time */ }
+  };
   const [stats, setStats] = useState<Stats>({ latencyMs: null, kbps: null, channels: null });
   const [host, setHost] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -243,7 +340,7 @@ export default function LiveListenPage() {
       if (pc.connectionState === "connected") { setPhase("live"); setMessage(null); }
       if (pc.connectionState === "failed") {
         setPhase("connecting");
-        setMessage("Veza je prekinuta, pokušavamo ponovo.");
+        setMessage({ key: "retrying" });
         setTimeout(() => wsRef.current?.send(JSON.stringify({ type: "retry" })), 1000);
       }
     };
@@ -293,19 +390,19 @@ export default function LiveListenPage() {
       if (msg.type === "login-required") {
         stop();
         setPhase("login");
-        setMessage("Prijava je istekla. Prijavite se ponovo.");
+        setMessage({ key: "expired" });
       } else if (msg.type === "joined") {
         iceRef.current = msg.iceServers ?? [];
         if (typeof msg.host === "string") setHost(msg.host);
         if (typeof msg.startedAt === "number") setStartedAt(msg.startedAt);
         setNote(typeof msg.note === "string" ? msg.note : "");
         setStudioMuted(msg.muted === true);
-        if (!msg.live) { setPhase("paused"); setMessage("Studio je trenutno van mreže. Slušanje se nastavlja čim se vrati."); }
+        if (!msg.live) { setPhase("paused"); setMessage({ key: "offline" }); }
       } else if (msg.type === "offer") {
         handleOffer(msg.sdp).catch(err => {
           console.error("[Live] offer failed", err);
           setPhase("error");
-          setMessage("Ovaj pregledač ne može da pusti prenos. Probajte noviji Chrome ili Safari.");
+          setMessage({ key: "browser" });
         });
       } else if (msg.type === "note") {
         setNote(typeof msg.text === "string" ? msg.text : "");
@@ -316,7 +413,7 @@ export default function LiveListenPage() {
       } else if (msg.type === "paused") {
         closePeer();
         setPhase("paused");
-        setMessage("Studio je trenutno van mreže. Slušanje se nastavlja čim se vrati.");
+        setMessage({ key: "offline" });
       } else if (msg.type === "resumed") {
         setPhase("connecting");
         setMessage(null);
@@ -324,12 +421,12 @@ export default function LiveListenPage() {
         activeRef.current = false;
         closePeer();
         setPhase("ended");
-        setMessage("Studio je zaustavio prenos.");
+        setMessage({ key: "ended" });
       } else if (msg.type === "error") {
         activeRef.current = false;
         closePeer();
         setPhase("error");
-        setMessage(msg.error || "Povezivanje nije uspelo.");
+        setMessage(typeof msg.code === "string" && msg.code in TEXT.en.msg ? { key: msg.code as MsgKey } : msg.error ? { raw: String(msg.error) } : { key: "failed" });
       }
     };
     ws.onclose = () => {
@@ -337,7 +434,7 @@ export default function LiveListenPage() {
       activeRef.current = false;
       closePeer();
       setPhase("error");
-      setMessage("Veza sa serverom je prekinuta. Pritisnite Slušaj da se ponovo povežete.");
+      setMessage({ key: "closed" });
     };
   }
 
@@ -370,7 +467,9 @@ export default function LiveListenPage() {
   }, [sentAt]);
   const justSent = Date.now() - sentAt < 2000;
 
-  const { tone, label } = PHASE[phase];
+  const tone = PHASE_TONE[phase];
+  const label = t.phase[phase];
+  const messageText = message ? ("key" in message ? t.msg[message.key] : message.raw) : null;
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 50 ? Volume1 : Volume2;
 
   return (
@@ -380,47 +479,74 @@ export default function LiveListenPage() {
           <img src={leflowLogo} alt="" className="h-7 w-auto dark:invert select-none" draggable={false} />
           <span className="font-semibold">Studio LeFlow</span>
         </div>
-        <span className="font-mono text-xs tracking-[0.2em] text-primary uppercase">Flowline</span>
+        <div className="flex items-center gap-3">
+          {lang && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => chooseLang(lang === "en" ? "sr" : "en")}
+              aria-label={`${t.language}: ${t.other}`}
+              data-testid="button-language"
+            >
+              <Languages className="w-4 h-4" /> {t.other}
+            </Button>
+          )}
+          <span className="font-mono text-xs tracking-[0.2em] text-primary uppercase">Flowline</span>
+        </div>
       </header>
+
+      {!lang ? (
+        <main className="flex-1 flex items-center justify-center px-6 py-16">
+          <div className="w-full max-w-sm text-center">
+            <h1 className="display-md">Flowline</h1>
+            <p className="mt-4 text-muted-foreground">{t.choose}</p>
+            <p className="text-muted-foreground" lang="sr">{t.chooseSr}</p>
+            <div className="mt-8 grid grid-cols-2 gap-3">
+              <Button size="lg" onClick={() => chooseLang("en")} data-testid="button-lang-en">English</Button>
+              <Button size="lg" variant="outline" onClick={() => chooseLang("sr")} data-testid="button-lang-sr" lang="sr">Srpski</Button>
+            </div>
+          </div>
+        </main>
+      ) : (
 
       <main className="flex-1 flex justify-center px-6 py-10 md:py-16">
         <div className="w-full max-w-lg">
-          <h1 className="display-md">Slušanje uživo</h1>
+          <h1 className="display-md">{t.title}</h1>
           <p className="mt-4 text-muted-foreground leading-relaxed">
-            Čujete miks direktno iz studija, dok se radi. Svaka izmena u miksu stiže do vas za tren.
-            {host && <> Prenos vodi <span className="text-foreground font-medium">{host}</span>.</>}
+            {t.intro}
+            {host && <> {t.hostLead} <span className="text-foreground font-medium">{host}</span>.</>}
           </p>
           <p className="mt-3 text-sm text-muted-foreground inline-flex items-center gap-2">
-            <Headphones className="w-4 h-4 text-primary" /> Za pravu stereo sliku koristite slušalice.
+            <Headphones className="w-4 h-4 text-primary" /> {t.headphones}
           </p>
           {!signedIn && phase === "idle" && (
-            <p className="mt-3 text-sm text-muted-foreground">Prenos je samo za pozvane, pa je potrebna prijava na nalog.</p>
+            <p className="mt-3 text-sm text-muted-foreground">{t.inviteOnly}</p>
           )}
 
           {/* transport */}
-          <section className="mt-8 border-y border-border/70 py-5" aria-label="Prenos">
+          <section className="mt-8 border-y border-border/70 py-5" aria-label={t.phase.live}>
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
                 <Status tone={tone} className="text-sm">{label}</Status>
                 {listening && startedAt && (
-                  <span className="font-mono text-sm text-muted-foreground" aria-label="Trajanje prenosa">
+                  <span className="font-mono text-sm text-muted-foreground" aria-label={t.duration}>
                     {formatElapsed(now - startedAt)}
                   </span>
                 )}
               </div>
               {listening ? (
                 <Button variant="outline" size="lg" onClick={() => { stop(); setPhase("idle"); setMessage(null); }}>
-                  <Square className="w-4 h-4" /> Zaustavi
+                  <Square className="w-4 h-4" /> {t.stop}
                 </Button>
               ) : phase === "login" ? (
                 <Button asChild size="lg" data-testid="button-login">
                   <Link href={`/prijava?next=${encodeURIComponent(`/flowline/${id}`)}`}>
-                    <LogIn className="w-4 h-4" /> Prijavite se
+                    <LogIn className="w-4 h-4" /> {t.signIn}
                   </Link>
                 </Button>
               ) : (
                 <Button size="lg" onClick={start} disabled={!id} data-testid="button-listen">
-                  <Play className="w-4 h-4" /> Slušaj
+                  <Play className="w-4 h-4" /> {t.listen}
                 </Button>
               )}
             </div>
@@ -429,7 +555,7 @@ export default function LiveListenPage() {
               <div className="mt-5 space-y-5">
                 {/* level of what arrives: L / R */}
                 <div className="space-y-1.5" aria-hidden>
-                  {["L", "D"].map((ch, i) => (
+                  {["L", lang === "sr" ? "D" : "R"].map((ch, i) => (
                     <div key={ch} className="flex items-center gap-3">
                       <span className="font-mono text-[11px] text-muted-foreground w-3">{ch}</span>
                       <div className="h-1.5 flex-1 rounded-sm bg-muted overflow-hidden">
@@ -445,7 +571,7 @@ export default function LiveListenPage() {
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => setMuted(m => !m)}
-                    aria-label={muted ? "Uključi zvuk" : "Isključi zvuk"}
+                    aria-label={muted ? t.unmute : t.mute}
                     aria-pressed={muted}
                     data-testid="button-mute"
                   >
@@ -459,28 +585,28 @@ export default function LiveListenPage() {
                         max={100}
                         step={1}
                         onValueChange={([v]) => { setVolume(v ?? 0); if (muted && (v ?? 0) > 0) setMuted(false); }}
-                        aria-label="Jačina zvuka"
+                        aria-label={t.volume}
                         className="flex-1"
                         data-testid="slider-volume"
                       />
                       <span className="font-mono text-xs text-muted-foreground w-9 text-right">{muted ? 0 : volume}%</span>
                     </>
                   ) : (
-                    <span className="text-xs text-muted-foreground">Jačinu podesite dugmićima na telefonu.</span>
+                    <span className="text-xs text-muted-foreground">{t.phoneVolume}</span>
                   )}
                 </div>
               </div>
             )}
           </section>
 
-          {message && <p className="mt-4 text-sm text-muted-foreground" role="status">{message}</p>}
+          {messageText && <p className="mt-4 text-sm text-muted-foreground" role="status">{messageText}</p>}
           {listening && studioMuted && (
-            <p className="mt-4 text-sm text-amber-600 dark:text-amber-400" role="status">Studio je privremeno utišao prenos.</p>
+            <p className="mt-4 text-sm text-amber-600 dark:text-amber-400" role="status">{t.studioMuted}</p>
           )}
 
           {listening && note && (
             <div className="mt-6 rounded-lg bg-muted/40 px-4 py-3 border-l-2 border-primary" role="status">
-              <p className="text-xs text-muted-foreground">Poruka iz studija</p>
+              <p className="text-xs text-muted-foreground">{t.note}</p>
               <p className="mt-1 text-sm">{note}</p>
             </div>
           )}
@@ -488,44 +614,44 @@ export default function LiveListenPage() {
           {phase === "live" && (
             <dl className="mt-6 grid grid-cols-3 gap-4 text-sm">
               <div>
-                <dt className="text-muted-foreground text-xs">Kašnjenje</dt>
+                <dt className="text-muted-foreground text-xs">{t.latency}</dt>
                 <dd className="font-mono mt-1">{stats.latencyMs != null ? `~${stats.latencyMs} ms` : "-"}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground text-xs">Protok</dt>
+                <dt className="text-muted-foreground text-xs">{t.bitrate}</dt>
                 <dd className="font-mono mt-1">{stats.kbps != null ? `${stats.kbps} kb/s` : "-"}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground text-xs">Zvuk</dt>
+                <dt className="text-muted-foreground text-xs">{t.sound}</dt>
                 <dd className="font-mono mt-1">{stats.channels === 2 ? "Stereo" : stats.channels === 1 ? "Mono" : "-"}</dd>
               </div>
             </dl>
           )}
 
           {listening && (
-            <section className="mt-8 pt-6 border-t border-border/70" aria-label="Komentar za studio">
+            <section className="mt-8 pt-6 border-t border-border/70" aria-label={t.commentTitle}>
               <h2 className="text-sm font-medium inline-flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-primary" /> Komentar za studio
+                <MessageSquare className="w-4 h-4 text-primary" /> {t.commentTitle}
               </h2>
-              <p className="mt-1 text-xs text-muted-foreground">Stiže producentu odmah, u plugin. Na primer: vokal malo glasnije.</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t.commentHint}</p>
               <form onSubmit={sendComment} className="mt-3 flex gap-2">
                 <Input
                   value={comment}
                   onChange={e => setComment(e.target.value)}
                   maxLength={300}
-                  placeholder="Vaš komentar"
-                  aria-label="Komentar za studio"
+                  placeholder={t.commentPlaceholder}
+                  aria-label={t.commentTitle}
                   data-testid="input-comment"
                 />
                 <Button type="submit" variant="secondary" disabled={!comment.trim() || phase !== "live"} data-testid="button-comment">
-                  <RollLabel on={justSent} from={<><Send className="w-4 h-4" /> Pošalji</>} to="Poslato" />
+                  <RollLabel on={justSent} from={<><Send className="w-4 h-4" /> {t.send}</>} to={t.sent} />
                 </Button>
               </form>
               {sentLog.length > 0 && (
                 <ul className="mt-3 divide-y divide-border/60 text-sm">
                   {sentLog.map(c => (
                     <li key={c.at} className="py-2 flex gap-3">
-                      <span className="font-mono text-xs text-muted-foreground pt-0.5">{formatClock(c.at)}</span>
+                      <span className="font-mono text-xs text-muted-foreground pt-0.5">{formatClock(c.at, lang)}</span>
                       <span className="min-w-0 break-words">{c.text}</span>
                     </li>
                   ))}
@@ -534,9 +660,10 @@ export default function LiveListenPage() {
             </section>
           )}
 
-          <audio ref={audioRef} playsInline autoPlay className="hidden" />
         </div>
       </main>
+      )}
+      <audio ref={audioRef} playsInline autoPlay className="hidden" />
     </div>
   );
 }

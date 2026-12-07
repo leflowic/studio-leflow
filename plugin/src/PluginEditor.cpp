@@ -1,8 +1,6 @@
 #include "PluginEditor.h"
 #include "BinaryData.h"
 
-// UTF-8 text (JUCE reads a plain const char* as Latin-1; sources build with /utf-8)
-static juce::String T (const char* s) { return juce::String::fromUTF8 (s); }
 
 namespace
 {
@@ -15,6 +13,7 @@ namespace
     constexpr int rightW = W - pad - rightX;
     constexpr int maxResultRows = 4;
     constexpr int allowedVisibleRows = 4;
+    constexpr int headerRight = W - pad - 84 - 4 - 72 - 12; // right edge of the avatar
 
     void styleLabel (juce::Label& l, const juce::Font& f, juce::Colour c, juce::Justification j = juce::Justification::centredLeft)
     {
@@ -117,7 +116,7 @@ void UserRows::paint (juce::Graphics& g)
         else if (statusFor)
         {
             const auto st = statusFor (u);
-            g.setColour (st == T ("sluša") ? palette::oak : palette::faint);
+            g.setColour (st == tr ("listening", "sluša") ? palette::oak : palette::faint);
             g.setFont (fonts::ui (12.5f));
             g.drawText (st, right, juce::Justification::centredRight);
         }
@@ -180,7 +179,7 @@ void LevelMeter::paint (juce::Graphics& g)
     const float x0 = (float) labelW, w = (float) (getWidth() - labelW - 2);
     auto toX = [&] (float db) { return x0 + w * juce::jlimit (0.0f, 1.0f, (db + 60.0f) / 60.0f); };
 
-    const char* names[2] { "L", "D" };
+    const juce::String names[2] { "L", tr ("R", "D") }; // D = desno
     for (int ch = 0; ch < 2; ++ch)
     {
         const float y = 4.0f + ch * (barH + 10.0f);
@@ -257,7 +256,7 @@ void CommentList::paint (juce::Graphics& g)
     {
         g.setColour (palette::muted);
         g.setFont (fonts::ui (13.0f));
-        g.drawFittedText (T ("Komentari slušalaca stižu ovde, uživo."), getLocalBounds().reduced (12, 10), juce::Justification::topLeft, 2);
+        g.drawFittedText (tr ("Comments from listeners show up here, live.", "Komentari slušalaca stižu ovde, uživo."), getLocalBounds().reduced (12, 10), juce::Justification::topLeft, 2);
         return;
     }
     int y = 8;
@@ -299,7 +298,7 @@ void RecentRow::paint (juce::Graphics& g)
     spans.clear();
     g.setFont (fonts::ui (13.0f));
     g.setColour (palette::faint);
-    const juce::String lead = "Nedavno:";
+    const juce::String lead = tr ("Recent:", "Nedavno:");
     int x = 0;
     g.drawText (lead, 0, 0, 70, getHeight(), juce::Justification::centredLeft);
     x = 62;
@@ -358,14 +357,17 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     styleLabel (licenseLabel, fonts::ui (12.5f), palette::muted, juce::Justification::centredRight);
     FlowlineLookAndFeel::setVariant (logoutButton, "ghost");
     logoutButton.onClick = [this] { doLogout ({}); };
+    FlowlineLookAndFeel::setVariant (languageButton, "ghost");
+    languageButton.onClick = [this] { chooseLanguage (! i18n::english()); };
+    FlowlineLookAndFeel::setVariant (englishButton, "primary");
+    FlowlineLookAndFeel::setVariant (serbianButton, "secondary");
+    englishButton.onClick = [this] { chooseLanguage (true); };
+    serbianButton.onClick = [this] { chooseLanguage (false); };
 
     // sign-in screen
     styleLabel (loginIntro, fonts::ui (15.0f), palette::muted, juce::Justification::centred);
-    loginIntro.setText (T ("Miks uživo, samo za vaše klijente. Prijavite se nalogom sa sajta studioleflow.com."), juce::dontSendNotification);
     styleLabel (userCaption, fonts::medium (13.0f), palette::muted);
-    userCaption.setText (T ("Email ili korisničko ime"), juce::dontSendNotification);
     styleLabel (passCaption, fonts::medium (13.0f), palette::muted);
-    passCaption.setText ("Lozinka", juce::dontSendNotification);
     styleLabel (loginMessage, fonts::ui (13.5f), palette::red, juce::Justification::centred);
     styleEditor (userEditor);
     styleEditor (passEditor);
@@ -375,7 +377,6 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     passEditor.onReturnKey = [this] { doLogin(); };
     FlowlineLookAndFeel::setVariant (loginButton, "primary");
     loginButton.onClick = [this] { doLogin(); };
-    registerLink.setButtonText ("Nemate nalog? Napravite ga na sajtu");
     registerLink.setURL (juce::URL (processor.getAccount().server + "/registracija"));
     registerLink.setFont (fonts::medium (13.5f), false, juce::Justification::centred);
 
@@ -387,8 +388,6 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     FlowlineLookAndFeel::setVariant (startButton, "primary");
     FlowlineLookAndFeel::setVariant (stopButton, "secondary");
     FlowlineLookAndFeel::setVariant (copyButton, "secondary");
-    muteToggle.setButtonText (T ("Utišaj za slušaoce"));
-    muteToggle.setTooltip (T ("Slušaoci privremeno ne čuju ništa, prenos ostaje otvoren. U studiju se ništa ne menja."));
 
     startButton.onClick = [this]
     {
@@ -409,7 +408,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
         if (link.isNotEmpty())
         {
             juce::SystemClipboard::copyTextToClipboard (link);
-            copiedTicks = 45; // "Kopirano" for 1.5 s
+            copiedTicks = 45; // "Copied" for 1.5 s
             refresh();
         }
     };
@@ -419,10 +418,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     // listeners
     styleLabel (listenersCountLabel, fonts::mono (11.5f), palette::muted, juce::Justification::centredRight);
     styleLabel (hintLabel, fonts::ui (12.0f), palette::faint, juce::Justification::topLeft);
-    hintLabel.setText (T ("Izabrani dobijaju obaveštenje na sajtu sa linkom. Slušaju samo oni, prijavljeni na svoj nalog."),
-                       juce::dontSendNotification);
     styleEditor (searchEditor);
-    searchEditor.setTextToShowWhenEmpty (T ("Pronađite klijenta po imenu sa sajta"), palette::faint);
     searchEditor.onTextChange = [this]
     {
         ++searchSeq;
@@ -440,16 +436,12 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     };
 
     recentRow.onPick = [this] (const SiteUser& u) { addListener (u); };
-    resultRows.actionText = "Dodaj";
-    resultRows.emptyText = "Nema korisnika sa tim imenom";
     resultRows.onAction = [this] (const SiteUser& u) { addListener (u); };
-    allowedRows.actionText = "Ukloni";
-    allowedRows.emptyText = T ("Još niko. Dodajte klijenta iznad.");
     allowedRows.onAction = [this] (const SiteUser& u) { removeListener (u); };
     allowedRows.statusFor = [this] (const SiteUser& u)
     {
-        return processor.getStreamer().getListenerNames().contains (u.username) ? T ("sluša")
-               : processor.getStreamer().isActive() ? T ("pozvan") : T ("izabran");
+        return processor.getStreamer().getListenerNames().contains (u.username) ? tr ("listening", "sluša")
+               : processor.getStreamer().isActive() ? tr ("invited", "pozvan") : tr ("picked", "izabran");
     };
 
     // right column
@@ -463,15 +455,11 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     quality256.onClick = [this] { setQuality (256000); };
     quality320.onClick = [this] { setQuality (320000); };
     styleLabel (qualityHint, fonts::ui (12.0f), palette::faint, juce::Justification::topLeft);
-    qualityHint.setText (T ("kb/s po slušaocu. Sporiji internet u studiju: izaberite manje. Menja se i tokom prenosa."),
-                         juce::dontSendNotification);
 
     styleEditor (noteEditor);
     noteEditor.setFont (fonts::ui (14.0f));
-    noteEditor.setTextToShowWhenEmpty (T ("Npr. sad ide verzija B"), palette::faint);
     noteEditor.setInputRestrictions (200);
     noteEditor.onReturnKey = [this] { noteButton.triggerClick(); };
-    noteButton.setButtonText (T ("Pošalji"));
     FlowlineLookAndFeel::setVariant (noteButton, "secondary");
     FlowlineLookAndFeel::setVariant (noteClear, "ghost");
     noteButton.onClick = [this]
@@ -487,7 +475,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     styleLabel (commentsCountLabel, fonts::mono (11.5f), palette::muted, juce::Justification::centredRight);
 
     for (auto* c : std::initializer_list<juce::Component*> {
-             &accountLabel, &licenseLabel, &logoutButton,
+             &accountLabel, &licenseLabel, &logoutButton, &languageButton, &englishButton, &serbianButton,
              &loginIntro, &userCaption, &passCaption, &userEditor, &passEditor, &loginButton, &loginMessage, &registerLink,
              &statusLabel, &timerLabel, &messageLabel, &linkLabel, &startButton, &stopButton, &copyButton, &muteToggle,
              &listenersCountLabel, &searchEditor, &recentRow, &allowedRows, &hintLabel,
@@ -496,6 +484,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
              &resultRows })
         addChildComponent (c);
 
+    applyLanguage();
     setSize (W, H);
     showScreen();
     if (loggedIn())
@@ -508,6 +497,46 @@ LeFlowLiveEditor::~LeFlowLiveEditor()
     setLookAndFeel (nullptr);
 }
 
+void LeFlowLiveEditor::applyLanguage()
+{
+    loginIntro.setText (tr ("Your mix, live, only for your clients. Sign in with your studioleflow.com account.", "Miks uživo, samo za vaše klijente. Prijavite se nalogom sa sajta studioleflow.com."), juce::dontSendNotification);
+    userCaption.setText (tr ("Email or username", "Email ili korisničko ime"), juce::dontSendNotification);
+    passCaption.setText (tr ("Password", "Lozinka"), juce::dontSendNotification);
+    registerLink.setButtonText (tr ("No account? Create one on the site", "Nemate nalog? Napravite ga na sajtu"));
+    muteToggle.setButtonText (tr ("Mute for listeners", "Utišaj za slušaoce"));
+    muteToggle.setTooltip (tr ("Listeners hear nothing for now, the stream stays open. Nothing changes in the studio.", "Slušaoci privremeno ne čuju ništa, prenos ostaje otvoren. U studiju se ništa ne menja."));
+    hintLabel.setText (tr ("Only the people you pick can listen, signed in. They get the link on the site.", "Izabrani dobijaju obaveštenje na sajtu sa linkom. Slušaju samo oni, prijavljeni na svoj nalog."), juce::dontSendNotification);
+    searchEditor.setTextToShowWhenEmpty (tr ("Find a client by their site username", "Pronađite klijenta po imenu sa sajta"), palette::faint);
+    resultRows.actionText = tr ("Add", "Dodaj");
+    resultRows.emptyText = tr ("No user with that name", "Nema korisnika sa tim imenom");
+    allowedRows.actionText = tr ("Remove", "Ukloni");
+    allowedRows.emptyText = tr ("Nobody yet. Add a client above.", "Još niko. Dodajte klijenta iznad.");
+    qualityHint.setText (tr ("kb/s per listener. Slow internet in the studio: pick less. Can be changed while streaming.", "kb/s po slušaocu. Sporiji internet u studiju: izaberite manje. Menja se i tokom prenosa."), juce::dontSendNotification);
+    noteEditor.setTextToShowWhenEmpty (tr ("E.g. version B is up next", "Npr. sad ide verzija B"), palette::faint);
+    noteButton.setButtonText (tr ("Send", "Pošalji"));
+    logoutButton.setButtonText (tr ("Sign out", "Odjava"));
+    languageButton.setButtonText (i18n::english() ? "Srpski" : "English"); // offers the other one
+    loginButton.setButtonText (tr ("Sign in", "Prijavi se"));
+    startButton.setButtonText (tr ("Start streaming", "Pokreni prenos"));
+    stopButton.setButtonText (tr ("Stop", "Zaustavi"));
+    noteClear.setButtonText (tr ("Remove", "Ukloni"));
+}
+
+bool LeFlowLiveEditor::choosingLanguage() const
+{
+    return ! processor.isLanguageChosen();
+}
+
+void LeFlowLiveEditor::chooseLanguage (bool english)
+{
+    processor.saveLanguage (english);
+    loginMessage.setText ({}, juce::dontSendNotification);
+    applyLanguage();
+    showScreen();
+    for (auto* c : std::initializer_list<juce::Component*> { &allowedRows, &resultRows, &recentRow, &commentList })
+        c->repaint();
+}
+
 bool LeFlowLiveEditor::loggedIn() const
 {
     return processor.getAccount().token.isNotEmpty();
@@ -515,10 +544,14 @@ bool LeFlowLiveEditor::loggedIn() const
 
 void LeFlowLiveEditor::showScreen()
 {
-    const bool in = loggedIn();
+    const bool picking = choosingLanguage();
+    const bool in = loggedIn() && ! picking;
+    englishButton.setVisible (picking);
+    serbianButton.setVisible (picking);
+    languageButton.setVisible (! picking);
     for (auto* c : std::initializer_list<juce::Component*> { &loginIntro, &userCaption, &passCaption, &userEditor,
                                                             &passEditor, &loginButton, &loginMessage, &registerLink })
-        c->setVisible (! in);
+        c->setVisible (! in && ! picking);
     for (auto* c : std::initializer_list<juce::Component*> {
              &accountLabel, &licenseLabel, &logoutButton, &statusLabel, &timerLabel, &messageLabel, &linkLabel,
              &startButton, &stopButton, &copyButton, &muteToggle, &listenersCountLabel, &searchEditor, &allowedRows,
@@ -545,12 +578,12 @@ void LeFlowLiveEditor::doLogin()
     const auto pass = passEditor.getText();
     if (user.isEmpty() || pass.isEmpty())
     {
-        loginMessage.setText (T ("Unesite email ili korisničko ime i lozinku."), juce::dontSendNotification);
+        loginMessage.setText (tr ("Enter your email or username and password.", "Unesite email ili korisničko ime i lozinku."), juce::dontSendNotification);
         return;
     }
     loginBusy = true;
     loginButton.setEnabled (false);
-    loginButton.setButtonText ("Prijavljivanje...");
+    loginButton.setButtonText (tr ("Signing in...", "Prijavljivanje..."));
     loginMessage.setText ({}, juce::dontSendNotification);
 
     const auto server = processor.getAccount().server;
@@ -572,7 +605,7 @@ void LeFlowLiveEditor::doLogin()
             auto& ed = *safe;
             ed.loginBusy = false;
             ed.loginButton.setEnabled (true);
-            ed.loginButton.setButtonText ("Prijavi se");
+            ed.loginButton.setButtonText (tr ("Sign in", "Prijavi se"));
             if (! login.ok() || token.isEmpty())
             {
                 ed.loginMessage.setText (login.errorText(), juce::dontSendNotification);
@@ -627,7 +660,7 @@ void LeFlowLiveEditor::fetchAccount()
                 return; // logged out / in again meanwhile
             if (me.reached && me.status == 401)
             {
-                ed.doLogout ("Prijava je istekla. Prijavite se ponovo.");
+                ed.doLogout (tr ("Your sign-in has expired. Please sign in again.", "Prijava je istekla. Prijavite se ponovo."));
                 return;
             }
             if (! me.ok())
@@ -755,7 +788,7 @@ void LeFlowLiveEditor::timerCallback()
             lastHandledError = code;
             if (code == "login")
             {
-                doLogout ("Prijava je istekla. Prijavite se ponovo.");
+                doLogout (tr ("Your sign-in has expired. Please sign in again.", "Prijava je istekla. Prijavite se ponovo."));
                 return;
             }
             if (code == "license")
@@ -782,19 +815,19 @@ void LeFlowLiveEditor::refresh()
     }
     else
     {
-        licenseLabel.setText (T ("Proveravam licencu..."), juce::dontSendNotification);
+        licenseLabel.setText (tr ("Checking licence...", "Proveravam licencu..."), juce::dontSendNotification);
         licenseLabel.setColour (juce::Label::textColourId, palette::muted);
     }
 
     juce::String label;
     switch (state)
     {
-        case LiveStreamer::State::Off:          label = "Prenos nije pokrenut"; statusLevel = 0; statusColour = palette::muted; break;
-        case LiveStreamer::State::Connecting:   label = "Povezivanje";         statusLevel = 1; statusColour = palette::amber; break;
-        case LiveStreamer::State::Live:         label = s.isMutedForListeners() ? T ("Uživo, utišano") : T ("Uživo");
+        case LiveStreamer::State::Off:          label = tr ("Not streaming", "Prenos nije pokrenut"); statusLevel = 0; statusColour = palette::muted; break;
+        case LiveStreamer::State::Connecting:   label = tr ("Connecting", "Povezivanje");         statusLevel = 1; statusColour = palette::amber; break;
+        case LiveStreamer::State::Live:         label = s.isMutedForListeners() ? tr ("Live, muted", "Uživo, utišano") : tr ("Live", "Uživo");
                                                 statusLevel = 3; statusColour = palette::oak; break;
-        case LiveStreamer::State::Reconnecting: label = "Veza prekinuta, ponovo se povezujem"; statusLevel = 1; statusColour = palette::amber; break;
-        case LiveStreamer::State::Error:        label = T ("Greška"); statusLevel = 3; statusColour = palette::red; break;
+        case LiveStreamer::State::Reconnecting: label = tr ("Connection lost, reconnecting", "Veza prekinuta, ponovo se povezujem"); statusLevel = 1; statusColour = palette::amber; break;
+        case LiveStreamer::State::Error:        label = tr ("Error", "Greška"); statusLevel = 3; statusColour = palette::red; break;
     }
     statusLabel.setText (label, juce::dontSendNotification);
     statusLabel.setColour (juce::Label::textColourId, state == LiveStreamer::State::Live ? palette::oak
@@ -805,13 +838,13 @@ void LeFlowLiveEditor::refresh()
 
     auto msg = s.getMessage();
     if (msg.isEmpty() && s.isActive() && s.isMutedForListeners())
-        msg = T ("Slušaoci trenutno ne čuju ništa. U studiju se ništa ne menja.");
+        msg = tr ("Listeners hear nothing right now. Nothing changes in the studio.", "Slušaoci trenutno ne čuju ništa. U studiju se ništa ne menja.");
     if (msg.isEmpty() && ! s.isActive() && ! (acc.licenseKnown && acc.license.active) && acc.licenseKnown)
-        msg = T ("Za prenos je potrebna važeća licenca.");
+        msg = tr ("Streaming needs a valid licence.", "Za prenos je potrebna važeća licenca.");
     messageLabel.setText (msg, juce::dontSendNotification);
 
     const auto link = s.getLink();
-    linkLabel.setText (link.isNotEmpty() ? link.fromFirstOccurrenceOf ("://", false, false) : T ("Link se pojavljuje kad pokrenete prenos"),
+    linkLabel.setText (link.isNotEmpty() ? link.fromFirstOccurrenceOf ("://", false, false) : tr ("The link appears when you start streaming", "Link se pojavljuje kad pokrenete prenos"),
                        juce::dontSendNotification);
     linkLabel.setFont (link.isNotEmpty() ? fonts::mono (13.0f) : fonts::ui (13.5f));
     linkLabel.setColour (juce::Label::textColourId, link.isNotEmpty() ? palette::oak : palette::faint);
@@ -819,13 +852,13 @@ void LeFlowLiveEditor::refresh()
     startButton.setEnabled (! s.isActive() && acc.licenseKnown && acc.license.active);
     stopButton.setEnabled (s.isActive());
     copyButton.setEnabled (link.isNotEmpty() && s.isActive());
-    copyButton.setButtonText (copiedTicks > 0 ? "Kopirano" : "Kopiraj");
+    copyButton.setButtonText (copiedTicks > 0 ? tr ("Copied", "Kopirano") : tr ("Copy", "Kopiraj"));
 
     // listeners
     const int allowedCount = (int) processor.getAllowed().size();
     const int listening = s.getListenerCount();
-    listenersCountLabel.setText (s.isActive() ? juce::String (listening) + " / " + juce::String (allowedCount) + T (" sluša")
-                                              : juce::String (allowedCount) + T (" izabrano"),
+    listenersCountLabel.setText (s.isActive() ? juce::String (listening) + " / " + juce::String (allowedCount) + tr (" listening", " sluša")
+                                              : juce::String (allowedCount) + tr (" picked", " izabrano"),
                                  juce::dontSendNotification);
     allowedRows.repaint();
 
@@ -838,7 +871,7 @@ void LeFlowLiveEditor::refresh()
 
     // note
     const auto note = s.getNote();
-    noteCurrent.setText (note.isNotEmpty() ? T ("Na ekranu: ") + note : juce::String(), juce::dontSendNotification);
+    noteCurrent.setText (note.isNotEmpty() ? tr ("On screen: ", "Na ekranu: ") + note : juce::String(), juce::dontSendNotification);
     noteCurrent.setVisible (note.isNotEmpty());
     noteClear.setVisible (note.isNotEmpty());
 
@@ -855,6 +888,30 @@ void LeFlowLiveEditor::refresh()
 void LeFlowLiveEditor::paint (juce::Graphics& g)
 {
     g.fillAll (palette::bg);
+
+    if (choosingLanguage())
+    {
+        const int cx = W / 2;
+        if (logo.isValid())
+        {
+            const int lh = 44, lw = logo.getWidth() * lh / logo.getHeight();
+            g.drawImage (logo, cx - lw / 2, 118, lw, lh, 0, 0, logo.getWidth(), logo.getHeight());
+        }
+        g.setColour (palette::text);
+        g.setFont (fonts::display (36.0f));
+        g.drawText ("Flowline", 0, 172, W, 44, juce::Justification::centred);
+        g.setColour (palette::oak);
+        g.fillRect (cx - 18, 224, 36, 2);
+        g.setColour (palette::muted);
+        g.setFont (fonts::ui (15.0f));
+        g.drawText ("Choose your language", 0, 250, W, 22, juce::Justification::centred);
+        g.drawText ("Izaberite jezik", 0, 272, W, 22, juce::Justification::centred);
+        g.setColour (palette::faint);
+        g.setFont (fonts::ui (12.5f));
+        g.drawText (juce::String::fromUTF8 ("You can change it later, top right. / Možete ga promeniti kasnije, gore desno."),
+                    0, 386, W, 18, juce::Justification::centred);
+        return;
+    }
 
     if (! loggedIn())
     {
@@ -884,7 +941,7 @@ void LeFlowLiveEditor::paint (juce::Graphics& g)
     g.drawText ("Flowline", pad + 42, 20, 200, 32, juce::Justification::centredLeft);
 
     // avatar circle with the initial
-    auto avatar = juce::Rectangle<float> ((float) (W - pad - 74 - 12 - 34), 19.0f, 34.0f, 34.0f);
+    auto avatar = juce::Rectangle<float> ((float) (headerRight - 34), 19.0f, 34.0f, 34.0f);
     g.setColour (palette::oak);
     g.fillEllipse (avatar);
     g.setColour (palette::bg);
@@ -896,7 +953,7 @@ void LeFlowLiveEditor::paint (juce::Graphics& g)
     g.drawVerticalLine (colSplit, 72.0f, (float) H);
 
     // left column
-    sectionLabel (g, "Prenos", pad, 92);
+    sectionLabel (g, tr ("Stream", "Prenos"), pad, 92);
     const int baseY = 132;
     const int heights[] = { 6, 10, 15 };
     for (int i = 0; i < 3; ++i)
@@ -913,19 +970,19 @@ void LeFlowLiveEditor::paint (juce::Graphics& g)
 
     g.setColour (palette::border);
     g.drawHorizontalLine (330, (float) pad, (float) (colSplit - 12));
-    sectionLabel (g, T ("Ko sme da sluša"), pad, 346);
+    sectionLabel (g, tr ("Who can listen", "Ko sme da sluša"), pad, 346);
 
     // right column
-    sectionLabel (g, T ("Izlaz ka slušaocima"), rightX, 92);
+    sectionLabel (g, tr ("Output to listeners", "Izlaz ka slušaocima"), rightX, 92);
     g.setColour (palette::border);
     g.drawHorizontalLine (194, (float) rightX, (float) (W - pad));
-    sectionLabel (g, "Kvalitet", rightX, 210);
+    sectionLabel (g, tr ("Quality", "Kvalitet"), rightX, 210);
     g.setColour (palette::border);
     g.drawHorizontalLine (320, (float) rightX, (float) (W - pad));
-    sectionLabel (g, T ("Poruka slušaocima"), rightX, 336);
+    sectionLabel (g, tr ("Note to listeners", "Poruka slušaocima"), rightX, 336);
     g.setColour (palette::border);
     g.drawHorizontalLine (440, (float) rightX, (float) (W - pad));
-    sectionLabel (g, "Komentari", rightX, 456);
+    sectionLabel (g, tr ("Comments", "Komentari"), rightX, 456);
 }
 
 void LeFlowLiveEditor::resized()
@@ -942,9 +999,12 @@ void LeFlowLiveEditor::resized()
     registerLink.setBounds (cx, 508, cw, 24);
 
     // header
-    logoutButton.setBounds (W - pad - 74, 21, 74, 30);
-    accountLabel.setBounds (W - pad - 74 - 12 - 34 - 12 - 320, 18, 320, 20);
-    licenseLabel.setBounds (W - pad - 74 - 12 - 34 - 12 - 320, 37, 320, 18);
+    logoutButton.setBounds (W - pad - 84, 21, 84, 30);
+    languageButton.setBounds (W - pad - 84 - 4 - 72, 21, 72, 30);
+    accountLabel.setBounds (headerRight - 34 - 12 - 300, 18, 300, 20);
+    licenseLabel.setBounds (headerRight - 34 - 12 - 300, 37, 300, 18);
+    englishButton.setBounds (W / 2 - 190, 318, 184, 46);
+    serbianButton.setBounds (W / 2 + 6, 318, 184, 46);
 
     // left: stream
     statusLabel.setBounds (pad + 26, 112, 260, 24);

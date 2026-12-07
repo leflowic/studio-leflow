@@ -59,6 +59,10 @@ public:
     void clearLogin();  // logout: forget the token, stop streaming
     void pushAllowedToStreamer();
 
+    // UI language: English unless the user picked Serbian (asked on first start)
+    bool isLanguageChosen() const;
+    void saveLanguage (bool english);
+
     // last invited people, for one-click re-invite (never invited automatically)
     std::vector<SiteUser> getRecent() const;
     void rememberRecent (const SiteUser&);

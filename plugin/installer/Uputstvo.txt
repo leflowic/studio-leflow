@@ -41,6 +41,12 @@ Svako pokretanje pravi novi link. Projekat otvoren kasnije nikad ne pokreće
 prenos sam od sebe, i spisak slušalaca se ne pamti između sesija.
 
 
+JEZIK
+-----
+Pri prvom pokretanju plugin pita English / Srpski (podrazumevano je engleski).
+Kasnije se menja dugmetom gore desno. Stranica za slušanje pita isto.
+
+
 DODATNE OPCIJE
 --------------
 Kvalitet            128-320 kb/s; manje ako je internet u studiju spor.

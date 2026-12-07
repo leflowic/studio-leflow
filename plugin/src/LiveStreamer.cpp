@@ -1,4 +1,5 @@
 #include "LiveStreamer.h"
+#include "I18n.h"
 
 #include <rtc/rtc.hpp>
 #include <opus.h>
@@ -151,7 +152,7 @@ struct Net : std::enable_shared_from_this<Net>
         catch (const std::exception& e)
         {
             reconnectAt = juce::Time::currentTimeMillis() + 3000;
-            owner.setStatus (LiveStreamer::State::Reconnecting, juce::String ("Server nije dostupan: ") + e.what());
+            owner.setStatus (LiveStreamer::State::Reconnecting, tr ("Server unreachable: ", "Server nije dostupan: ") + e.what());
         }
     }
 
@@ -198,7 +199,7 @@ struct Net : std::enable_shared_from_this<Net>
             owner.listenerNames.clear();
         }
         reconnectAt = juce::Time::currentTimeMillis() + 3000;
-        owner.setStatus (LiveStreamer::State::Reconnecting, "Veza sa serverom je prekinuta. Reprodukcija u studiju radi normalno.");
+        owner.setStatus (LiveStreamer::State::Reconnecting, tr ("Lost the connection to the server. Playback in the studio is unaffected.", "Veza sa serverom je prekinuta. Reprodukcija u studiju radi normalno."));
     }
 
     void onMessage (const std::string& text)
@@ -280,7 +281,15 @@ struct Net : std::enable_shared_from_this<Net>
                 const juce::ScopedLock sl (owner.textLock);
                 owner.errorCode = msg["code"].toString();
             }
-            owner.setStatus (LiveStreamer::State::Error, msg["error"].toString());
+            // the site sends Serbian text; in English the known codes are translated here
+            const auto code = msg["code"].toString();
+            auto errText = msg["error"].toString();
+            if (i18n::english())
+                errText = code == "login"   ? juce::String ("Your sign-in has expired. Please sign in again.")
+                     : code == "license" ? juce::String ("Your Flowline licence is not active. Contact the studio.")
+                     : code == "busy"    ? juce::String ("Too many open connections.")
+                                         : juce::String ("The server refused the stream. Try again.");
+            owner.setStatus (LiveStreamer::State::Error, errText);
         }
     }
 
@@ -629,7 +638,7 @@ void LiveStreamer::start (const juce::String& serverUrl, const juce::String& log
 {
     if (loginToken.isEmpty())
     {
-        setStatus (State::Error, "Prijavite se na nalog.");
+        setStatus (State::Error, tr ("Sign in to your account.", "Prijavite se na nalog."));
         return;
     }
     stop();
@@ -649,7 +658,7 @@ void LiveStreamer::start (const juce::String& serverUrl, const juce::String& log
     if (! impl->begin (serverUrl, loginToken))
     {
         active = false;
-        setStatus (State::Error, "Opus enkoder nije mogao da se pokrene.");
+        setStatus (State::Error, tr ("The Opus encoder could not start.", "Opus enkoder nije mogao da se pokrene."));
     }
 }
 

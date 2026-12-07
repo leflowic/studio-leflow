@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "I18n.h"
 #include "PluginEditor.h"
 
 LeFlowLiveProcessor::LeFlowLiveProcessor()
@@ -20,6 +21,19 @@ LeFlowLiveProcessor::LeFlowLiveProcessor()
     account.me.id = settings->getIntValue ("userId");
     settings->removeValue ("key"); // the old shared stream key is gone
     streamer.setBitrate (settings->getIntValue ("bitrate", 256000));
+    i18n::setEnglish (settings->getValue ("lang", "en") != "sr");
+}
+
+bool LeFlowLiveProcessor::isLanguageChosen() const
+{
+    return settings->containsKey ("lang");
+}
+
+void LeFlowLiveProcessor::saveLanguage (bool english)
+{
+    i18n::setEnglish (english);
+    settings->setValue ("lang", english ? "en" : "sr");
+    settings->saveIfNeeded();
 }
 
 LeFlowLiveProcessor::~LeFlowLiveProcessor()
