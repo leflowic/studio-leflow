@@ -34,6 +34,10 @@ Prototype, 2026-12-07. The plugin's source, build script and installer live in t
 - Timer from the session's first `published` (a resume keeps it); the listener page uses the server's `startedAt`.
 - **Listener page**: volume slider + mute (remembered in `localStorage flowline_volume`; iOS ignores `audio.volume`, so there it says to use the phone's buttons), L/D meter from an `AnalyserNode` on the received track (not connected to the output, so no added latency), timer, studio note, comment box with the last 5 sent.
 
+## /flowline motion (2026-12-07)
+
+Owner asked for professional, "commercial" animation on /flowline (no GIFs). Page-only exception to the useful-motion rule (see CLAUDE.md). `components/flowline/motion.tsx`: `useFlowlineMotion(root)` adds `.fl-motion` in a layout effect (nothing is hidden if JS or IntersectionObserver is missing, or with prefers-reduced-motion) and sets `data-in` on each `[data-reveal]` once in view; `useParallax` for the hero phone; `<Words>` (masked word rise) and `<Up>` (fade-up with `delay`). CSS classes in index.css: `.fl-w`, `.fl-up`, `.fl-draw` (top hairline draws), `.fl-clip` (image wipe + settle), `.fl-seq`/`.fl-num` (steps line + numbers lighting in order), `.fl-print` (receipt). An element stays hidden while any `[data-reveal]` around it is not in yet. **Put `data-reveal` on a wrapper of a clip-path element** - a fully clipped element never intersects, so it would stay hidden forever. Stagger via `--d` on the element.
+
 ## /flowline "Koje probleme rešava Flowline?" (2026-12-07)
 
 Section 01 on `/flowline` (owner's copy, adapted to "vi"; EN translation alongside). The first two problems (no sound at all through screen sharing / sound ruined by call compression) are the big two-column row with a small tag ("Zvuk ne stiže" / "Zvuk stiže loš"), the other three sit in a 3-column row under it; stacks on phones. All later sections moved one number up (02 Kako radi ... 08 FAQ). Third-party names (Discord, ASIO) are fine here - the discretion rule is about our own vendors and mechanics.

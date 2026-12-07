@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Up, Words, useFlowlineMotion, useParallax } from "@/components/flowline/motion";
 import { RollingDigits } from "@/components/ui/rolling-digits";
 import { Link } from "wouter";
 import { ArrowRight, Download, Languages } from "lucide-react";
@@ -254,6 +255,10 @@ export default function FlowlinePage() {
   const [lang, setLang] = useState<Lang>(readLang);
   const t = T[lang];
   const [plan, setPlan] = useState<PlanKey>("year");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
+  useFlowlineMotion(rootRef);
+  useParallax(phoneRef);
   const chosen = PLANS[plan];
   const monthly = chosen.total / chosen.months;
   const saved = PLANS.month.total * chosen.months - chosen.total;
@@ -274,7 +279,7 @@ export default function FlowlinePage() {
   );
 
   return (
-    <div lang={lang === "sr" ? "sr-Latn" : "en"}>
+    <div ref={rootRef} lang={lang === "sr" ? "sr-Latn" : "en"}>
       <SEO
         title="Flowline - live mix streaming plugin | Studio LeFlow"
         description="Flowline is a VST3 plugin for the master bus that streams your mix live, in stereo, to the clients you pick. They listen on their phone, invite only. $5 a month."
@@ -290,39 +295,45 @@ export default function FlowlinePage() {
               <Languages className="w-4 h-4" /> {t.other}
             </Button>
           </div>
-          <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-12 lg:gap-16 items-center">
+          <div data-reveal className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-12 lg:gap-16 items-center">
             <div>
-              <p className="font-display text-2xl font-semibold tracking-tight text-primary">Flowline</p>
-              <h1 className="display-lg mt-4">{t.h1}</h1>
-              <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-xl">{t.lead}</p>
-              <div className="mt-9 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-6 gap-y-4">
+              <Up as="p" className="font-display text-2xl font-semibold tracking-tight text-primary">Flowline</Up>
+              <Words as="h1" key={lang} text={t.h1} className="display-lg mt-4" delay={120} />
+              <Up as="p" delay={520} className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-xl">{t.lead}</Up>
+              <Up delay={680} className="mt-9 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-6 gap-y-4">
                 {ctaButton}
                 <a href="#kako" className="link-sweep text-sm font-medium w-fit whitespace-nowrap">{t.how}</a>
                 <a href="#cena" className="link-sweep text-sm font-medium w-fit whitespace-nowrap">{lang === "sr" ? "Cena" : "Pricing"}</a>
                 <a href={DOWNLOAD_URL} download className="link-sweep text-sm font-medium w-fit whitespace-nowrap inline-flex items-center gap-1.5" data-testid="link-flowline-download-hero">
                   <Download className="w-4 h-4" /> {t.heroTry}
                 </a>
-              </div>
-              <p className="mt-8 font-mono text-xs text-muted-foreground">{t.spec}</p>
+              </Up>
+              <Up as="p" delay={820} className="mt-8 font-mono text-xs text-muted-foreground">{t.spec}</Up>
             </div>
 
             <div className="relative lg:pb-16">
-              <img
-                src={lang === "sr" ? pluginSr : pluginEn}
-                alt={t.pluginAlt}
-                width={780}
-                height={610}
-                className="w-full h-auto rounded-xl border border-border/70"
-                fetchPriority="high"
-              />
+              <div className="fl-clip rounded-xl" style={{ "--d": "200ms" } as React.CSSProperties}>
+                <img
+                  src={lang === "sr" ? pluginSr : pluginEn}
+                  alt={t.pluginAlt}
+                  width={780}
+                  height={610}
+                  className="w-full h-auto rounded-xl border border-border/70"
+                  fetchPriority="high"
+                />
+              </div>
+              <div ref={phoneRef} className="hidden md:block absolute -bottom-6 right-4 lg:-right-6 will-change-transform">
+              <Up delay={900}>
               <img
                 src={lang === "sr" ? phoneSr : phoneEn}
                 alt={t.phoneAlt}
                 width={390}
                 height={600}
-                className="hidden md:block absolute -bottom-6 right-4 lg:-right-6 w-[170px] lg:w-[190px] h-auto rounded-xl border border-border bg-background"
+                className="w-[170px] lg:w-[190px] h-auto rounded-xl border border-border bg-background"
                 loading="lazy"
               />
+              </Up>
+              </div>
             </div>
           </div>
         </div>
@@ -330,12 +341,12 @@ export default function FlowlinePage() {
 
       {/* 01 problems it solves: the first two (no sound / bad sound) stand out */}
       <section id="problemi" className="scroll-mt-24 border-t border-border/60 px-4 md:px-6 py-20 md:py-28" aria-labelledby="flowline-problems-title">
-        <div className="max-w-6xl mx-auto">
-          <SectionIndex n={1} />
-          <h2 id="flowline-problems-title" className="heading-md max-w-2xl">{t.problemsTitle}</h2>
-          <ol className="mt-12 grid md:grid-cols-2 md:divide-x divide-border/70 border-y border-border/70">
+        <div data-reveal className="max-w-6xl mx-auto">
+          <Up><SectionIndex n={1} /></Up>
+          <Words as="h2" key={lang} id="flowline-problems-title" className="heading-md max-w-2xl" text={t.problemsTitle} />
+          <ol data-reveal className="fl-draw mt-12 grid md:grid-cols-2 md:divide-x divide-border/70 border-y border-border/70">
             {t.problemsMain.map((p, i) => (
-              <li key={p.t} className="py-8 md:py-10 md:px-10 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 border-border/70">
+              <li key={p.t} style={{ "--d": `${200 + i * 140}ms` } as React.CSSProperties} className="fl-up py-8 md:py-10 md:px-10 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 border-border/70">
                 <div className="flex items-baseline gap-3">
                   <span className="font-mono text-sm text-primary">{String(i + 1).padStart(2, "0")}</span>
                   <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{p.tag}</span>
@@ -345,9 +356,9 @@ export default function FlowlinePage() {
               </li>
             ))}
           </ol>
-          <ol start={3} className="grid md:grid-cols-3 md:divide-x divide-border/70 border-b border-border/70">
+          <ol data-reveal start={3} className="grid md:grid-cols-3 md:divide-x divide-border/70 border-b border-border/70">
             {t.problems.map((p, i) => (
-              <li key={p.t} className="py-8 md:px-8 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 border-border/70">
+              <li key={p.t} style={{ "--d": `${i * 120}ms` } as React.CSSProperties} className="fl-up py-8 md:px-8 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 border-border/70">
                 <span className="font-mono text-sm text-primary">{String(i + 3).padStart(2, "0")}</span>
                 <h3 className="mt-3 text-lg font-semibold">{p.t}</h3>
                 <p className="mt-2 text-muted-foreground leading-relaxed">{p.d}</p>
@@ -359,13 +370,13 @@ export default function FlowlinePage() {
 
       {/* 02 how it works */}
       <section id="kako" className="scroll-mt-24 border-t border-border/60 px-4 md:px-6 py-20 md:py-28">
-        <div className="max-w-6xl mx-auto">
-          <SectionIndex n={2} />
-          <h2 className="heading-md max-w-2xl">{t.stepsTitle}</h2>
-          <ol className="mt-12 grid md:grid-cols-3 md:divide-x divide-border/70 border-y border-border/70">
+        <div data-reveal className="max-w-6xl mx-auto">
+          <Up><SectionIndex n={2} /></Up>
+          <Words as="h2" key={lang} className="heading-md max-w-2xl" text={t.stepsTitle} />
+          <ol data-reveal className="fl-seq mt-12 grid md:grid-cols-3 md:divide-x divide-border/70 border-y border-border/70">
             {t.steps.map((s, i) => (
-              <li key={s.t} className="py-8 md:px-8 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 border-border/70">
-                <span className="font-mono text-sm text-primary">{String(i + 1).padStart(2, "0")}</span>
+              <li key={s.t} style={{ "--d": `${250 + i * 480}ms` } as React.CSSProperties} className="fl-up py-8 md:px-8 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 border-border/70">
+                <span className="fl-num font-mono text-sm text-primary">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="mt-3 text-lg font-semibold">{s.t}</h3>
                 <p className="mt-2 text-muted-foreground leading-relaxed">{s.d}</p>
               </li>
@@ -376,15 +387,15 @@ export default function FlowlinePage() {
 
       {/* 03 tools */}
       <section className="bg-muted/30 px-4 md:px-6 py-20 md:py-28">
-        <div className="max-w-6xl mx-auto">
-          <SectionIndex n={3} />
-          <h2 className="heading-md">{t.toolsTitle}</h2>
-          <p className="mt-4 text-lg text-muted-foreground max-w-2xl">{t.toolsLead}</p>
+        <div data-reveal className="max-w-6xl mx-auto">
+          <Up><SectionIndex n={3} /></Up>
+          <Words as="h2" key={lang} className="heading-md" text={t.toolsTitle} />
+          <Up as="p" delay={300} className="mt-4 text-lg text-muted-foreground max-w-2xl">{t.toolsLead}</Up>
           <div className="mt-12 grid lg:grid-cols-2 gap-x-16">
             {[t.tools.slice(0, 3), t.tools.slice(3)].map((col, c) => (
-              <ul key={c} className="divide-y divide-border/70 border-t border-border/70 lg:border-b">
-                {col.map(item => (
-                  <li key={item.t} className="py-6 grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 sm:gap-6">
+              <ul key={c} data-reveal className="fl-draw divide-y divide-border/70 border-t border-border/70 lg:border-b" style={{ "--d": `${c * 150}ms` } as React.CSSProperties}>
+                {col.map((item, i) => (
+                  <li key={item.t} style={{ "--d": `${c * 150 + 150 + i * 110}ms` } as React.CSSProperties} className="fl-up py-6 grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 sm:gap-6">
                     <h3 className="font-semibold">{item.t}</h3>
                     <p className="text-muted-foreground leading-relaxed">{item.d}</p>
                   </li>
@@ -397,10 +408,10 @@ export default function FlowlinePage() {
 
       {/* 04 price */}
       <section id="cena" className="scroll-mt-24 px-4 md:px-6 py-20 md:py-28">
-        <div className="max-w-6xl mx-auto">
-          <SectionIndex n={4} />
-          <h2 className="heading-md max-w-3xl">{t.priceTitle}</h2>
-          <p className="mt-4 text-lg text-muted-foreground max-w-2xl">{t.priceLead}</p>
+        <div data-reveal className="max-w-6xl mx-auto">
+          <Up><SectionIndex n={4} /></Up>
+          <Words as="h2" key={lang} className="heading-md max-w-3xl" text={t.priceTitle} />
+          <Up as="p" delay={300} className="mt-4 text-lg text-muted-foreground max-w-2xl">{t.priceLead}</Up>
 
           <div className="mt-12 grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-12 lg:gap-20 items-start">
             <div>
@@ -432,9 +443,9 @@ export default function FlowlinePage() {
                 {plan === "month" ? t.noRenew : <>{t.perMonth(monthly.toFixed(2).replace(/\.00$/, ""))} · <span className="text-primary">{t.save(saved)}</span>{plan === "year" && <> · {t.best}</>}</>}
               </p>
 
-              <ul className="mt-10 border-t border-border/70 divide-y divide-border/70 max-w-lg">
-                {t.includes.map(line => (
-                  <li key={line} className="py-3.5 flex items-baseline gap-4">
+              <ul data-reveal className="fl-draw mt-10 border-t border-border/70 divide-y divide-border/70 max-w-lg">
+                {t.includes.map((line, i) => (
+                  <li key={line} style={{ "--d": `${150 + i * 80}ms` } as React.CSSProperties} className="fl-up py-3.5 flex items-baseline gap-4">
                     <span aria-hidden className="h-px w-4 shrink-0 translate-y-[-0.25em] bg-primary" />
                     <span>{line}</span>
                   </li>
@@ -450,9 +461,10 @@ export default function FlowlinePage() {
             </div>
 
             {/* receipt: what the money is for */}
+            <div data-reveal>
             <figure
               aria-label={t.receipt.title}
-              className="relative mx-auto w-full max-w-sm lg:rotate-1 bg-card border border-border/70 rounded-t-xl px-5 sm:px-7 pt-8 pb-12 text-sm"
+              className="fl-print relative mx-auto w-full max-w-sm lg:rotate-1 bg-card border border-border/70 rounded-t-xl px-5 sm:px-7 pt-8 pb-12 text-sm"
               style={{
                 // torn bottom edge
                 WebkitMask: "conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%",
@@ -492,45 +504,50 @@ export default function FlowlinePage() {
                 ))}
               </div>
             </figure>
+            </div>
           </div>
         </div>
       </section>
 
       {/* 05 the client's side */}
       <section className="px-4 md:px-6 py-20 md:py-28">
-        <div className="max-w-6xl mx-auto grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-12 md:gap-20 items-center">
+        <div data-reveal className="max-w-6xl mx-auto grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-12 md:gap-20 items-center">
           <div>
-            <SectionIndex n={5} />
-            <h2 className="heading-md">{t.clientTitle}</h2>
-            <p className="mt-4 text-lg text-muted-foreground">{t.clientLead}</p>
-            <ul className="mt-8 border-t border-border/70 divide-y divide-border/70">
-              {t.client.map(line => (
-                <li key={line} className="py-4 flex items-baseline gap-4">
+            <Up><SectionIndex n={5} /></Up>
+            <Words as="h2" key={lang} className="heading-md" text={t.clientTitle} />
+            <Up as="p" delay={300} className="mt-4 text-lg text-muted-foreground">{t.clientLead}</Up>
+            <ul data-reveal className="fl-draw mt-8 border-t border-border/70 divide-y divide-border/70">
+              {t.client.map((line, i) => (
+                <li key={line} style={{ "--d": `${150 + i * 90}ms` } as React.CSSProperties} className="fl-up py-4 flex items-baseline gap-4">
                   <span aria-hidden className="h-px w-4 shrink-0 translate-y-[-0.25em] bg-primary" />
                   <span>{line}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <img
-            src={lang === "sr" ? phoneSr : phoneEn}
-            alt={t.phoneAlt}
-            width={390}
-            height={600}
-            className="w-full max-w-[300px] mx-auto h-auto rounded-xl border border-border"
-            loading="lazy"
-          />
+          <div data-reveal>
+          <div className="fl-clip w-full max-w-[300px] mx-auto rounded-xl" style={{ "--d": "150ms" } as React.CSSProperties}>
+            <img
+              src={lang === "sr" ? phoneSr : phoneEn}
+              alt={t.phoneAlt}
+              width={390}
+              height={600}
+              className="w-full h-auto rounded-xl border border-border"
+              loading="lazy"
+            />
+          </div>
+          </div>
         </div>
       </section>
 
       {/* 06 privacy */}
       <section className="border-t border-border/60 px-4 md:px-6 py-20 md:py-28">
-        <div className="max-w-6xl mx-auto">
-          <SectionIndex n={6} />
-          <h2 className="heading-md">{t.privateTitle}</h2>
-          <div className="mt-12 grid md:grid-cols-3 md:divide-x divide-border/70 border-y border-border/70">
-            {t.private.map(p => (
-              <div key={p.t} className="py-8 md:px-8 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 border-border/70">
+        <div data-reveal className="max-w-6xl mx-auto">
+          <Up><SectionIndex n={6} /></Up>
+          <Words as="h2" key={lang} className="heading-md" text={t.privateTitle} />
+          <div data-reveal className="fl-draw mt-12 grid md:grid-cols-3 md:divide-x divide-border/70 border-y border-border/70">
+            {t.private.map((p, i) => (
+              <div key={p.t} style={{ "--d": `${150 + i * 130}ms` } as React.CSSProperties} className="fl-up py-8 md:px-8 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 border-border/70">
                 <h3 className="text-lg font-semibold">{p.t}</h3>
                 <p className="mt-2 text-muted-foreground leading-relaxed">{p.d}</p>
               </div>
@@ -542,12 +559,12 @@ export default function FlowlinePage() {
       {/* 07 requirements + 08 faq */}
       <section className="bg-muted/30 px-4 md:px-6 py-20 md:py-28">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-16">
-          <div>
-            <SectionIndex n={7} />
-            <h2 className="heading-sm">{t.reqTitle}</h2>
-            <dl className="mt-8 border-t border-border/70 divide-y divide-border/70">
-              {t.req.map(([k, v]) => (
-                <div key={k} className="py-4 grid grid-cols-[minmax(0,2fr)_minmax(0,5fr)] gap-4">
+          <div data-reveal>
+            <Up><SectionIndex n={7} /></Up>
+            <Words as="h2" key={lang} className="heading-sm" text={t.reqTitle} />
+            <dl data-reveal className="fl-draw mt-8 border-t border-border/70 divide-y divide-border/70">
+              {t.req.map(([k, v], i) => (
+                <div key={k} style={{ "--d": `${150 + i * 70}ms` } as React.CSSProperties} className="fl-up py-4 grid grid-cols-[minmax(0,2fr)_minmax(0,5fr)] gap-4">
                   <dt className="text-muted-foreground">{k}</dt>
                   <dd>{v}</dd>
                 </div>
@@ -565,12 +582,12 @@ export default function FlowlinePage() {
               <p className="mt-1 text-sm text-muted-foreground">{t.downloadNote}</p>
             </div>
           </div>
-          <div>
-            <SectionIndex n={8} />
-            <h2 className="heading-sm">{t.faqTitle}</h2>
-            <dl className="mt-8 border-t border-border/70 divide-y divide-border/70">
-              {t.faq.map(f => (
-                <div key={f.q} className="py-5">
+          <div data-reveal>
+            <Up><SectionIndex n={8} /></Up>
+            <Words as="h2" key={lang} className="heading-sm" text={t.faqTitle} />
+            <dl data-reveal className="fl-draw mt-8 border-t border-border/70 divide-y divide-border/70">
+              {t.faq.map((f, i) => (
+                <div key={f.q} style={{ "--d": `${150 + Math.min(i, 6) * 70}ms` } as React.CSSProperties} className="fl-up py-5">
                   <dt className="font-semibold">{f.q}</dt>
                   <dd className="mt-2 text-muted-foreground leading-relaxed">{f.a}</dd>
                 </div>
@@ -581,10 +598,10 @@ export default function FlowlinePage() {
       </section>
 
       {/* closing CTA */}
-      <section className="px-4 md:px-6 py-24 md:py-32 text-center">
-        <h2 className="heading-lg">{t.endTitle}</h2>
-        <p className="mt-4 text-lg text-muted-foreground">{t.endLead}</p>
-        <div className="mt-9 flex justify-center">{ctaButton}</div>
+      <section data-reveal className="px-4 md:px-6 py-24 md:py-32 text-center">
+        <Words as="h2" key={lang} className="heading-lg" text={t.endTitle} />
+        <Up as="p" delay={350} className="mt-4 text-lg text-muted-foreground">{t.endLead}</Up>
+        <Up delay={500} className="mt-9 flex justify-center">{ctaButton}</Up>
       </section>
     </div>
   );
