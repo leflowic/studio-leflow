@@ -10,6 +10,9 @@ import type { MixprepSdk } from "../mixprep-sdk";
 const VERSION = /^\d{1,4}(\.\d{1,4}){1,3}$/;
 const DEVICE = /^[0-9a-f]{64}$/;
 const MOVE_EVERY_MS = 7 * 86_400_000;
+// The installer on /mixprep. Bump together with client/public/downloads/MixPrep-Setup.exe:
+// the program compares it with its own version and offers the download.
+const LATEST_VERSION = "0.1.1";
 
 export function registerMixprep(router: Router, sdk: MixprepSdk) {
   // GET /api/mixprep/me - who is signed in and their MixPrep licence (the program and the page call this)
@@ -36,7 +39,13 @@ export function registerMixprep(router: Router, sdk: MixprepSdk) {
         const [row] = await sdk.db.select().from(mixprepDevices).where(eq(mixprepDevices.userId, user.id));
         otherDevice = row?.deviceId !== deviceId;
       }
-      res.json({ id: user.id, username: user.username, license: otherDevice ? { ...license, active: false } : license, otherDevice });
+      res.json({
+        id: user.id,
+        username: user.username,
+        license: otherDevice ? { ...license, active: false } : license,
+        otherDevice,
+        latest: { version: LATEST_VERSION, url: `${sdk.appUrl}/mixprep` },
+      });
     } catch (err) {
       sdk.logError("[MixPrep] me failed", err);
       res.status(500).json({ error: "Greška na serveru." });
