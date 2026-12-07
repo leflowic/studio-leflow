@@ -19,6 +19,9 @@ import { Button } from "@/components/ui/button";
 // (the cover art is the record label; hovering pulls it further and the
 // pointer spins it), a light sheen follows the pointer across the front
 // cover, and the covers stand on a faint floor reflection.
+// Cardboard sleeves (owner, 2026-12-07): each cover is a real 3D box (front,
+// back, four edges, opening on the right) with the record inside it. See the
+// .works-* comment in index.css for why nothing on it may use opacity/filter.
 
 type Work = { slug: string; title: string; artist: string; coverUrl: string | null; credit: string | null };
 
@@ -123,17 +126,28 @@ export function SelectedWorks() {
                 aria-label={d === 0 ? `${work.title}, ${work.artist}` : `Prikaži ${work.title}`}
                 onClick={() => select(j)}
               >
+                <span className="works-shadow" aria-hidden="true" />
+                {work.coverUrl && (
+                  <span className="works-reflection" aria-hidden="true" style={{ backgroundImage: `url("${work.coverUrl}")` }} />
+                )}
+                <span className="works-back" aria-hidden="true" />
+                <span className="works-edge works-edge-l" aria-hidden="true" />
+                <span className="works-edge works-edge-t" aria-hidden="true" />
+                <span className="works-edge works-edge-b" aria-hidden="true" />
                 <span className="works-vinyl" aria-hidden="true">
                   <span
                     className="works-vinyl-label"
                     style={work.coverUrl ? { backgroundImage: `url("${work.coverUrl}")` } : undefined}
                   />
                 </span>
+                <span className="works-edge works-edge-r" aria-hidden="true" />
                 <span className="works-art">
                   {work.coverUrl
                     ? <img src={work.coverUrl} alt="" loading="lazy" decoding="async" draggable={false} onError={e => { e.currentTarget.style.visibility = "hidden"; }} />
                     : <span className="flex w-full h-full items-center justify-center bg-muted"><Music2 className="w-10 h-10 text-muted-foreground/60" /></span>}
-                  <span className="works-sheen" aria-hidden="true" />
+                  <span className="works-paper absolute" aria-hidden="true" />
+                  <span className="works-sheen absolute" aria-hidden="true" />
+                  <span className="works-dim absolute" aria-hidden="true" />
                 </span>
               </button>
             );
