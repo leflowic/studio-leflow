@@ -15,6 +15,7 @@ import { AboutStudio, ServiceOffers, ClientVoices, HomeFaq, ClosingCta } from "@
 import { SelectedWorks } from "@/components/home/SelectedWorks";
 import { BeforeAfterSection } from "@/components/home/BeforeAfterPlayer";
 import { ProcessSection } from "@/components/home/ProcessSection";
+import { FlowlineSection } from "@/components/home/FlowlineSection";
 import { ForYouToday } from "@/components/home/ForYouToday";
 import leflowLogo from "@/assets/leflow-logo.png";
 import { PlatformStrip } from "@/components/home/PlatformStrip";
@@ -384,6 +385,8 @@ export default function Home() {
       <BeforeAfterSection getCms={getCmsValue} />
 
       <ProcessSection />
+
+      <FlowlineSection />
 
       <ClientVoices testimonials={testimonials} />
 

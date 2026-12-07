@@ -147,7 +147,7 @@ export function ClientVoices({ testimonials }: { testimonials: Testimonial[] }) 
     <section className="py-20 md:py-28 bg-background relative z-10">
       <div className="max-w-6xl mx-auto px-4 md:px-6">
         <FadeInWhenVisible>
-          <SectionTitle index={4} sub={!lead ? "Recenzije su na Google-u, gde ih ne možemo menjati ni birati." : undefined}>
+          <SectionTitle index={5} sub={!lead ? "Recenzije su na Google-u, gde ih ne možemo menjati ni birati." : undefined}>
             Šta kažu klijenti
           </SectionTitle>
 
@@ -190,7 +190,7 @@ export function HomeFaq() {
     <section className="py-20 md:py-28 bg-muted/40 relative z-10">
       <div className="max-w-3xl mx-auto px-4 md:px-6">
         <FadeInWhenVisible>
-          <SectionTitle index={5}>Česta pitanja</SectionTitle>
+          <SectionTitle index={6}>Česta pitanja</SectionTitle>
           {/* an indexed list with hairlines, not a stack of boxes */}
           <AccordionPrimitive.Root type="single" collapsible className="border-t border-border/70">
             {FAQ.map((f, i) => (
