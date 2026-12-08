@@ -143,7 +143,7 @@ private:
     // right column
     LevelMeter meter;
     juce::TextButton quality128 { "128" }, quality192 { "192" }, quality256 { "256" }, quality320 { "320" };
-    juce::Label qualityHint, noteCurrent, commentsCountLabel;
+    juce::Label qualityHint, losslessHint, noteCurrent, commentsCountLabel;
     juce::TextEditor noteEditor;
     juce::TextButton noteButton, noteClear;
     CommentList commentList;

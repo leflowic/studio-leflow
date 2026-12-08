@@ -34,9 +34,29 @@ namespace
         e.setJustification (juce::Justification::centredLeft);
     }
 
+    /** Capitals, also for č ć š ž đ: String::toUpperCase leaves them small on Windows. */
+    juce::String upper (const juce::String& text)
+    {
+        juce::String out;
+        for (auto c : text)
+        {
+            switch (c)
+            {
+                case 0x010D: c = 0x010C; break;   // č
+                case 0x0107: c = 0x0106; break;   // ć
+                case 0x0161: c = 0x0160; break;   // š
+                case 0x017E: c = 0x017D; break;   // ž
+                case 0x0111: c = 0x0110; break;   // đ
+                default: c = juce::CharacterFunctions::toUpperCase (c); break;
+            }
+            out << juce::String::charToString (c);
+        }
+        return out;
+    }
+
     juce::String initials (const juce::String& name)
     {
-        return name.substring (0, 1).toUpperCase();
+        return upper (name.substring (0, 1));
     }
 
     void sectionLabel (juce::Graphics& g, const juce::String& text, int x, int y, int w = 300)
@@ -44,7 +64,7 @@ namespace
         // Satoshi, not Geist Mono: the mono subset has no č ć š ž đ
         g.setColour (palette::oak);
         g.setFont (fonts::bold (11.0f).withExtraKerningFactor (0.08f));
-        g.drawText (text.toUpperCase(), x, y, w, 14, juce::Justification::centredLeft);
+        g.drawText (upper (text), x, y, w, 14, juce::Justification::centredLeft);
     }
 
     juce::String formatElapsed (juce::int64 ms)
@@ -226,7 +246,11 @@ void LevelMeter::paint (juce::Graphics& g)
         g.fillRect (x - 0.5f, sy, 1.0f, 4.0f);
         g.setColour (palette::faint);
         const auto t = db == 0 ? juce::String ("0") : juce::String (db);
-        g.drawText (t, (int) x - 16, (int) sy + 5, 32, 12, db == 0 ? juce::Justification::centredRight : juce::Justification::centred);
+        // 0 sits at the right edge: its label ends there instead of being cut in half
+        if (db == 0)
+            g.drawText (t, (int) x - 32, (int) sy + 5, 32, 12, juce::Justification::centredRight);
+        else
+            g.drawText (t, (int) x - 16, (int) sy + 5, 32, 12, juce::Justification::centred);
     }
 
     // numeric peak (hold), mono
@@ -260,10 +284,26 @@ void CommentList::paint (juce::Graphics& g)
         return;
     }
     int y = 8;
-    for (auto& c : comments)
+    const int textW = getWidth() - 24;
+    const auto body = fonts::ui (13.0f);
+    for (size_t i = 0; i < comments.size(); ++i)
     {
-        if (y > getHeight() - 36)
+        const auto& c = comments[i];
+        // as many lines as the comment needs, at most three
+        juce::GlyphArrangement shape;
+        shape.addJustifiedText (body, c.text, 0.0f, 0.0f, (float) textW, juce::Justification::left);
+        int lines = 1;
+        for (int k = 1; k < shape.getNumGlyphs(); ++k)
+            lines += shape.getGlyph (k).getBaselineY() > shape.getGlyph (k - 1).getBaselineY() + 1.0f ? 1 : 0;
+        lines = juce::jlimit (1, 3, lines);
+        const int h = 17 + lines * 17;
+        if (y + h > getHeight() - 6)
             break;
+        if (i > 0)
+        {
+            g.setColour (palette::border.withAlpha (0.6f));
+            g.drawHorizontalLine (y - 6, 12.0f, (float) getWidth() - 12.0f);
+        }
         g.setColour (palette::text);
         g.setFont (fonts::bold (12.5f));
         g.drawText (c.name, 12, y, getWidth() - 80, 16, juce::Justification::centredLeft);
@@ -271,9 +311,9 @@ void CommentList::paint (juce::Graphics& g)
         g.setFont (fonts::mono (11.0f));
         g.drawText (juce::Time (c.at).toString (false, true, false, true), getWidth() - 70, y, 58, 16, juce::Justification::centredRight);
         g.setColour (palette::muted);
-        g.setFont (fonts::ui (13.0f));
-        g.drawFittedText (c.text, 12, y + 17, getWidth() - 24, 18, juce::Justification::centredLeft, 1);
-        y += 42;
+        g.setFont (body);
+        g.drawFittedText (c.text, 12, y + 17, textW, lines * 17, juce::Justification::topLeft, lines, 1.0f);
+        y += h + 12;
     }
 }
 
@@ -472,6 +512,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     quality256.onClick = [this] { setQuality (256000); };
     quality320.onClick = [this] { setQuality (320000); };
     styleLabel (qualityHint, fonts::ui (12.0f), palette::faint, juce::Justification::topLeft);
+    styleLabel (losslessHint, fonts::mono (11.5f), palette::muted, juce::Justification::centredRight);
     losslessToggle.setToggleState (processor.getStreamer().isLossless(), juce::dontSendNotification);
     losslessToggle.onClick = [this] { processor.saveLossless (losslessToggle.getToggleState()); refresh(); };
 
@@ -499,7 +540,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
              &statusLabel, &timerLabel, &messageLabel, &linkLabel, &startButton, &stopButton, &copyButton, &trialButton, &moveButton, &muteToggle,
              &talkToggle, &talkSlider, &talkLabel,
              &listenersCountLabel, &searchEditor, &recentRow, &allowedRows, &hintLabel,
-             &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle,
+             &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle, &losslessHint,
              &noteEditor, &noteButton, &noteClear, &noteCurrent, &commentsCountLabel, &commentList,
              &resultRows })
         addChildComponent (c);
@@ -551,7 +592,7 @@ void LeFlowLiveEditor::applyLanguage()
     startButton.setButtonText (tr ("Start streaming", "Pokreni prenos"));
     trialButton.setButtonText (tr ("Start the free trial", "Pokreni besplatnu probu"));
     moveButton.setButtonText (tr ("Move the licence to this computer", "Prebaci licencu na ovaj računar"));
-    stopButton.setButtonText (tr ("Stop", "Zaustavi"));
+    stopButton.setButtonText (tr ("Stop streaming", "Zaustavi prenos"));
     noteClear.setButtonText (tr ("Remove", "Ukloni"));
 }
 
@@ -588,7 +629,7 @@ void LeFlowLiveEditor::showScreen()
     for (auto* c : std::initializer_list<juce::Component*> {
              &accountLabel, &licenseLabel, &logoutButton, &statusLabel, &timerLabel, &messageLabel, &linkLabel,
              &startButton, &stopButton, &copyButton, &trialButton, &moveButton, &muteToggle, &talkToggle, &talkSlider, &talkLabel, &listenersCountLabel, &searchEditor, &allowedRows,
-             &hintLabel, &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle, &noteEditor,
+             &hintLabel, &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle, &losslessHint, &noteEditor,
              &noteButton, &commentsCountLabel, &commentList })
         c->setVisible (in);
     updateRowLists();
@@ -1003,8 +1044,8 @@ void LeFlowLiveEditor::refresh()
     // the trial / move button takes the place of Start / Stop
     trialButton.setVisible (canTry);
     moveButton.setVisible (canMove);
-    startButton.setVisible (! canTry && ! canMove);
-    stopButton.setVisible (! canTry && ! canMove);
+    startButton.setVisible (! canTry && ! canMove && ! s.isActive());
+    stopButton.setVisible (! canTry && ! canMove && s.isActive());
     messageLabel.setText (msg, juce::dontSendNotification);
 
     const auto link = s.getLink();
@@ -1035,20 +1076,20 @@ void LeFlowLiveEditor::refresh()
 
     // lossless: what it costs in upload, and who is on it
     losslessToggle.setToggleState (s.isLossless(), juce::dontSendNotification);
+    qualityHint.setText (tr ("kb/s per listener, changes while streaming. Slow internet in the studio: pick less.",
+                             "kb/s po slušaocu, menja se i tokom prenosa. Sporiji internet u studiju: manje."),
+                         juce::dontSendNotification);
     if (s.isLossless())
     {
+        // what it costs in upload per listener, and how many are on it while streaming
         const double rate = processor.getSampleRate() > 0 ? processor.getSampleRate() : 48000.0;
-        const auto mbps = juce::String (rate * 2.0 * 24.0 / 1.0e6, 1);
-        const int onIt = s.getLosslessListenerCount();
-        qualityHint.setText (i18n::english()
-                                 ? "About " + mbps + " Mb/s upload per listener. " + juce::String (onIt) + " on lossless, the rest on Opus above."
-                                 : juce::String::fromUTF8 ("Oko ") + mbps + " Mb/s upload-a po slušaocu. " + juce::String (onIt) + juce::String::fromUTF8 (" na lossless-u, ostali na Opus-u iznad."),
-                             juce::dontSendNotification);
+        auto text = juce::String (rate * 2.0 * 24.0 / 1.0e6, 1) + tr (" Mb/s each", " Mb/s po slušaocu");
+        if (s.isActive())
+            text << "  " << juce::String (s.getLosslessListenerCount()) << " / " << juce::String (s.getListenerCount());
+        losslessHint.setText (text, juce::dontSendNotification);
     }
     else
-        qualityHint.setText (tr ("kb/s per listener. Slow internet in the studio: pick less. Changes while streaming.",
-                                 "kb/s po slušaocu. Sporiji internet u studiju: izaberite manje. Menja se i tokom prenosa."),
-                             juce::dontSendNotification);
+        losslessHint.setText ({}, juce::dontSendNotification);
 
     // note
     const auto note = s.getNote();
@@ -1196,7 +1237,7 @@ void LeFlowLiveEditor::resized()
     startButton.setBounds (pad, 228, 210, 44);
     trialButton.setBounds (pad, 228, 340, 44);
     moveButton.setBounds (pad, 228, 340, 44);
-    stopButton.setBounds (pad + 220, 228, 120, 44);
+    stopButton.setBounds (pad, 228, 210, 44);
     muteToggle.setBounds (pad, 286, 190, 28);
     talkToggle.setBounds (pad + 200, 286, 104, 28);
     talkSlider.setBounds (pad + 308, 286, leftW - 308, 28);
@@ -1218,8 +1259,9 @@ void LeFlowLiveEditor::resized()
         b->setBounds (x, 232, segW, 32);
         x += segW + 6;
     }
-    losslessToggle.setBounds (rightX, 272, rightW, 26);
-    qualityHint.setBounds (rightX, 302, rightW, 32);
+    qualityHint.setBounds (rightX, 270, rightW, 30);
+    losslessToggle.setBounds (rightX, 304, 150, 26);
+    losslessHint.setBounds (rightX + 150, 304, rightW - 150, 26);
     noteEditor.setBounds (rightX, 374, rightW - 86, 38);
     noteButton.setBounds (W - pad - 78, 374, 78, 38);
     noteCurrent.setBounds (rightX, 416, rightW - 70, 26);

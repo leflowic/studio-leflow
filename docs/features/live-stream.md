@@ -58,6 +58,14 @@ Owner asked for it. Pure page-side, no plugin or server change. `createMonitor()
 - **Opus**: in Stereo it still plays straight from the `<audio>` element (unchanged, lowest latency). On each `ontrack` a Web Audio path (MediaStreamSource -> matrix -> gain) is built with gain 0; picking Mono/Mid/Side mutes the element (it stays attached - Chrome only feeds a remote WebRTC track to Web Audio while it is on a media element) and opens that gain. On iOS this path also makes the volume slider's value apply.
 - The L/R meter still shows what arrives, not the monitored signal.
 
+## Polish (0.7.1, 2026-12-09)
+
+- Section labels in capitals with č ć š ž đ: `upper()` in `PluginEditor.cpp` (`String::toUpperCase` left them small on Windows: "SLUšAOCIMA"); avatar initials use it too.
+- One stream button: "Pokreni prenos" while off, "Zaustavi prenos" in the same place while on (no dead Start beside Stop).
+- Quality: the kb/s hint sits under the four buttons; lossless shows its own numbers on its row (`losslessHint`: Mb/s per listener, and "on lossless / listening" while live).
+- Comments wrap to up to three lines, divided by hairlines, instead of being cut at one.
+- The meter scale's "0" label ends at the right edge instead of being cut in half.
+
 ## Talkback (0.7.0, 2026-12-07)
 
 **Phone as studio talkback (owner idea, on /flowline since 2026-12-07):** the stream owner may always open their own stream (`user.id === s.ownerId` passes the access check), so a producer without a talkback button (e.g. Apollo Twin style) opens their own link on the phone and holds talk; the voice is mixed into the master output, so the artist hears it in the booth. Caveats stated in the FAQ: monitors in the control room echo it back into the phone mic (no auto-dim like hardware talkback). Not yet tried in a real DAW with a real phone.
