@@ -54,6 +54,10 @@ FlowlineLookAndFeel::FlowlineLookAndFeel()
     setColour (juce::PopupMenu::textColourId, palette::text);
     setColour (juce::PopupMenu::highlightedBackgroundColourId, palette::hover);
     setColour (juce::PopupMenu::highlightedTextColourId, palette::text);
+    setColour (juce::TooltipWindow::backgroundColourId, palette::card);
+    setColour (juce::TooltipWindow::textColourId, palette::text);
+    setColour (juce::TooltipWindow::outlineColourId, palette::border);
+    setColour (juce::ResizableWindow::backgroundColourId, palette::bg);
 }
 
 juce::Typeface::Ptr FlowlineLookAndFeel::getTypefaceForFont (const juce::Font& f)
@@ -62,6 +66,59 @@ juce::Typeface::Ptr FlowlineLookAndFeel::getTypefaceForFont (const juce::Font& f
     if (f.getTypefaceName() == juce::Font::getDefaultSansSerifFontName())
         return f.isBold() ? faces().bold : faces().ui;
     return LookAndFeel_V4::getTypefaceForFont (f);
+}
+
+juce::Path FlowlineLookAndFeel::angular (juce::Rectangle<float> r)
+{
+    const float c = 3.0f, s = juce::jmin (12.0f, r.getHeight() * 0.28f);
+    juce::Path p;
+    p.startNewSubPath (r.getX() + c, r.getY());
+    p.lineTo (r.getRight() - c, r.getY());
+    p.quadraticTo (r.getRight(), r.getY(), r.getRight() - 0.6f, r.getY() + c);
+    p.lineTo (r.getRight() - s + 0.6f, r.getBottom() - c);
+    p.quadraticTo (r.getRight() - s, r.getBottom(), r.getRight() - s - c, r.getBottom());
+    p.lineTo (r.getX() + c, r.getBottom());
+    p.quadraticTo (r.getX(), r.getBottom(), r.getX(), r.getBottom() - c);
+    p.lineTo (r.getX(), r.getY() + c);
+    p.quadraticTo (r.getX(), r.getY(), r.getX() + c, r.getY());
+    p.closeSubPath();
+    return p;
+}
+
+void FlowlineLookAndFeel::sheen (juce::Graphics& g, juce::Rectangle<float> r, float radius)
+{
+    g.setColour (juce::Colours::white.withAlpha (0.045f));
+    g.drawHorizontalLine (juce::roundToInt (r.getY() + 1.0f), r.getX() + radius, r.getRight() - radius);
+}
+
+void FlowlineLookAndFeel::drawTooltip (juce::Graphics& g, const juce::String& text, int width, int height)
+{
+    auto r = juce::Rectangle<float> (0.0f, 0.0f, (float) width, (float) height);
+    g.setColour (palette::card);
+    g.fillRoundedRectangle (r, 6.0f);
+    g.setColour (palette::border);
+    g.drawRoundedRectangle (r.reduced (0.5f), 6.0f, 1.0f);
+    sheen (g, r, 6.0f);
+    juce::AttributedString s;
+    s.setJustification (juce::Justification::topLeft);
+    s.append (text, fonts::ui (13.0f), palette::text);
+    s.setLineSpacing (2.0f);
+    juce::TextLayout layout;
+    layout.createLayout (s, (float) width - 24.0f);
+    layout.draw (g, r.reduced (12.0f, 9.0f));
+}
+
+juce::Rectangle<int> FlowlineLookAndFeel::getTooltipBounds (const juce::String& text, juce::Point<int> pos, juce::Rectangle<int> area)
+{
+    juce::AttributedString s;
+    s.append (text, fonts::ui (13.0f), palette::text);
+    s.setLineSpacing (2.0f);
+    juce::TextLayout layout;
+    layout.createLayout (s, 296.0f);
+    const int w = (int) std::ceil (layout.getWidth()) + 24, h = (int) std::ceil (layout.getHeight()) + 18;
+    return juce::Rectangle<int> (pos.x > area.getCentreX() ? pos.x - w - 12 : pos.x + 12,
+                                 pos.y > area.getCentreY() ? pos.y - h - 8 : pos.y + 18, w, h)
+        .constrainedWithin (area);
 }
 
 void FlowlineLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool highlighted, bool down)
@@ -94,8 +151,24 @@ void FlowlineLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button&
         outline = palette::border;
     }
 
+    if (variant == "primary")
+    {
+        // the brand's angular CTA (same as the site's filled buttons)
+        const auto shape = angular (r);
+        g.setColour (fill);
+        g.fillPath (shape);
+        if (b.hasKeyboardFocus (false))
+        {
+            g.setColour (palette::text.withAlpha (0.7f));
+            g.strokePath (angular (r.reduced (1.5f)), juce::PathStrokeType (1.5f));
+        }
+        return;
+    }
+
     g.setColour (fill);
     g.fillRoundedRectangle (r, radius);
+    if (variant != "ghost" && enabled && ! b.getToggleState())
+        sheen (g, r, radius);
     if (! outline.isTransparent())
     {
         g.setColour (enabled ? outline : outline.withAlpha (0.5f));
@@ -127,7 +200,10 @@ void FlowlineLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b
         c = variant == "primary" ? palette::bg.withAlpha (0.7f) : palette::faint;
     g.setColour (c);
     g.setFont (getTextButtonFont (b, b.getHeight()));
-    g.drawFittedText (b.getButtonText(), b.getLocalBounds().reduced (10, 0), juce::Justification::centred, 1);
+    auto area = b.getLocalBounds().reduced (10, 0);
+    if (variant == "primary")
+        area.removeFromRight (juce::jmin (12, juce::roundToInt (b.getHeight() * 0.28f)) / 2 + 1); // centred on the slanted shape
+    g.drawFittedText (b.getButtonText(), area, juce::Justification::centred, 1);
 }
 
 // a switch: track + knob, label to the right
@@ -153,7 +229,8 @@ void FlowlineLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButto
 
 void FlowlineLookAndFeel::fillTextEditorBackground (juce::Graphics& g, int w, int h, juce::TextEditor&)
 {
-    g.setColour (palette::card);
+    // fields sit a step DOWN from the surface (darker), buttons a step up
+    g.setColour (palette::bg.darker (0.25f));
     g.fillRoundedRectangle (juce::Rectangle<float> (0.0f, 0.0f, (float) w, (float) h).reduced (0.5f), 8.0f);
 }
 

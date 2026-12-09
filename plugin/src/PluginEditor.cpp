@@ -5,7 +5,8 @@
 namespace
 {
     constexpr int W = 780;
-    constexpr int H = 610;
+    constexpr int H = 640;
+    constexpr int footerY = H - 28;          // the technical strip along the bottom
     constexpr int pad = 24;
     constexpr int colSplit = 476;            // left | right column divider
     constexpr int leftW = colSplit - pad - 12;
@@ -59,12 +60,16 @@ namespace
         return upper (name.substring (0, 1));
     }
 
-    void sectionLabel (juce::Graphics& g, const juce::String& text, int x, int y, int w = 300)
+    void sectionLabel (juce::Graphics& g, const char* index, const juce::String& text, int x, int y, int w = 300)
     {
-        // Satoshi, not Geist Mono: the mono subset has no č ć š ž đ
+        // the site's editorial index: "01" in Geist Mono, oak; the label itself in Satoshi
+        // (the mono subset has no č ć š ž đ)
         g.setColour (palette::oak);
+        g.setFont (fonts::mono (11.0f));
+        g.drawText (index, x, y, 22, 14, juce::Justification::centredLeft);
+        g.setColour (palette::muted);
         g.setFont (fonts::bold (11.0f).withExtraKerningFactor (0.08f));
-        g.drawText (upper (text), x, y, w, 14, juce::Justification::centredLeft);
+        g.drawText (upper (text), x + 24, y, w, 14, juce::Justification::centredLeft);
     }
 
     juce::String formatElapsed (juce::int64 ms)
@@ -91,6 +96,7 @@ void UserRows::paint (juce::Graphics& g)
     g.fillRoundedRectangle (bounds, 8.0f);
     g.setColour (palette::border);
     g.drawRoundedRectangle (bounds, 8.0f, 1.0f);
+    FlowlineLookAndFeel::sheen (g, bounds, 8.0f);
 
     if (rows.empty())
     {
@@ -193,72 +199,83 @@ void LevelMeter::push (float peakL, float peakR, double dt)
 
 void LevelMeter::paint (juce::Graphics& g)
 {
-    // two horizontal bars with a dB scale under them
+    // two segmented bars (1 dB a segment, like a hardware meter), a dB scale, then the numbers
     const int labelW = 18;
-    const int barH = 10;
+    const float barH = 8.0f;
     const float x0 = (float) labelW, w = (float) (getWidth() - labelW - 2);
     auto toX = [&] (float db) { return x0 + w * juce::jlimit (0.0f, 1.0f, (db + 60.0f) / 60.0f); };
+    auto colourFor = [] (float db) { return db > -1.0f ? palette::red : db > -6.0f ? palette::amber : palette::oak; };
 
     const juce::String names[2] { "L", tr ("R", "D") }; // D = desno
     for (int ch = 0; ch < 2; ++ch)
     {
-        const float y = 4.0f + ch * (barH + 10.0f);
+        const float y = 4.0f + ch * (barH + 6.0f);
         g.setColour (palette::muted);
         g.setFont (fonts::mono (11.0f));
-        g.drawText (names[ch], 0, (int) y - 2, labelW, barH + 4, juce::Justification::centredLeft);
+        g.drawText (names[ch], 0, (int) y - 3, labelW, (int) barH + 6, juce::Justification::centredLeft);
 
-        auto track = juce::Rectangle<float> (x0, y, w, (float) barH);
-        g.setColour (palette::card);
-        g.fillRoundedRectangle (track, 3.0f);
+        auto track = juce::Rectangle<float> (x0, y, w, barH);
+        g.setColour (palette::bg.darker (0.25f));
+        g.fillRoundedRectangle (track, 2.0f);
 
-        const float lx = toX (level[ch]);
-        if (lx > x0)
+        // one segment per dB, a 1 px gap between: lit up to the level, the colour of its zone
+        for (int db = -60; db < 0; ++db)
         {
-            auto bar = track.withRight (lx);
-            // oak up to -6 dB, amber to -1, red above: tells you how hot the send is
-            g.setColour (palette::oak);
-            g.fillRoundedRectangle (bar.withRight (juce::jmin (lx, toX (-6.0f))), 3.0f);
-            if (lx > toX (-6.0f))
-            {
-                g.setColour (palette::amber);
-                g.fillRect (bar.withLeft (toX (-6.0f)).withRight (juce::jmin (lx, toX (-1.0f))));
-            }
-            if (lx > toX (-1.0f))
-            {
-                g.setColour (palette::red);
-                g.fillRect (bar.withLeft (toX (-1.0f)));
-            }
+            const float sx = toX ((float) db), ex = toX ((float) db + 1.0f) - 1.0f;
+            if (level[ch] <= (float) db)
+                break; // unlit: just the dark track
+            g.setColour (colourFor ((float) db + 0.5f));
+            g.fillRect (juce::Rectangle<float> (sx, y + 1.0f, juce::jmax (0.5f, ex - sx), barH - 2.0f));
         }
         if (hold[ch] > -59.0f)
         {
             g.setColour (hold[ch] > -1.0f ? palette::red : palette::text);
-            g.fillRect (toX (hold[ch]) - 1.0f, y, 2.0f, (float) barH);
+            g.fillRect (toX (hold[ch]) - 1.0f, y - 1.0f, 2.0f, barH + 2.0f);
         }
     }
 
     // scale
-    const float sy = 4.0f + 2 * (barH + 10.0f) - 4.0f;
+    const float sy = 4.0f + 2 * (barH + 6.0f) + 1.0f;
     g.setFont (fonts::mono (10.0f));
-    for (int db : { -60, -48, -36, -24, -12, -6, 0 })
+    for (int db : { -60, -48, -36, -24, -18, -12, -6, -3, 0 })
     {
         const float x = toX ((float) db);
         g.setColour (palette::border);
-        g.fillRect (x - 0.5f, sy, 1.0f, 4.0f);
+        g.fillRect (x - 0.5f, sy, 1.0f, 3.0f);
+        if (db == -18 || db == -3)
+            continue; // ticks only: the labels would touch
         g.setColour (palette::faint);
-        const auto t = db == 0 ? juce::String ("0") : juce::String (db);
-        // 0 sits at the right edge: its label ends there instead of being cut in half
+        const auto t = juce::String (db);
         if (db == 0)
-            g.drawText (t, (int) x - 32, (int) sy + 5, 32, 12, juce::Justification::centredRight);
+            g.drawText (t, (int) x - 32, (int) sy + 4, 32, 12, juce::Justification::centredRight);
+        else if (db == -60)
+            g.drawText (t, (int) x, (int) sy + 4, 32, 12, juce::Justification::centredLeft);
         else
-            g.drawText (t, (int) x - 16, (int) sy + 5, 32, 12, juce::Justification::centred);
+            g.drawText (t, (int) x - 16, (int) sy + 4, 32, 12, juce::Justification::centred);
     }
 
-    // numeric peak (hold), mono
-    g.setFont (fonts::mono (12.0f));
+    // readouts: peak (held) and momentary loudness, mono, label small and faint
+    const int ry = (int) sy + 24;
     const float top = juce::jmax (hold[0], hold[1]);
-    g.setColour (top > -1.0f ? palette::red : palette::muted);
-    g.drawText (top <= -59.0f ? juce::String ("-inf dB") : juce::String (top, 1) + " dB",
-                getWidth() - 90, (int) sy + 20, 90, 14, juce::Justification::centredRight);
+    auto readout = [&] (int x, int width, const juce::String& label, const juce::String& value, juce::Colour c, juce::Justification j)
+    {
+        g.setFont (fonts::mono (10.0f));
+        g.setColour (palette::faint);
+        const int lw = juce::GlyphArrangement::getStringWidthInt (fonts::mono (10.0f), label) + 8;
+        g.setFont (fonts::mono (14.0f));
+        const int vw = juce::GlyphArrangement::getStringWidthInt (fonts::mono (14.0f), value);
+        const int start = j == juce::Justification::centredRight ? x + width - lw - vw : x;
+        g.setFont (fonts::mono (10.0f));
+        g.setColour (palette::faint);
+        g.drawText (label, start, ry, lw, 20, juce::Justification::centredLeft);
+        g.setFont (fonts::mono (14.0f));
+        g.setColour (c);
+        g.drawText (value, start + lw, ry, vw + 2, 20, juce::Justification::centredLeft);
+    };
+    readout (labelW, getWidth() / 2, "PEAK", top <= -59.0f ? juce::String ("-inf") : juce::String (top, 1),
+             top > -1.0f ? palette::red : palette::text, juce::Justification::centredLeft);
+    readout (getWidth() / 2, getWidth() / 2, "LUFS M", loudness <= -70.0f ? juce::String ("-inf") : juce::String (loudness, 1),
+             palette::text, juce::Justification::centredRight);
 }
 
 //==============================================================================
@@ -386,8 +403,8 @@ void RecentRow::mouseUp (const juce::MouseEvent& e)
 }
 
 //==============================================================================
-LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
-    : AudioProcessorEditor (&p), processor (p)
+FlowlineView::FlowlineView (LeFlowLiveProcessor& p)
+    : processor (p)
 {
     setLookAndFeel (&lnf);
     logo = juce::ImageCache::getFromMemory (BinaryData::logowhite_png, BinaryData::logowhite_pngSize);
@@ -421,8 +438,8 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     registerLink.setFont (fonts::medium (13.5f), false, juce::Justification::centred);
 
     // stream
-    styleLabel (statusLabel, fonts::bold (18.0f), palette::text);
-    styleLabel (timerLabel, fonts::mono (16.0f), palette::muted, juce::Justification::centredRight);
+    styleLabel (statusLabel, fonts::display (22.0f), palette::text);
+    styleLabel (timerLabel, fonts::mono (20.0f), palette::muted, juce::Justification::centredRight);
     styleLabel (messageLabel, fonts::ui (13.0f), palette::muted);
     styleLabel (linkLabel, fonts::mono (13.0f), palette::oak);
     FlowlineLookAndFeel::setVariant (startButton, "primary");
@@ -568,23 +585,25 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
 
     applyLanguage();
     setSize (W, H);
-    // Screenshots for the website: FLOWLINE_UI_SCALE=1.6 draws the window bigger and sharp.
-    // Hosts set their own scale; this only matters when the variable is set.
-    if (const auto uiScale = juce::SystemStats::getEnvironmentVariable ("FLOWLINE_UI_SCALE", {}).getFloatValue();
-        uiScale >= 1.0f && uiScale <= 3.0f)
-        setScaleFactor (uiScale);
+
+    // Screenshots for the website only: FLOWLINE_SCREENSHOT_PICK="2:marko,3:ana" puts those people
+    // on the list at start (no typing needed). Ignored when the variable is not set.
+    for (auto& entry : juce::StringArray::fromTokens (juce::SystemStats::getEnvironmentVariable ("FLOWLINE_SCREENSHOT_PICK", {}), ",", {}))
+        if (const int id = entry.upToFirstOccurrenceOf (":", false, false).getIntValue(); id > 0)
+            processor.getAllowed().push_back ({ id, entry.fromFirstOccurrenceOf (":", false, false) });
+
     showScreen();
     if (loggedIn())
         fetchAccount(); // licence may have changed since last time
     startTimerHz (30);
 }
 
-LeFlowLiveEditor::~LeFlowLiveEditor()
+FlowlineView::~FlowlineView()
 {
     setLookAndFeel (nullptr);
 }
 
-void LeFlowLiveEditor::applyLanguage()
+void FlowlineView::applyLanguage()
 {
     loginIntro.setText (tr ("Your mix, live, only for your clients. Sign in with your studioleflow.com account.", "Miks uživo, samo za vaše klijente. Prijavite se nalogom sa sajta studioleflow.com."), juce::dontSendNotification);
     userCaption.setText (tr ("Email or username", "Email ili korisničko ime"), juce::dontSendNotification);
@@ -617,12 +636,12 @@ void LeFlowLiveEditor::applyLanguage()
     noteClear.setButtonText (tr ("Remove", "Ukloni"));
 }
 
-bool LeFlowLiveEditor::choosingLanguage() const
+bool FlowlineView::choosingLanguage() const
 {
     return ! processor.isLanguageChosen();
 }
 
-void LeFlowLiveEditor::chooseLanguage (bool english)
+void FlowlineView::chooseLanguage (bool english)
 {
     processor.saveLanguage (english);
     loginMessage.setText ({}, juce::dontSendNotification);
@@ -632,12 +651,12 @@ void LeFlowLiveEditor::chooseLanguage (bool english)
         c->repaint();
 }
 
-bool LeFlowLiveEditor::loggedIn() const
+bool FlowlineView::loggedIn() const
 {
     return processor.getAccount().token.isNotEmpty();
 }
 
-void LeFlowLiveEditor::showScreen()
+void FlowlineView::showScreen()
 {
     const bool picking = choosingLanguage();
     const bool in = loggedIn() && ! picking;
@@ -658,14 +677,14 @@ void LeFlowLiveEditor::showScreen()
     repaint();
 }
 
-void LeFlowLiveEditor::setQuality (int bps)
+void FlowlineView::setQuality (int bps)
 {
     processor.saveBitrate (bps);
     refresh();
 }
 
 //==============================================================================
-void LeFlowLiveEditor::doLogin()
+void FlowlineView::doLogin()
 {
     if (loginBusy)
         return;
@@ -682,7 +701,7 @@ void LeFlowLiveEditor::doLogin()
     loginMessage.setText ({}, juce::dontSendNotification);
 
     const auto server = processor.getAccount().server;
-    juce::Component::SafePointer<LeFlowLiveEditor> safe (this);
+    juce::Component::SafePointer<FlowlineView> safe (this);
     juce::Thread::launch ([safe, server, user, pass]
     {
         auto login = SiteApi::login (server, user, pass);
@@ -726,7 +745,7 @@ void LeFlowLiveEditor::doLogin()
     });
 }
 
-void LeFlowLiveEditor::doLogout (const juce::String& reason)
+void FlowlineView::doLogout (const juce::String& reason)
 {
     processor.clearLogin();
     trialError.clear();
@@ -738,7 +757,7 @@ void LeFlowLiveEditor::doLogout (const juce::String& reason)
     showScreen();
 }
 
-void LeFlowLiveEditor::startTrial()
+void FlowlineView::startTrial()
 {
     if (trialBusy)
         return;
@@ -747,7 +766,7 @@ void LeFlowLiveEditor::startTrial()
     auto& acc = processor.getAccount();
     const auto server = acc.server;
     const auto token = acc.token;
-    juce::Component::SafePointer<LeFlowLiveEditor> safe (this);
+    juce::Component::SafePointer<FlowlineView> safe (this);
     juce::Thread::launch ([safe, server, token]
     {
         auto r = SiteApi::startTrial (server, token);
@@ -782,7 +801,7 @@ void LeFlowLiveEditor::startTrial()
     });
 }
 
-void LeFlowLiveEditor::moveLicenseHere()
+void FlowlineView::moveLicenseHere()
 {
     if (moveBusy)
         return;
@@ -791,7 +810,7 @@ void LeFlowLiveEditor::moveLicenseHere()
     auto& acc = processor.getAccount();
     const auto server = acc.server;
     const auto token = acc.token;
-    juce::Component::SafePointer<LeFlowLiveEditor> safe (this);
+    juce::Component::SafePointer<FlowlineView> safe (this);
     juce::Thread::launch ([safe, server, token]
     {
         auto r = SiteApi::moveDevice (server, token);
@@ -822,13 +841,13 @@ void LeFlowLiveEditor::moveLicenseHere()
     });
 }
 
-void LeFlowLiveEditor::fetchAccount()
+void FlowlineView::fetchAccount()
 {
     auto& acc = processor.getAccount();
     nextAccountCheck = juce::Time::currentTimeMillis() + 10 * 60 * 1000;
     const auto server = acc.server;
     const auto token = acc.token;
-    juce::Component::SafePointer<LeFlowLiveEditor> safe (this);
+    juce::Component::SafePointer<FlowlineView> safe (this);
     juce::Thread::launch ([safe, server, token]
     {
         auto me = SiteApi::me (server, token);
@@ -857,7 +876,7 @@ void LeFlowLiveEditor::fetchAccount()
     });
 }
 
-void LeFlowLiveEditor::runSearch()
+void FlowlineView::runSearch()
 {
     const auto q = searchEditor.getText().trim();
     if (q.length() < 2)
@@ -866,7 +885,7 @@ void LeFlowLiveEditor::runSearch()
     auto& acc = processor.getAccount();
     const auto server = acc.server;
     const auto token = acc.token;
-    juce::Component::SafePointer<LeFlowLiveEditor> safe (this);
+    juce::Component::SafePointer<FlowlineView> safe (this);
     juce::Thread::launch ([safe, server, token, q, seq]
     {
         auto r = SiteApi::searchUsers (server, token, q);
@@ -888,7 +907,7 @@ void LeFlowLiveEditor::runSearch()
     });
 }
 
-void LeFlowLiveEditor::addListener (const SiteUser& u)
+void FlowlineView::addListener (const SiteUser& u)
 {
     auto& allowed = processor.getAllowed();
     for (auto& a : allowed)
@@ -902,7 +921,7 @@ void LeFlowLiveEditor::addListener (const SiteUser& u)
     updateRowLists();
 }
 
-void LeFlowLiveEditor::removeListener (const SiteUser& u)
+void FlowlineView::removeListener (const SiteUser& u)
 {
     auto& allowed = processor.getAllowed();
     allowed.erase (std::remove_if (allowed.begin(), allowed.end(), [&] (const SiteUser& a) { return a.id == u.id; }), allowed.end());
@@ -910,7 +929,7 @@ void LeFlowLiveEditor::removeListener (const SiteUser& u)
     updateRowLists();
 }
 
-void LeFlowLiveEditor::updateRowLists()
+void FlowlineView::updateRowLists()
 {
     const auto isChosen = [this] (int id)
     {
@@ -954,10 +973,27 @@ void LeFlowLiveEditor::updateRowLists()
 }
 
 //==============================================================================
-void LeFlowLiveEditor::timerCallback()
+void FlowlineView::timerCallback()
 {
     // meter every tick (30 Hz): a real value, the send level
     meter.push (processor.takePeak (0), processor.takePeak (1), 1.0 / 30.0);
+    {
+        // momentary loudness: the last 400 ms (12 ticks) of K-weighted energy
+        double e = 0.0;
+        int n = 0;
+        processor.takeLoudness (e, n);
+        loudEnergy[(size_t) loudPos] = e;
+        loudSamples[(size_t) loudPos] = n;
+        loudPos = (loudPos + 1) % (int) loudEnergy.size();
+        double sum = 0.0;
+        int count = 0;
+        for (size_t i = 0; i < loudEnergy.size(); ++i)
+        {
+            sum += loudEnergy[i];
+            count += loudSamples[i];
+        }
+        meter.setLoudness (count > 0 && sum > 1.0e-12 ? (float) (-0.691 + 10.0 * std::log10 (sum / count)) : -100.0f);
+    }
 
     if (copiedTicks > 0)
         --copiedTicks;
@@ -992,7 +1028,7 @@ void LeFlowLiveEditor::timerCallback()
     refresh();
 }
 
-void LeFlowLiveEditor::refresh()
+void FlowlineView::refresh()
 {
     if (! loggedIn())
         return;
@@ -1147,9 +1183,10 @@ void LeFlowLiveEditor::refresh()
     commentList.setComments (comments);
 
     repaint (0, 0, colSplit, 180);
+    repaint (0, footerY, W, H - footerY);
 }
 
-void LeFlowLiveEditor::paint (juce::Graphics& g)
+void FlowlineView::paint (juce::Graphics& g)
 {
     g.fillAll (palette::bg);
 
@@ -1159,21 +1196,21 @@ void LeFlowLiveEditor::paint (juce::Graphics& g)
         if (logo.isValid())
         {
             const int lh = 44, lw = logo.getWidth() * lh / logo.getHeight();
-            g.drawImage (logo, cx - lw / 2, 118, lw, lh, 0, 0, logo.getWidth(), logo.getHeight());
+            g.drawImage (logo, cx - lw / 2, 133, lw, lh, 0, 0, logo.getWidth(), logo.getHeight());
         }
         g.setColour (palette::text);
         g.setFont (fonts::display (36.0f));
-        g.drawText ("Flowline", 0, 172, W, 44, juce::Justification::centred);
+        g.drawText ("Flowline", 0, 187, W, 44, juce::Justification::centred);
         g.setColour (palette::oak);
-        g.fillRect (cx - 18, 224, 36, 2);
+        g.fillRect (cx - 18, 239, 36, 2);
         g.setColour (palette::muted);
         g.setFont (fonts::ui (15.0f));
-        g.drawText ("Choose your language", 0, 250, W, 22, juce::Justification::centred);
-        g.drawText ("Izaberite jezik", 0, 272, W, 22, juce::Justification::centred);
+        g.drawText ("Choose your language", 0, 265, W, 22, juce::Justification::centred);
+        g.drawText ("Izaberite jezik", 0, 287, W, 22, juce::Justification::centred);
         g.setColour (palette::faint);
         g.setFont (fonts::ui (12.5f));
         g.drawText (juce::String::fromUTF8 ("You can change it later, top right. / Možete ga promeniti kasnije, gore desno."),
-                    0, 386, W, 18, juce::Justification::centred);
+                    0, 401, W, 18, juce::Justification::centred);
         return;
     }
 
@@ -1184,13 +1221,13 @@ void LeFlowLiveEditor::paint (juce::Graphics& g)
         if (logo.isValid())
         {
             const int lh = 44, lw = logo.getWidth() * lh / logo.getHeight();
-            g.drawImage (logo, cx - lw / 2, 78, lw, lh, 0, 0, logo.getWidth(), logo.getHeight());
+            g.drawImage (logo, cx - lw / 2, 93, lw, lh, 0, 0, logo.getWidth(), logo.getHeight());
         }
         g.setColour (palette::text);
         g.setFont (fonts::display (36.0f));
-        g.drawText ("Flowline", 0, 132, W, 44, juce::Justification::centred);
+        g.drawText ("Flowline", 0, 147, W, 44, juce::Justification::centred);
         g.setColour (palette::oak);
-        g.fillRect (cx - 18, 184, 36, 2);
+        g.fillRect (cx - 18, 199, 36, 2);
         return;
     }
 
@@ -1212,12 +1249,37 @@ void LeFlowLiveEditor::paint (juce::Graphics& g)
     g.setFont (fonts::bold (15.0f));
     g.drawText (initials (processor.getAccount().me.username), avatar, juce::Justification::centred);
 
+    // right column: a step lighter, like a rack unit beside the main surface
+    g.setColour (palette::panel);
+    g.fillRect (colSplit, 72, W - colSplit, footerY - 72);
+
     g.setColour (palette::border);
     g.drawHorizontalLine (72, 0.0f, (float) W);
-    g.drawVerticalLine (colSplit, 72.0f, (float) H);
+    g.drawVerticalLine (colSplit, 72.0f, (float) footerY);
+
+    // footer: what goes out, in numbers
+    g.setColour (palette::bg.darker (0.25f));
+    g.fillRect (0, footerY, W, H - footerY);
+    g.setColour (palette::border);
+    g.drawHorizontalLine (footerY, 0.0f, (float) W);
+    {
+        auto& s = processor.getStreamer();
+        const double rate = processor.getSampleRate() > 0 ? processor.getSampleRate() : 48000.0;
+        const auto dot = " " + juce::String::charToString ((juce::juce_wchar) 0x00B7) + " ";
+        juce::String left = juce::String (rate / 1000.0, rate == std::floor (rate / 1000.0) * 1000.0 ? 0 : 1) + " kHz"
+                          + dot + "Opus " + juce::String (s.getBitrate() / 1000) + " kb/s";
+        if (s.isLossless())
+            left << dot << "PCM 24-bit";
+        if (s.isActive())
+            left << dot << juce::String (s.getListenerCount()) << tr (" listening", " slu\u0161a");
+        g.setFont (fonts::mono (11.0f));
+        g.setColour (palette::faint);
+        g.drawText (left, pad, footerY, W / 2, H - footerY, juce::Justification::centredLeft);
+        g.drawText ("Flowline " JucePlugin_VersionString, W / 2, footerY, W / 2 - pad - 14, H - footerY, juce::Justification::centredRight);
+    }
 
     // left column
-    sectionLabel (g, tr ("Stream", "Prenos"), pad, 92);
+    sectionLabel (g, "01", tr ("Stream", "Prenos"), pad, 92);
     const int baseY = 132;
     const int heights[] = { 6, 10, 15 };
     for (int i = 0; i < 3; ++i)
@@ -1227,48 +1289,48 @@ void LeFlowLiveEditor::paint (juce::Graphics& g)
     }
     // link box
     auto linkBox = juce::Rectangle<float> ((float) pad, 166.0f, (float) leftW, 46.0f);
-    g.setColour (palette::panel);
+    g.setColour (palette::bg.darker (0.25f));
     g.fillRoundedRectangle (linkBox, 8.0f);
     g.setColour (palette::border);
     g.drawRoundedRectangle (linkBox.reduced (0.5f), 8.0f, 1.0f);
 
     g.setColour (palette::border);
     g.drawHorizontalLine (330, (float) pad, (float) (colSplit - 12));
-    sectionLabel (g, tr ("Who can listen", "Ko sme da sluša"), pad, 346);
+    sectionLabel (g, "02", tr ("Who can listen", "Ko sme da sluša"), pad, 346);
 
     // right column
-    sectionLabel (g, tr ("Output to listeners", "Izlaz ka slušaocima"), rightX, 92);
+    sectionLabel (g, "03", tr ("Output to listeners", "Izlaz ka slušaocima"), rightX, 92);
     g.setColour (palette::border);
     g.drawHorizontalLine (194, (float) rightX, (float) (W - pad));
-    sectionLabel (g, tr ("Quality", "Kvalitet"), rightX, 210);
+    sectionLabel (g, "04", tr ("Quality", "Kvalitet"), rightX, 210);
     g.setColour (palette::border);
     g.drawHorizontalLine (340, (float) rightX, (float) (W - pad));
-    sectionLabel (g, tr ("Note to listeners", "Poruka slušaocima"), rightX, 354);
+    sectionLabel (g, "05", tr ("Note to listeners", "Poruka slušaocima"), rightX, 354);
     g.setColour (palette::border);
     g.drawHorizontalLine (448, (float) rightX, (float) (W - pad));
-    sectionLabel (g, tr ("Comments", "Komentari"), rightX, 462);
+    sectionLabel (g, "06", tr ("Comments", "Komentari"), rightX, 462);
 }
 
-void LeFlowLiveEditor::resized()
+void FlowlineView::resized()
 {
     // sign-in screen (centered column)
     const int cw = 380, cx = (W - cw) / 2;
-    loginIntro.setBounds (cx - 30, 196, cw + 60, 40);
-    userCaption.setBounds (cx, 256, cw, 18);
-    userEditor.setBounds (cx, 278, cw, 44);
-    passCaption.setBounds (cx, 334, cw, 18);
-    passEditor.setBounds (cx, 356, cw, 44);
-    loginButton.setBounds (cx, 420, cw, 46);
-    loginMessage.setBounds (cx - 30, 476, cw + 60, 22);
-    registerLink.setBounds (cx, 508, cw, 24);
+    loginIntro.setBounds (cx - 30, 211, cw + 60, 40);
+    userCaption.setBounds (cx, 271, cw, 18);
+    userEditor.setBounds (cx, 293, cw, 44);
+    passCaption.setBounds (cx, 349, cw, 18);
+    passEditor.setBounds (cx, 371, cw, 44);
+    loginButton.setBounds (cx, 435, cw, 46);
+    loginMessage.setBounds (cx - 30, 491, cw + 60, 22);
+    registerLink.setBounds (cx, 523, cw, 24);
 
     // header
     logoutButton.setBounds (W - pad - 84, 21, 84, 30);
     languageButton.setBounds (W - pad - 84 - 4 - 72, 21, 72, 30);
     accountLabel.setBounds (headerRight - 34 - 12 - 300, 18, 300, 20);
     licenseLabel.setBounds (headerRight - 34 - 12 - 300, 37, 300, 18);
-    englishButton.setBounds (W / 2 - 190, 318, 184, 46);
-    serbianButton.setBounds (W / 2 + 6, 318, 184, 46);
+    englishButton.setBounds (W / 2 - 190, 333, 184, 46);
+    serbianButton.setBounds (W / 2 + 6, 333, 184, 46);
 
     // left: stream
     statusLabel.setBounds (pad + 26, 112, 260, 24);
@@ -1291,10 +1353,10 @@ void LeFlowLiveEditor::resized()
     recentRow.setBounds (pad + 2, 416, leftW - 2, 22);
     knockRow.setBounds (pad + 2, 416, leftW - 2, 22);
     allowedRows.setBounds (pad, 444, leftW, allowedVisibleRows * UserRows::rowHeight + 1);
-    hintLabel.setBounds (pad, 444 + allowedVisibleRows * UserRows::rowHeight + 10, leftW, 30);
+    hintLabel.setBounds (pad, 444 + allowedVisibleRows * UserRows::rowHeight + 10, leftW, footerY - (444 + allowedVisibleRows * UserRows::rowHeight + 10) - 6);
 
     // right
-    meter.setBounds (rightX, 114, rightW, 70);
+    meter.setBounds (rightX, 112, rightW, 76);
     const int segW = (rightW - 3 * 6) / 4;
     int x = rightX;
     for (auto* b : { &quality128, &quality192, &quality256, &quality320 })
@@ -1310,7 +1372,39 @@ void LeFlowLiveEditor::resized()
     noteCurrent.setBounds (rightX, 416, rightW - 70, 26);
     noteClear.setBounds (W - pad - 64, 416, 64, 26);
     commentsCountLabel.setBounds (W - pad - 120, 458, 120, 20);
-    commentList.setBounds (rightX, 484, rightW, H - 484 - pad);
+    commentList.setBounds (rightX, 484, rightW, footerY - 484 - 18);
 
     updateRowLists();
+}
+
+//==============================================================================
+LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
+    : AudioProcessorEditor (&p), proc (p), view (p)
+{
+    addAndMakeVisible (view);
+    setResizable (true, true);
+    setResizeLimits (W * 4 / 5, H * 4 / 5, W * 2, H * 2);
+    if (auto* c = getConstrainer())
+        c->setFixedAspectRatio ((double) W / (double) H);
+    const int saved = p.getUiWidth();
+    const int width = saved > 0 ? juce::jlimit (W * 4 / 5, W * 2, saved) : W;
+    setSize (width, juce::roundToInt (width * (double) H / (double) W));
+
+    // Screenshots for the website: FLOWLINE_UI_SCALE=1.6 draws the window bigger and sharp.
+    // Hosts set their own scale; this only matters when the variable is set.
+    if (const auto uiScale = juce::SystemStats::getEnvironmentVariable ("FLOWLINE_UI_SCALE", {}).getFloatValue();
+        uiScale >= 1.0f && uiScale <= 3.0f)
+    {
+        setSize (W, H);
+        setScaleFactor (uiScale);
+    }
+}
+
+void LeFlowLiveEditor::resized()
+{
+    const float scale = (float) getWidth() / (float) W;
+    view.setBounds (0, 0, W, H);
+    view.setTransform (juce::AffineTransform::scale (scale));
+    if (juce::SystemStats::getEnvironmentVariable ("FLOWLINE_UI_SCALE", {}).isEmpty())
+        proc.saveUiWidth (getWidth());
 }

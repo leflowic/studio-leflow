@@ -74,6 +74,16 @@ public:
 
     // output level (what the clients get), read + reset by the editor
     float takePeak (int channel) noexcept { return peaks[channel & 1].exchange (0.0f); }
+    // K-weighted energy (ITU BS.1770) since the editor last asked: the loudness readout
+    void takeLoudness (double& energy, int& samples) noexcept
+    {
+        energy = kEnergy.exchange (0.0);
+        samples = kSamples.exchange (0);
+    }
+
+    // window width the user dragged it to (the height follows the aspect ratio)
+    int getUiWidth() const;
+    void saveUiWidth (int width);
 
 private:
     LiveStreamer streamer;
@@ -81,6 +91,21 @@ private:
     std::vector<SiteUser> allowed;
     std::unique_ptr<juce::PropertiesFile> settings;
     std::atomic<float> peaks[2] { 0.0f, 0.0f };
+
+    struct Biquad
+    {
+        double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
+        double process (double x) noexcept
+        {
+            const double y = b0 * x + z1;
+            z1 = b1 * x - a1 * y + z2;
+            z2 = b2 * x - a2 * y;
+            return y;
+        }
+    };
+    Biquad kShelf[2], kHigh[2]; // audio thread only
+    std::atomic<double> kEnergy { 0.0 };
+    std::atomic<int> kSamples { 0 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LeFlowLiveProcessor)
 };

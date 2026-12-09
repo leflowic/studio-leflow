@@ -4,6 +4,7 @@
 #include "PluginProcessor.h"
 #include "FlowlineLookAndFeel.h"
 #include "I18n.h"
+#include <array>
 
 // A clickable list of site users (search results / chosen listeners).
 class UserRows : public juce::Component
@@ -32,11 +33,13 @@ class LevelMeter : public juce::Component
 {
 public:
     void push (float peakL, float peakR, double dtSeconds);
+    void setLoudness (float lufs) { loudness = lufs; } // momentary, -inf when silent
     void paint (juce::Graphics&) override;
 
 private:
     float level[2] { -60.0f, -60.0f }, hold[2] { -60.0f, -60.0f };
     double holdAge[2] { 0.0, 0.0 };
+    float loudness = -100.0f;
 };
 
 // Newest comments from listeners.
@@ -72,11 +75,12 @@ private:
 };
 
 // Two screens: sign in with the site account, then pick listeners and stream.
-class LeFlowLiveEditor : public juce::AudioProcessorEditor, private juce::Timer
+// Laid out at 780 x 640; the editor below scales it to whatever size the window is dragged to.
+class FlowlineView : public juce::Component, private juce::Timer
 {
 public:
-    explicit LeFlowLiveEditor (LeFlowLiveProcessor&);
-    ~LeFlowLiveEditor() override;
+    explicit FlowlineView (LeFlowLiveProcessor&);
+    ~FlowlineView() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -101,6 +105,11 @@ private:
 
     FlowlineLookAndFeel lnf;
     LeFlowLiveProcessor& processor;
+    juce::TooltipWindow tooltips { this, 700 };
+    // loudness readout: the last 400 ms of K-weighted energy (momentary LUFS)
+    std::array<double, 12> loudEnergy {};
+    std::array<int, 12> loudSamples {};
+    int loudPos = 0;
     juce::Image logo;
 
     // header
@@ -157,6 +166,20 @@ private:
     int tick = 0;
     juce::int64 nextAccountCheck = 0;
     juce::String lastHandledError;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FlowlineView)
+};
+
+// The plugin window: holds the view and scales it (80 % to 200 %, aspect locked, size remembered).
+class LeFlowLiveEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit LeFlowLiveEditor (LeFlowLiveProcessor&);
+    void resized() override;
+
+private:
+    LeFlowLiveProcessor& proc;
+    FlowlineView view;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LeFlowLiveEditor)
 };

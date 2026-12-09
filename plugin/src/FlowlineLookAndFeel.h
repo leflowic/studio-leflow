@@ -49,4 +49,12 @@ public:
     void drawTextEditorOutline (juce::Graphics&, int w, int h, juce::TextEditor&) override;
 
     juce::Typeface::Ptr getTypefaceForFont (const juce::Font&) override;
+
+    void drawTooltip (juce::Graphics&, const juce::String& text, int width, int height) override;
+    juce::Rectangle<int> getTooltipBounds (const juce::String& text, juce::Point<int> screenPos, juce::Rectangle<int> parentArea) override;
+
+    /** The site's angular CTA: 3 px corners, the logo's slanted right edge. */
+    static juce::Path angular (juce::Rectangle<float> r);
+    /** A hairline of light along a panel's top edge: reads as a machined surface, not a shadow. */
+    static void sheen (juce::Graphics&, juce::Rectangle<float> r, float radius);
 };

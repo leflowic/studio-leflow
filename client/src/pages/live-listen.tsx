@@ -397,7 +397,7 @@ export default function LiveListenPage() {
           const target = Math.min(1, Math.max(0, (db + 60) / 60));
           levels[i] = target > levels[i]! ? target : levels[i]! * 0.92; // fast up, smooth fall
           const el = meterRefs[i]!.current;
-          if (el) el.style.transform = `scaleX(${levels[i]})`;
+          if (el) el.style.clipPath = `inset(0 ${((1 - levels[i]!) * 100).toFixed(2)}% 0 0)`;
         });
       }
       raf = requestAnimationFrame(tick);
@@ -895,13 +895,13 @@ export default function LiveListenPage() {
                   <Square className="w-4 h-4" /> {t.stop}
                 </Button>
               ) : phase === "login" ? (
-                <Button asChild size="lg" data-testid="button-login">
+                <Button asChild size="lg" className="btn-fill" data-testid="button-login">
                   <Link href={`/prijava?next=${encodeURIComponent(`/flowline/${id}`)}`}>
                     <LogIn className="w-4 h-4" /> {t.signIn}
                   </Link>
                 </Button>
               ) : (
-                <Button size="lg" onClick={start} disabled={!id} data-testid="button-listen">
+                <Button size="lg" onClick={start} disabled={!id} className="btn-fill" data-testid="button-listen">
                   <Play className="w-4 h-4" /> {t.listen}
                 </Button>
               )}
@@ -909,16 +909,29 @@ export default function LiveListenPage() {
 
             {listening && (
               <div className="mt-5 space-y-5">
-                {/* level of what arrives: L / R */}
-                <div className="space-y-1.5" aria-hidden>
-                  {["L", lang === "sr" ? "D" : "R"].map((ch, i) => (
-                    <div key={ch} className="flex items-center gap-3">
-                      <span className="font-mono text-[11px] text-muted-foreground w-3">{ch}</span>
-                      <div className="h-1.5 flex-1 rounded-sm bg-muted overflow-hidden">
-                        <div ref={meterRefs[i]} className="h-full w-full origin-left bg-primary" style={{ transform: "scaleX(0)" }} />
+                {/* level of what arrives: L / R, one segment per dB like the plugin's meter */}
+                <div aria-hidden>
+                  <div className="space-y-1.5">
+                    {["L", lang === "sr" ? "D" : "R"].map((ch, i) => (
+                      <div key={ch} className="flex items-center gap-3">
+                        <span className="font-mono text-[11px] text-muted-foreground w-3">{ch}</span>
+                        <div className="flowline-meter flex-1">
+                          <div ref={meterRefs[i]} className="flowline-meter-fill" style={{ clipPath: "inset(0 100% 0 0)" }} />
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+                  <div className="relative ml-6 mt-1.5 h-3 font-mono text-[10px] text-muted-foreground/70">
+                    {[-60, -48, -36, -24, -12, -6, 0].map(db => (
+                      <span
+                        key={db}
+                        className="absolute top-0"
+                        style={{ left: `${((db + 60) / 60) * 100}%`, transform: db === -60 ? "none" : db === 0 ? "translateX(-100%)" : "translateX(-50%)" }}
+                      >
+                        {db}
+                      </span>
+                    ))}
+                  </div>
                 </div>
 
                 {/* volume */}
@@ -1042,23 +1055,23 @@ export default function LiveListenPage() {
           {phase === "live" && (
             <dl className="mt-6 grid grid-cols-3 gap-4 text-sm">
               <div>
-                <dt className="text-muted-foreground text-xs">{t.latency}</dt>
-                <dd className="font-mono mt-1">{stats.latencyMs != null ? `~${stats.latencyMs} ms` : "-"}</dd>
+                <dt className="flowline-label">{t.latency}</dt>
+                <dd className="font-mono text-base mt-1.5">{stats.latencyMs != null ? `~${stats.latencyMs} ms` : "-"}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground text-xs">{t.bitrate}</dt>
-                <dd className="font-mono mt-1">{stats.kbps != null ? `${stats.kbps} kb/s` : "-"}</dd>
+                <dt className="flowline-label">{t.bitrate}</dt>
+                <dd className="font-mono text-base mt-1.5">{stats.kbps != null ? `${stats.kbps} kb/s` : "-"}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground text-xs">{t.sound}</dt>
-                <dd className="font-mono mt-1">{losslessActive && losslessOffer ? `${losslessOffer.bits}-bit / ${String(losslessOffer.rate / 1000).replace(".", lang === "sr" ? "," : ".")}k` : stats.channels === 2 ? "Stereo" : stats.channels === 1 ? "Mono" : "-"}</dd>
+                <dt className="flowline-label">{t.sound}</dt>
+                <dd className="font-mono text-base mt-1.5">{losslessActive && losslessOffer ? `${losslessOffer.bits}-bit / ${String(losslessOffer.rate / 1000).replace(".", lang === "sr" ? "," : ".")}k` : stats.channels === 2 ? "Stereo" : stats.channels === 1 ? "Mono" : "-"}</dd>
               </div>
             </dl>
           )}
 
           {listening && (
             <section className="mt-8 pt-6 border-t border-border/70" aria-label={t.commentTitle}>
-              <h2 className="text-sm font-medium inline-flex items-center gap-2">
+              <h2 className="flowline-label inline-flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-primary" /> {t.commentTitle}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">{t.commentHint}</p>

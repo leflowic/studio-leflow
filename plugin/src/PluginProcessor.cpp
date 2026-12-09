@@ -147,6 +147,44 @@ bool LeFlowLiveProcessor::isBusesLayoutSupported (const BusesLayout& layouts) co
 void LeFlowLiveProcessor::prepareToPlay (double sampleRate, int)
 {
     streamer.setHostSampleRate (sampleRate);
+
+    // K-weighting for the loudness readout (BS.1770: high shelf + RLB high-pass, any sample rate)
+    const double pi = juce::MathConstants<double>::pi;
+    double f0 = 1681.974450955533, gain = 3.999843853973347, q = 0.7071752369554196;
+    double k = std::tan (pi * f0 / sampleRate);
+    const double vh = std::pow (10.0, gain / 20.0), vb = std::pow (vh, 0.4996667741545416);
+    double a0 = 1.0 + k / q + k * k;
+    Biquad shelf;
+    shelf.b0 = (vh + vb * k / q + k * k) / a0;
+    shelf.b1 = 2.0 * (k * k - vh) / a0;
+    shelf.b2 = (vh - vb * k / q + k * k) / a0;
+    shelf.a1 = 2.0 * (k * k - 1.0) / a0;
+    shelf.a2 = (1.0 - k / q + k * k) / a0;
+    f0 = 38.13547087602444;
+    q = 0.5003270373238773;
+    k = std::tan (pi * f0 / sampleRate);
+    a0 = 1.0 + k / q + k * k;
+    Biquad high;
+    high.b0 = 1.0;
+    high.b1 = -2.0;
+    high.b2 = 1.0;
+    high.a1 = 2.0 * (k * k - 1.0) / a0;
+    high.a2 = (1.0 - k / q + k * k) / a0;
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        kShelf[ch] = shelf;
+        kHigh[ch] = high;
+    }
+}
+
+int LeFlowLiveProcessor::getUiWidth() const
+{
+    return settings->getIntValue ("uiWidth", 0);
+}
+
+void LeFlowLiveProcessor::saveUiWidth (int width)
+{
+    settings->setValue ("uiWidth", width); // the settings file saves itself a moment later
 }
 
 void LeFlowLiveProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -170,6 +208,26 @@ void LeFlowLiveProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     const float pr = juce::jmax (rr.getEnd(), -rr.getStart());
     if (pl > peaks[0].load (std::memory_order_relaxed)) peaks[0].store (pl, std::memory_order_relaxed);
     if (pr > peaks[1].load (std::memory_order_relaxed)) peaks[1].store (pr, std::memory_order_relaxed);
+
+    // loudness: K-weighted energy of what the listeners get (mono counts once, as BS.1770 says)
+    {
+        const int chans = buffer.getNumChannels() > 1 ? 2 : 1;
+        double e = 0.0;
+        for (int ch = 0; ch < chans; ++ch)
+        {
+            const float* d = ch == 0 ? left : right;
+            auto& shelf = kShelf[ch];
+            auto& high = kHigh[ch];
+            for (int i = 0; i < n; ++i)
+            {
+                const double y = high.process (shelf.process ((double) d[i]));
+                e += y * y;
+            }
+        }
+        double cur = kEnergy.load (std::memory_order_relaxed);
+        while (! kEnergy.compare_exchange_weak (cur, cur + e, std::memory_order_relaxed)) {}
+        kSamples.fetch_add (n, std::memory_order_relaxed);
+    }
 
     streamer.pushAudio (left, right, n); // lock-free, drops if the encoder falls behind
 
