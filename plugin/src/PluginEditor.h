@@ -55,6 +55,8 @@ class RecentRow : public juce::Component
 {
 public:
     std::function<void (const SiteUser&)> onPick;
+    juce::String lead; // "Nedavno:" / "Želi da sluša:"
+    bool highlight = false; // the lead in oak: someone is waiting
     void setUsers (std::vector<SiteUser> u);
     bool isEmpty() const { return users.empty(); }
     void paint (juce::Graphics&) override;
@@ -133,7 +135,8 @@ private:
     // listeners
     juce::Label listenersCountLabel, hintLabel;
     juce::TextEditor searchEditor;
-    RecentRow recentRow;
+    RecentRow recentRow, knockRow;
+    juce::String knockKey; // which knocks the row shows, to rebuild it only on change
     UserRows resultRows, allowedRows;
     std::vector<SiteUser> searchResults;
     int searchSeq = 0;

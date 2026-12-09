@@ -85,6 +85,12 @@ public:
     juce::String getLink() const;
     juce::String getMessage() const;
     juce::StringArray getListenerNames() const;
+    // who has the link open: per invited user ("opened" / "listening" / "left", since when, local ms),
+    // and signed-in people not on the list who opened it (newest first)
+    struct Presence { int id = 0; juce::String state; juce::int64 since = 0; };
+    struct Knock { int id = 0; juce::String username; juce::int64 at = 0; };
+    std::vector<Presence> getPresence() const;
+    std::vector<Knock> getKnocks() const;
     juce::String getErrorCode() const; // "login" = token expired, "license" = no / expired licence
 
     struct Impl; // WebRTC + Opus internals, LiveStreamer.cpp
@@ -129,6 +135,8 @@ private:
     mutable juce::CriticalSection textLock;
     juce::String link, message, errorCode;
     juce::StringArray listenerNames;
+    std::vector<Presence> presence;
+    std::vector<Knock> knocks;
     std::vector<int> allowedUsers;
     juce::String note;
     std::vector<Comment> comments;

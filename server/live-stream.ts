@@ -45,6 +45,10 @@ import type { User } from "@shared/schema";
 //   listener -> {type:"answer", sdp} / {type:"retry"}
 //   server   -> {type:"paused"} / {type:"resumed"} / {type:"ended"} / {type:"error", error, code}
 //               codes: login, license, busy, not_live, not_allowed, removed, full (clients translate by code)
+//   server   -> {type:"presence", now, users:[{id, state, at}], knocks:[{id, username, at}]}
+//               state: opened (page open, not listening yet) / listening / left; knocks = signed-in
+//               people NOT on the list who opened the link (the plugin offers "Add")
+//   REST POST /api/live/:id/seen (listener page on load) -> opened, or a knock
 //
 // Docs: docs/features/live-stream.md
 
@@ -67,7 +71,12 @@ type Session = {
   startedAt: number;
   note: string;
   muted: boolean;
+  presence: Map<number, { state: "opened" | "listening" | "left"; at: number }>; // allowed users only
+  knocks: Map<number, { username: string; at: number }>; // not allowed, opened the link
 };
+
+const KNOCK_TTL_MS = 15 * 60_000;
+const MAX_KNOCKS = 5;
 
 const sessions = new Map<string, Session>();
 const connectionsPerIp = new Map<string, number>();
@@ -219,6 +228,37 @@ function listenerSummary(s: Session) {
   return { type: "listeners", count: s.listeners.size, names };
 }
 
+/** Tells the plugin who has the link open, who listens, who left, and who would like to listen. */
+function sendPresence(s: Session) {
+  const now = Date.now();
+  for (const [id, k] of s.knocks) if (now - k.at > KNOCK_TTL_MS || s.allowed.has(id)) s.knocks.delete(id);
+  const knocks = [...s.knocks].sort((a, b) => b[1].at - a[1].at).slice(0, MAX_KNOCKS)
+    .map(([id, k]) => ({ id, username: k.username, at: k.at }));
+  const users = [...s.presence].filter(([id]) => s.allowed.has(id)).map(([id, p]) => ({ id, state: p.state, at: p.at }));
+  send(s.publisher, { type: "presence", now, users, knocks });
+}
+
+function markPresence(s: Session, userId: number, state: "opened" | "listening" | "left") {
+  if (userId === s.ownerId || !s.allowed.has(userId)) return;
+  const was = s.presence.get(userId);
+  if (state === "opened" && was?.state === "listening") return; // a second tab doesn't undo listening
+  if (state === "left" && [...s.listeners.values()].some(l => l.userId === userId)) return; // still on another device
+  s.presence.set(userId, { state, at: Date.now() });
+  sendPresence(s);
+}
+
+function knock(s: Session, user: { id: number; username: string }) {
+  if (user.id === s.ownerId || s.allowed.has(user.id)) return;
+  s.knocks.set(user.id, { username: user.username, at: Date.now() });
+  sendPresence(s);
+}
+
+/** For the link preview (WhatsApp, Viber...): who streams on this link, if it is live. */
+export function livePreview(id: string): { host: string } | null {
+  const s = sessions.get(id);
+  return s ? { host: s.ownerName } : null;
+}
+
 function endSession(s: Session) {
   if (s.expireTimer) clearTimeout(s.expireTimer);
   for (const l of s.listeners.values()) {
@@ -278,6 +318,7 @@ async function setAllowed(s: Session, raw: unknown) {
   }
   send(s.publisher, { type: "allowed", users: [...next].map(([id, username]) => ({ id, username })) });
   send(s.publisher, listenerSummary(s));
+  sendPresence(s);
 }
 
 export function createLiveStreamServer(): WebSocketServer {
@@ -357,7 +398,7 @@ export function createLiveStreamServer(): WebSocketServer {
           session = {
             id, ownerId: user.id, ownerName: user.username, publisher: ws,
             allowed: new Map(), invited: new Set(), listeners: new Map(), expireTimer: null,
-            startedAt: Date.now(), note: "", muted: false,
+            startedAt: Date.now(), note: "", muted: false, presence: new Map(), knocks: new Map(),
           };
           sessions.set(id, session);
         }
@@ -376,6 +417,7 @@ export function createLiveStreamServer(): WebSocketServer {
         send(ws, { type: "published", id: session.id, url: publicUrl(session.id), iceServers: iceServers(), startedAt: session.startedAt });
         send(ws, { type: "allowed", users: [...session.allowed].map(([id, username]) => ({ id, username })) });
         send(ws, listenerSummary(session));
+        sendPresence(session);
         for (const [lid, l] of session.listeners) {
           send(l.ws, { type: "resumed" });
           send(ws, { type: "listener-join", listener: lid, name: l.username });
@@ -419,7 +461,8 @@ export function createLiveStreamServer(): WebSocketServer {
         }
         if (user.id !== s.ownerId && !s.allowed.has(user.id)) {
           role = null;
-          send(ws, { type: "error", code: "not_allowed", error: "Ovaj prenos je samo za pozvane. Zamolite studio da vas doda." });
+          knock(s, user);
+          send(ws, { type: "error", code: "not_allowed", error: "Ovaj prenos je samo za pozvane. Studio vidi da želite da slušate i može da vas doda." });
           return;
         }
         if (s.listeners.size >= config.maxListeners) {
@@ -435,6 +478,7 @@ export function createLiveStreamServer(): WebSocketServer {
         send(ws, { type: "joined", iceServers: iceServers(), live: !!s.publisher, host: s.ownerName, startedAt: s.startedAt, note: s.note, muted: s.muted });
         send(s.publisher, { type: "listener-join", listener: listenerId, name: user.username });
         send(s.publisher, listenerSummary(s));
+        markPresence(s, user.id, "listening");
         return;
       }
 
@@ -463,9 +507,11 @@ export function createLiveStreamServer(): WebSocketServer {
       if (left <= 0) connectionsPerIp.delete(ip); else connectionsPerIp.set(ip, left);
 
       if (role === "listener" && session && listenerId) {
+        const gone = session.listeners.get(listenerId);
         if (session.listeners.delete(listenerId)) {
           send(session.publisher, { type: "listener-leave", listener: listenerId });
           send(session.publisher, listenerSummary(session));
+          if (gone) markPresence(session, gone.userId, "left");
         }
       } else if (role === "publisher" && session && session.publisher === ws) {
         // plugin lost its connection (studio internet dropped, DAW closed...):
@@ -494,6 +540,24 @@ const trialLimiter = rateLimit({
 /** REST side: the plugin's account/licence check and the admin licence switch. */
 export function registerLiveRoutes(app: Express, guards: { requireVerifiedEmail: RequestHandler; requireAdmin: RequestHandler }) {
   void loadFlowlineConfig();
+
+  // the listener page says it is open: the studio sees "opened the link", or a knock from someone not on the list.
+  // Always 204, so the answer says nothing about the session.
+  app.post("/api/live/:id/seen", guards.requireVerifiedEmail, async (req, res) => {
+    try {
+      const s = sessions.get(String(req.params.id));
+      if (s?.publisher) {
+        const user = await storage.getUser(req.jwtUser!.id);
+        if (user && !user.banned) {
+          if (s.allowed.has(user.id)) markPresence(s, user.id, "opened");
+          else knock(s, user);
+        }
+      }
+    } catch (err) {
+      console.error("[LiveStream] seen failed", err);
+    }
+    res.status(204).end();
+  });
   app.get("/api/live/me", guards.requireVerifiedEmail, async (req, res) => {
     try {
       const user = await storage.getUser(req.jwtUser!.id);

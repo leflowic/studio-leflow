@@ -87,7 +87,7 @@ const TEXT = {
       license: "The studio's licence is not active.",
       busy: "Too many open connections.",
       not_live: "The stream isn't live. Check the link or wait for the studio to start it.",
-      not_allowed: "This stream is for invited listeners only. Ask the studio to add you.",
+      not_allowed: "This stream is for invited listeners only. The studio can see you'd like to listen and can add you.",
       removed: "The studio has removed your access to this stream.",
       full: "The stream has the maximum number of listeners right now. Try again a little later.",
     },
@@ -136,7 +136,7 @@ const TEXT = {
       license: "Licenca studija nije aktivna.",
       busy: "Previše otvorenih veza.",
       not_live: "Prenos nije aktivan. Proverite link ili sačekajte da studio pokrene prenos.",
-      not_allowed: "Ovaj prenos je samo za pozvane. Zamolite studio da vas doda.",
+      not_allowed: "Ovaj prenos je samo za pozvane. Studio vidi da želite da slušate i može da vas doda.",
       removed: "Studio vam je uklonio pristup ovom prenosu.",
       full: "Prenos trenutno sluša najveći broj ljudi. Pokušajte malo kasnije.",
     },
@@ -306,6 +306,13 @@ export default function LiveListenPage() {
   const [talking, setTalking] = useState(false);
   const [talkError, setTalkError] = useState(false);
   const signedIn = !!getAuthToken();
+
+  // the studio sees "opened the link" (or that someone not on the list would like to listen)
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!id || !token) return;
+    fetch(`/api/live/${encodeURIComponent(id)}/seen`, { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+  }, [id]);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const wsRef = useRef<WebSocket | null>(null);

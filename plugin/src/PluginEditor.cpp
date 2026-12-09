@@ -136,7 +136,7 @@ void UserRows::paint (juce::Graphics& g)
         else if (statusFor)
         {
             const auto st = statusFor (u);
-            g.setColour (st == tr ("listening", "sluša") ? palette::oak : palette::faint);
+            g.setColour (st.startsWith (tr ("listening", "sluša")) ? palette::oak : palette::faint);
             g.setFont (fonts::ui (12.5f));
             g.drawText (st, right, juce::Justification::centredRight);
         }
@@ -336,12 +336,12 @@ int RecentRow::hitTestUser (int x) const
 void RecentRow::paint (juce::Graphics& g)
 {
     spans.clear();
-    g.setFont (fonts::ui (13.0f));
-    g.setColour (palette::faint);
-    const juce::String lead = tr ("Recent:", "Nedavno:");
-    int x = 0;
-    g.drawText (lead, 0, 0, 70, getHeight(), juce::Justification::centredLeft);
-    x = 62;
+    const auto leadFont = highlight ? fonts::medium (13.0f) : fonts::ui (13.0f);
+    g.setFont (leadFont);
+    g.setColour (highlight ? palette::oak : palette::faint);
+    const int leadW = juce::GlyphArrangement::getStringWidthInt (leadFont, lead) + 2;
+    g.drawText (lead, 0, 0, leadW, getHeight(), juce::Justification::centredLeft);
+    int x = leadW + 8;
     auto font = fonts::medium (13.0f);
     for (size_t i = 0; i < users.size(); ++i)
     {
@@ -349,7 +349,7 @@ void RecentRow::paint (juce::Graphics& g)
         if (x + w > getWidth())
             break;
         g.setFont (font);
-        g.setColour ((int) i == hover ? palette::text : palette::oak);
+        g.setColour ((int) i == hover ? palette::text : highlight ? palette::text : palette::oak);
         g.drawText (users[i].username, x, 0, w, getHeight(), juce::Justification::centredLeft);
         if ((int) i == hover)
             g.fillRect (x, getHeight() - 3, w - 2, 1);
@@ -493,12 +493,33 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
     };
 
     recentRow.onPick = [this] (const SiteUser& u) { addListener (u); };
+    knockRow.onPick = [this] (const SiteUser& u) { addListener (u); };
+    knockRow.highlight = true;
     resultRows.onAction = [this] (const SiteUser& u) { addListener (u); };
     allowedRows.onAction = [this] (const SiteUser& u) { removeListener (u); };
     allowedRows.statusFor = [this] (const SiteUser& u)
     {
-        return processor.getStreamer().getListenerNames().contains (u.username) ? tr ("listening", "sluša")
-               : processor.getStreamer().isActive() ? tr ("invited", "pozvan") : tr ("picked", "izabran");
+        auto& s = processor.getStreamer();
+        if (! s.isActive())
+            return tr ("picked", "izabran");
+        // how long ago, short: "now", "4 min", "2 h"
+        const auto ago = [] (juce::int64 since)
+        {
+            const auto mins = (juce::Time::currentTimeMillis() - since) / 60000;
+            return mins < 1 ? tr ("now", "sad") : mins < 60 ? juce::String (mins) + " min" : juce::String (mins / 60) + " h";
+        };
+        const auto sep = " " + juce::String::charToString ((juce::juce_wchar) 0x00B7) + " ";
+        for (auto& p : s.getPresence())
+            if (p.id == u.id)
+            {
+                if (p.state == "listening")
+                    return tr ("listening", "sluša") + sep + ago (p.since);
+                if (p.state == "opened")
+                    return tr ("link open", "link otvoren") + sep + ago (p.since);
+                if (p.state == "left")
+                    return tr ("stopped", "više ne sluša") + sep + ago (p.since);
+            }
+        return s.getListenerNames().contains (u.username) ? tr ("listening", "sluša") : tr ("invited", "pozvan");
     };
 
     // right column
@@ -539,7 +560,7 @@ LeFlowLiveEditor::LeFlowLiveEditor (LeFlowLiveProcessor& p)
              &loginIntro, &userCaption, &passCaption, &userEditor, &passEditor, &loginButton, &loginMessage, &registerLink,
              &statusLabel, &timerLabel, &messageLabel, &linkLabel, &startButton, &stopButton, &copyButton, &trialButton, &moveButton, &muteToggle,
              &talkToggle, &talkSlider, &talkLabel,
-             &listenersCountLabel, &searchEditor, &recentRow, &allowedRows, &hintLabel,
+             &listenersCountLabel, &searchEditor, &recentRow, &knockRow, &allowedRows, &hintLabel,
              &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle, &losslessHint,
              &noteEditor, &noteButton, &noteClear, &noteCurrent, &commentsCountLabel, &commentList,
              &resultRows })
@@ -607,7 +628,7 @@ void LeFlowLiveEditor::chooseLanguage (bool english)
     loginMessage.setText ({}, juce::dontSendNotification);
     applyLanguage();
     showScreen();
-    for (auto* c : std::initializer_list<juce::Component*> { &allowedRows, &resultRows, &recentRow, &commentList })
+    for (auto* c : std::initializer_list<juce::Component*> { &allowedRows, &resultRows, &recentRow, &knockRow, &commentList })
         c->repaint();
 }
 
@@ -916,7 +937,18 @@ void LeFlowLiveEditor::updateRowLists()
         if (! isChosen (r.id))
             recent.push_back (r);
     recentRow.setUsers (recent);
-    recentRow.setVisible (loggedIn() && ! typing && ! recent.empty());
+    recentRow.lead = tr ("Recent:", "Nedavno:");
+
+    // people not on the list who opened the link: one click adds them (they take the place of "Recent")
+    std::vector<SiteUser> knocking;
+    for (auto& k : processor.getStreamer().getKnocks())
+        if (! isChosen (k.id))
+            knocking.push_back ({ k.id, k.username });
+    knockRow.lead = tr ("Wants to listen:", "Želi da sluša:");
+    knockRow.setUsers (knocking);
+    const bool knocks = loggedIn() && ! typing && ! knocking.empty();
+    knockRow.setVisible (knocks);
+    recentRow.setVisible (loggedIn() && ! typing && ! recent.empty() && ! knocks);
 
     allowedRows.setRows (processor.getAllowed());
 }
@@ -1066,6 +1098,16 @@ void LeFlowLiveEditor::refresh()
                                               : juce::String (allowedCount) + tr (" picked", " izabrano"),
                                  juce::dontSendNotification);
     allowedRows.repaint();
+    {
+        juce::String key;
+        for (auto& k : s.getKnocks())
+            key << k.id << ",";
+        if (key != knockKey)
+        {
+            knockKey = key;
+            updateRowLists();
+        }
+    }
 
     // quality
     const int br = s.getBitrate();
@@ -1247,6 +1289,7 @@ void LeFlowLiveEditor::resized()
     listenersCountLabel.setBounds (colSplit - 12 - 160, 342, 160, 20);
     searchEditor.setBounds (pad, 370, leftW, 40);
     recentRow.setBounds (pad + 2, 416, leftW - 2, 22);
+    knockRow.setBounds (pad + 2, 416, leftW - 2, 22);
     allowedRows.setBounds (pad, 444, leftW, allowedVisibleRows * UserRows::rowHeight + 1);
     hintLabel.setBounds (pad, 444 + allowedVisibleRows * UserRows::rowHeight + 10, leftW, 30);
 

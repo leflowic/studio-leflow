@@ -6,7 +6,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # The one version number: the plugin (VST3 + exe file info, FLOWLINE_VERSION sent to
 # the site) and the installer (build.ps1 passes it to Inno Setup) all read it from here.
-project(LeFlowLive VERSION 0.7.1 LANGUAGES C CXX)
+project(LeFlowLive VERSION 0.7.2 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 

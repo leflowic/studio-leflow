@@ -213,6 +213,8 @@ struct Net : std::enable_shared_from_this<Net>
         {
             const juce::ScopedLock sl (owner.textLock);
             owner.listenerNames.clear();
+            owner.presence.clear();
+            owner.knocks.clear();
             owner.talker.clear();
         }
         reconnectAt = juce::Time::currentTimeMillis() + 3000;
@@ -285,6 +287,22 @@ struct Net : std::enable_shared_from_this<Net>
                     names.add (n.toString());
             const juce::ScopedLock sl (owner.textLock);
             owner.listenerNames = names;
+        }
+        else if (type == "presence")
+        {
+            // server times -> this computer's clock (the two can differ)
+            const auto offset = juce::Time::currentTimeMillis() - (juce::int64) msg["now"];
+            std::vector<LiveStreamer::Presence> users;
+            if (auto* list = msg["users"].getArray())
+                for (auto& u : *list)
+                    users.push_back ({ (int) u["id"], u["state"].toString(), (juce::int64) u["at"] + offset });
+            std::vector<LiveStreamer::Knock> knocks;
+            if (auto* list = msg["knocks"].getArray())
+                for (auto& k : *list)
+                    knocks.push_back ({ (int) k["id"], k["username"].toString(), (juce::int64) k["at"] + offset });
+            const juce::ScopedLock sl (owner.textLock);
+            owner.presence = std::move (users);
+            owner.knocks = std::move (knocks);
         }
         else if (type == "comment")
         {
@@ -965,6 +983,8 @@ void LiveStreamer::stop()
     {
         const juce::ScopedLock sl (textLock);
         listenerNames.clear();
+        presence.clear();
+        knocks.clear();
         talker.clear();
     }
     talkActive = false;
@@ -1121,6 +1141,18 @@ juce::StringArray LiveStreamer::getListenerNames() const
 {
     const juce::ScopedLock sl (textLock);
     return listenerNames;
+}
+
+std::vector<LiveStreamer::Presence> LiveStreamer::getPresence() const
+{
+    const juce::ScopedLock sl (textLock);
+    return presence;
+}
+
+std::vector<LiveStreamer::Knock> LiveStreamer::getKnocks() const
+{
+    const juce::ScopedLock sl (textLock);
+    return knocks;
 }
 
 juce::String LiveStreamer::getErrorCode() const

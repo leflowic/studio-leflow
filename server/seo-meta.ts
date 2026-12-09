@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { storage } from "./storage";
+import { livePreview } from "./live-stream";
 import { log } from "./vite";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -162,6 +163,21 @@ export function registerHtmlMetaRoutes(app: Express) {
       log(`[SEO meta] Smart link lookup failed: ${err.message}`, "express");
       next();
     }
+  });
+
+  // Flowline listener links are sent by WhatsApp / Viber: a card instead of the homepage meta.
+  // Said once, true later too (apps cache the card), so no "live now" in it.
+  app.get("/flowline/:id", (req, res, next) => {
+    const live = livePreview(String(req.params.id));
+    const meta: PageMeta = {
+      title: live ? `${live.host} - miks uživo | Flowline` : "Miks uživo | Flowline",
+      description: live
+        ? `${live.host} vas poziva da slušate miks uživo iz studija, na telefonu ili računaru. Samo za pozvane, uz nalog na studioleflow.com.`
+        : "Slušanje miksa uživo iz studija, na telefonu ili računaru. Samo za pozvane, uz nalog na studioleflow.com.",
+      canonical: `${BASE_URL}/flowline/${encodeURIComponent(String(req.params.id))}`,
+      image: `${BASE_URL}/flowline-share.png?v=1`,
+    };
+    if (!sendWithMeta(res, meta)) return next();
   });
 
   app.get("/izvodjac/:username", async (req, res, next) => {

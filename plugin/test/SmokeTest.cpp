@@ -81,11 +81,18 @@ int main (int argc, char** argv)
             std::cout << "removed all listeners from the list" << std::endl;
         }
 
-        const juce::String now = "state=" + juce::String ((int) s.getState()) + " listeners=" + juce::String (s.getListenerCount()) + " lossless=" + juce::String (s.getLosslessListenerCount())
+        const juce::String now0 = "state=" + juce::String ((int) s.getState()) + " listeners=" + juce::String (s.getListenerCount()) + " lossless=" + juce::String (s.getLosslessListenerCount())
                                + " names=[" + s.getListenerNames().joinIntoString (",") + "] link=" + s.getLink()
                                + " msg=" + s.getMessage() + " code=" + s.getErrorCode()
                                + " talker=" + s.getTalker() + " talkPackets=" + juce::String (s.getTalkPackets() / 25 * 25)
                                + " talkPeak=" + juce::String (talkPeak, 2);
+        juce::String presence;
+        for (auto& pr : s.getPresence())
+            presence << pr.id << ":" << pr.state << " ";
+        juce::String knocks;
+        for (auto& k : s.getKnocks())
+            knocks << k.username << " ";
+        const juce::String now = now0 + " presence=[" + presence.trim() + "] knocks=[" + knocks.trim() + "]";
         talkPeak = 0.0f;
         if (now != last)
         {
