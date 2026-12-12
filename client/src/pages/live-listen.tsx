@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useRoute } from "wouter";
-import { Headphones, Languages, LogIn, MessageSquare, Mic, Play, Send, Square, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Headphones, Languages, LogIn, Mic, Play, Send, Square, Volume1, Volume2, VolumeX } from "lucide-react";
 import { Button, RollLabel } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import { Status, type StatusTone } from "@/components/ui/status";
+import { LevelMark, type StatusTone } from "@/components/ui/status";
 import leflowLogo from "@/assets/leflow-logo.png";
 import { getAuthToken } from "@/lib/queryClient";
 
@@ -46,6 +46,7 @@ const TEXT = {
   en: {
     phase: { idle: "Ready", connecting: "Connecting", live: "Live", paused: "Paused", ended: "Stream ended", error: "Error", login: "Sign-in required" },
     title: "Live listening",
+    stream: "Stream",
     intro: "You hear the mix straight from the studio, while it's being made. Every change in the mix reaches you in a moment.",
     hostLead: "Streamed by",
     headphones: "Use headphones for a true stereo image.",
@@ -95,6 +96,7 @@ const TEXT = {
   sr: {
     phase: { idle: "Spremno", connecting: "Povezivanje", live: "Uživo", paused: "Pauzirano", ended: "Prenos je završen", error: "Greška", login: "Potrebna je prijava" },
     title: "Slušanje uživo",
+    stream: "Prenos",
     intro: "Čujete miks direktno iz studija, dok se radi. Svaka izmena u miksu stiže do vas za tren.",
     hostLead: "Prenos vodi",
     headphones: "Za pravu stereo sliku koristite slušalice.",
@@ -828,27 +830,36 @@ export default function LiveListenPage() {
   const messageText = message ? ("key" in message ? t.msg[message.key] : message.raw) : null;
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 50 ? Volume1 : Volume2;
 
+  // "01  STREAM": the plugin's section caption
+  const caption = (n: string, text: string, right?: React.ReactNode) => (
+    <div className="flex items-baseline justify-between gap-4">
+      <h2 className="flex items-baseline gap-3 text-[11px] font-bold uppercase tracking-[0.18em] text-foreground/85">
+        <span className="font-mono text-xs font-normal tracking-normal text-primary">{n}</span>
+        {text}
+      </h2>
+      {right}
+    </div>
+  );
+  const wordTone = phase === "error" ? "text-destructive" : phase === "idle" || phase === "ended" || phase === "login" ? "text-muted-foreground" : "text-foreground";
+
   return (
-    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-      <header className="px-6 py-5 border-b border-border/60 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <img src={leflowLogo} alt="" className="h-7 w-auto dark:invert select-none" draggable={false} />
-          <span className="font-semibold whitespace-nowrap">Studio LeFlow</span>
-        </div>
+    <div className="dark fl-lux min-h-[100dvh] bg-background text-foreground flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <header className="px-6 h-16 border-b border-border flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          {lang && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => chooseLang(lang === "en" ? "sr" : "en")}
-              aria-label={`${t.language}: ${t.other}`}
-              data-testid="button-language"
-            >
-              <Languages className="w-4 h-4" /> {t.other}
-            </Button>
-          )}
-          <span className="hidden sm:inline font-mono text-xs tracking-[0.2em] text-primary uppercase">Flowline</span>
+          <img src={leflowLogo} alt="" className="h-6 w-auto invert select-none" draggable={false} />
+          <span className="font-display text-xl font-semibold tracking-[-0.02em]">Flowline</span>
         </div>
+        {lang && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => chooseLang(lang === "en" ? "sr" : "en")}
+            aria-label={`${t.language}: ${t.other}`}
+            data-testid="button-language"
+          >
+            <Languages className="w-4 h-4" /> {t.other}
+          </Button>
+        )}
       </header>
 
       {!lang ? (
@@ -858,223 +869,228 @@ export default function LiveListenPage() {
             <p className="mt-4 text-muted-foreground">{t.choose}</p>
             <p className="text-muted-foreground" lang="sr">{t.chooseSr}</p>
             <div className="mt-8 grid grid-cols-2 gap-3">
-              <Button size="lg" onClick={() => chooseLang("en")} data-testid="button-lang-en">English</Button>
+              <Button size="lg" className="fl-satin" onClick={() => chooseLang("en")} data-testid="button-lang-en">English</Button>
               <Button size="lg" variant="outline" onClick={() => chooseLang("sr")} data-testid="button-lang-sr" lang="sr">Srpski</Button>
             </div>
           </div>
         </main>
       ) : (
 
-      <main className="flex-1 flex justify-center px-6 py-10 md:py-16">
+      <main className="flex-1 flex justify-center px-6 py-8 md:py-14">
         <div className="w-full max-w-lg">
-          <h1 className="display-md">{t.title}</h1>
-          <p className="mt-4 text-muted-foreground leading-relaxed">
-            {t.intro}
-            {host && <> {t.hostLead} <span className="text-foreground font-medium">{host}</span>.</>}
-          </p>
-          <p className="mt-3 text-sm text-muted-foreground inline-flex items-center gap-2">
-            <Headphones className="w-4 h-4 text-primary" /> {t.headphones}
-          </p>
-          {!signedIn && phase === "idle" && (
-            <p className="mt-3 text-sm text-muted-foreground">{t.inviteOnly}</p>
+          {!listening && (
+            <div className="mb-8">
+              <h1 className="display-md">{t.title}</h1>
+              <p className="mt-4 text-muted-foreground leading-relaxed">
+                {t.intro}
+                {host && <> {t.hostLead} <span className="text-foreground font-medium">{host}</span>.</>}
+              </p>
+              <p className="mt-3 text-sm text-muted-foreground inline-flex items-center gap-2">
+                <Headphones className="w-4 h-4 text-primary" /> {t.headphones}
+              </p>
+              {!signedIn && phase === "idle" && (
+                <p className="mt-3 text-sm text-muted-foreground">{t.inviteOnly}</p>
+              )}
+            </div>
           )}
 
-          {/* transport */}
-          <section className="mt-8 border-y border-border/70 py-5" aria-label={t.phase.live}>
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0">
-                <Status tone={tone} className="text-sm">{label}</Status>
-                {listening && startedAt && (
-                  <span className="font-mono text-sm text-muted-foreground" aria-label={t.duration}>
-                    {formatElapsed(now - startedAt)}
-                  </span>
-                )}
+          {/* 01 stream: the state in big type, the timer, the one action */}
+          <section className={listening ? "" : "border-t border-border pt-6"} aria-label={t.stream}>
+            {caption("01", t.stream, listening && host ? <span className="text-xs text-muted-foreground truncate">{t.hostLead} <span className="text-foreground">{host}</span></span> : undefined)}
+            <div className="mt-4 flex items-center justify-between gap-4" role="status">
+              <div className="flex items-center gap-3 min-w-0">
+                <LevelMark tone={tone} className="w-6 h-6" />
+                <span className={`font-display text-3xl md:text-4xl font-semibold tracking-[-0.02em] truncate ${wordTone}`}>{label}</span>
               </div>
+              {listening && startedAt && (
+                <span className="font-mono text-2xl tabular-nums" aria-label={t.duration}>{formatElapsed(now - startedAt)}</span>
+              )}
+            </div>
+
+            <div className="mt-6">
               {listening ? (
-                <Button variant="outline" size="lg" onClick={() => { stop(); setPhase("idle"); setMessage(null); }}>
+                <Button variant="outline" size="lg" className="w-full" onClick={() => { stop(); setPhase("idle"); setMessage(null); }}>
                   <Square className="w-4 h-4" /> {t.stop}
                 </Button>
               ) : phase === "login" ? (
-                <Button asChild size="lg" className="btn-fill" data-testid="button-login">
+                <Button asChild size="lg" className="w-full fl-satin" data-testid="button-login">
                   <Link href={`/prijava?next=${encodeURIComponent(`/flowline/${id}`)}`}>
                     <LogIn className="w-4 h-4" /> {t.signIn}
                   </Link>
                 </Button>
               ) : (
-                <Button size="lg" onClick={start} disabled={!id} className="btn-fill" data-testid="button-listen">
+                <Button size="lg" onClick={start} disabled={!id} className="w-full fl-satin" data-testid="button-listen">
                   <Play className="w-4 h-4" /> {t.listen}
                 </Button>
               )}
             </div>
 
-            {listening && (
-              <div className="mt-5 space-y-5">
-                {/* level of what arrives: L / R, one segment per dB like the plugin's meter */}
-                <div aria-hidden>
-                  <div className="space-y-1.5">
-                    {["L", lang === "sr" ? "D" : "R"].map((ch, i) => (
-                      <div key={ch} className="flex items-center gap-3">
-                        <span className="font-mono text-[11px] text-muted-foreground w-3">{ch}</span>
-                        <div className="flowline-meter flex-1">
-                          <div ref={meterRefs[i]} className="flowline-meter-fill" style={{ clipPath: "inset(0 100% 0 0)" }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="relative ml-6 mt-1.5 h-3 font-mono text-[10px] text-muted-foreground/70">
-                    {[-60, -48, -36, -24, -12, -6, 0].map(db => (
-                      <span
-                        key={db}
-                        className="absolute top-0"
-                        style={{ left: `${((db + 60) / 60) * 100}%`, transform: db === -60 ? "none" : db === 0 ? "translateX(-100%)" : "translateX(-50%)" }}
-                      >
-                        {db}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* volume */}
-                <div className="flex items-center gap-3">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setMuted(m => !m)}
-                    aria-label={muted ? t.unmute : t.mute}
-                    aria-pressed={muted}
-                    data-testid="button-mute"
-                  >
-                    <VolumeIcon className="w-4 h-4" />
-                  </Button>
-                  {volumeSupported ? (
-                    <>
-                      <Slider
-                        value={[muted ? 0 : volume]}
-                        min={0}
-                        max={100}
-                        step={1}
-                        onValueChange={([v]) => { setVolume(v ?? 0); if (muted && (v ?? 0) > 0) setMuted(false); }}
-                        aria-label={t.volume}
-                        className="flex-1"
-                        data-testid="slider-volume"
-                      />
-                      <span className="font-mono text-xs text-muted-foreground w-9 text-right">{muted ? 0 : volume}%</span>
-                    </>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">{t.phoneVolume}</span>
-                  )}
-                </div>
-
-                <div className="pt-1">
-                  <div className="flex items-center justify-between gap-4">
-                    <p className="text-sm font-medium">{t.monitor}</p>
-                    <div className="inline-flex rounded-lg border border-border p-0.5" role="radiogroup" aria-label={t.monitor}>
-                      {MONITOR_MODES.map(m => (
-                        <button
-                          key={m}
-                          type="button"
-                          role="radio"
-                          aria-checked={monitor === m}
-                          onClick={() => setMonitor(m)}
-                          className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors ${monitor === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                          data-testid={`monitor-${m}`}
-                        >
-                          {MONITOR_LABEL[m]}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{t.monitorHint[monitor]}</p>
-                </div>
-
-                {losslessOffer && (
-                  <div className="flex items-start justify-between gap-4 pt-1">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{t.lossless}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {losslessWanted && !losslessFellBack
-                          ? t.losslessHint(losslessOffer.bits, String(losslessOffer.rate / 1000).replace(".", lang === "sr" ? "," : "."))
-                          : losslessFellBack ? t.losslessSlow : t.losslessOff}
-                      </p>
-                      {losslessFellBack && losslessWanted && (
-                        <button type="button" onClick={() => startLossless()} className="mt-1 text-xs font-medium text-primary link-sweep" data-testid="button-lossless-retry">
-                          {t.tryAgain}
-                        </button>
-                      )}
-                    </div>
-                    <Switch checked={losslessWanted} onCheckedChange={toggleLossless} aria-label={t.lossless} data-testid="switch-lossless" />
-                  </div>
-                )}
-
-                {talkback && (() => {
-                  const otherTalking = !talking && !!talkback.talker && Date.now() - talkEndedAtRef.current > 1500;
-                  const disabled = !talkback.on || otherTalking || phase !== "live";
-                  return (
-                    <div className="pt-1">
-                      <Button
-                        type="button"
-                        size="lg"
-                        variant={talking ? "default" : "outline"}
-                        disabled={disabled}
-                        aria-pressed={talking}
-                        className="w-full select-none touch-none [-webkit-touch-callout:none]"
-                        onPointerDown={e => { if (e.button !== 0) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); startTalk(); }}
-                        onPointerUp={stopTalk}
-                        onPointerCancel={stopTalk}
-                        onLostPointerCapture={stopTalk}
-                        onKeyDown={e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startTalk(); } }}
-                        onKeyUp={e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); stopTalk(); } }}
-                        onBlur={stopTalk}
-                        onContextMenu={e => e.preventDefault()}
-                        data-testid="button-talk"
-                      >
-                        <Mic className="w-4 h-4" /> {talking ? t.talking : t.talk}
-                      </Button>
-                      <p className={`mt-2 text-xs ${talkError ? "text-destructive" : otherTalking ? "text-primary" : "text-muted-foreground"}`} role="status">
-                        {talkError ? t.talkMic : !talkback.on ? t.talkOff : otherTalking ? t.talkBusy(talkback.talker) : t.talkHint}
-                      </p>
-                    </div>
-                  );
-                })()}
+            {messageText && <p className="mt-4 text-sm text-muted-foreground" role="status">{messageText}</p>}
+            {listening && studioMuted && (
+              <p className="mt-4 text-sm text-amber-400" role="status">{t.studioMuted}</p>
+            )}
+            {listening && note && (
+              <div className="mt-5 border-l-2 border-primary pl-4 py-1" role="status">
+                <p className="text-xs text-muted-foreground">{t.note}</p>
+                <p className="mt-1">{note}</p>
               </div>
             )}
           </section>
 
-          {messageText && <p className="mt-4 text-sm text-muted-foreground" role="status">{messageText}</p>}
-          {listening && studioMuted && (
-            <p className="mt-4 text-sm text-amber-600 dark:text-amber-400" role="status">{t.studioMuted}</p>
-          )}
+          {listening && (
+            <section className="mt-8 border-t border-border pt-6 space-y-6" aria-label={t.sound}>
+              {caption("02", t.sound)}
 
-          {listening && note && (
-            <div className="mt-6 rounded-lg bg-muted/40 px-4 py-3 border-l-2 border-primary" role="status">
-              <p className="text-xs text-muted-foreground">{t.note}</p>
-              <p className="mt-1 text-sm">{note}</p>
-            </div>
-          )}
+              {/* level of what arrives: L / R, one segment per dB like the plugin's meter */}
+              <div aria-hidden>
+                <div className="space-y-2">
+                  {["L", lang === "sr" ? "D" : "R"].map((ch, i) => (
+                    <div key={ch} className="flex items-center gap-3">
+                      <span className="font-mono text-[11px] text-muted-foreground w-3">{ch}</span>
+                      <div className="flowline-meter flex-1">
+                        <div ref={meterRefs[i]} className="flowline-meter-fill" style={{ clipPath: "inset(0 100% 0 0)" }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="relative ml-6 mt-2 h-3 font-mono text-[10px] text-muted-foreground/70">
+                  {[-60, -48, -36, -24, -12, -6, 0].map(db => (
+                    <span
+                      key={db}
+                      className="absolute top-0"
+                      style={{ left: `${((db + 60) / 60) * 100}%`, transform: db === -60 ? "none" : db === 0 ? "translateX(-100%)" : "translateX(-50%)" }}
+                    >
+                      {db}
+                    </span>
+                  ))}
+                </div>
+              </div>
 
-          {phase === "live" && (
-            <dl className="mt-6 grid grid-cols-3 gap-4 text-sm">
-              <div>
-                <dt className="flowline-label">{t.latency}</dt>
-                <dd className="font-mono text-base mt-1.5">{stats.latencyMs != null ? `~${stats.latencyMs} ms` : "-"}</dd>
+              {/* volume */}
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setMuted(m => !m)}
+                  aria-label={muted ? t.unmute : t.mute}
+                  aria-pressed={muted}
+                  data-testid="button-mute"
+                >
+                  <VolumeIcon className="w-4 h-4" />
+                </Button>
+                {volumeSupported ? (
+                  <>
+                    <Slider
+                      value={[muted ? 0 : volume]}
+                      min={0}
+                      max={100}
+                      step={1}
+                      onValueChange={([v]) => { setVolume(v ?? 0); if (muted && (v ?? 0) > 0) setMuted(false); }}
+                      aria-label={t.volume}
+                      className="flex-1"
+                      data-testid="slider-volume"
+                    />
+                    <span className="font-mono text-xs text-muted-foreground w-9 text-right">{muted ? 0 : volume}%</span>
+                  </>
+                ) : (
+                  <span className="text-xs text-muted-foreground">{t.phoneVolume}</span>
+                )}
               </div>
+
+              {/* listen as: four keys like the plugin's quality row */}
               <div>
-                <dt className="flowline-label">{t.bitrate}</dt>
-                <dd className="font-mono text-base mt-1.5">{stats.kbps != null ? `${stats.kbps} kb/s` : "-"}</dd>
+                <p className="text-sm font-medium">{t.monitor}</p>
+                <div className="mt-2 grid grid-cols-4 gap-2" role="radiogroup" aria-label={t.monitor}>
+                  {MONITOR_MODES.map(m => (
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      aria-checked={monitor === m}
+                      onClick={() => setMonitor(m)}
+                      className={`h-10 rounded-lg text-sm font-medium transition-colors ${monitor === m ? "fl-satin" : "border border-border bg-card text-foreground hover:bg-muted"}`}
+                      data-testid={`monitor-${m}`}
+                    >
+                      {MONITOR_LABEL[m]}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">{t.monitorHint[monitor]}</p>
               </div>
-              <div>
-                <dt className="flowline-label">{t.sound}</dt>
-                <dd className="font-mono text-base mt-1.5">{losslessActive && losslessOffer ? `${losslessOffer.bits}-bit / ${String(losslessOffer.rate / 1000).replace(".", lang === "sr" ? "," : ".")}k` : stats.channels === 2 ? "Stereo" : stats.channels === 1 ? "Mono" : "-"}</dd>
-              </div>
-            </dl>
+
+              {losslessOffer && (
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{t.lossless}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {losslessWanted && !losslessFellBack
+                        ? t.losslessHint(losslessOffer.bits, String(losslessOffer.rate / 1000).replace(".", lang === "sr" ? "," : "."))
+                        : losslessFellBack ? t.losslessSlow : t.losslessOff}
+                    </p>
+                    {losslessFellBack && losslessWanted && (
+                      <button type="button" onClick={() => startLossless()} className="mt-1 text-xs font-medium text-primary link-sweep" data-testid="button-lossless-retry">
+                        {t.tryAgain}
+                      </button>
+                    )}
+                  </div>
+                  <Switch checked={losslessWanted} onCheckedChange={toggleLossless} aria-label={t.lossless} data-testid="switch-lossless" />
+                </div>
+              )}
+
+              {talkback && (() => {
+                const otherTalking = !talking && !!talkback.talker && Date.now() - talkEndedAtRef.current > 1500;
+                const disabled = !talkback.on || otherTalking || phase !== "live";
+                return (
+                  <div>
+                    <Button
+                      type="button"
+                      size="lg"
+                      variant={talking ? "default" : "outline"}
+                      disabled={disabled}
+                      aria-pressed={talking}
+                      className={`w-full select-none touch-none [-webkit-touch-callout:none] ${talking ? "fl-satin" : ""}`}
+                      onPointerDown={e => { if (e.button !== 0) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); startTalk(); }}
+                      onPointerUp={stopTalk}
+                      onPointerCancel={stopTalk}
+                      onLostPointerCapture={stopTalk}
+                      onKeyDown={e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startTalk(); } }}
+                      onKeyUp={e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); stopTalk(); } }}
+                      onBlur={stopTalk}
+                      onContextMenu={e => e.preventDefault()}
+                      data-testid="button-talk"
+                    >
+                      <Mic className="w-4 h-4" /> {talking ? t.talking : t.talk}
+                    </Button>
+                    <p className={`mt-2 text-xs ${talkError ? "text-destructive" : otherTalking ? "text-primary" : "text-muted-foreground"}`} role="status">
+                      {talkError ? t.talkMic : !talkback.on ? t.talkOff : otherTalking ? t.talkBusy(talkback.talker) : t.talkHint}
+                    </p>
+                  </div>
+                );
+              })()}
+
+              {phase === "live" && (
+                <dl className="grid grid-cols-3 divide-x divide-border border-y border-border">
+                  <div className="py-3 pr-3">
+                    <dt className="flowline-label">{t.latency}</dt>
+                    <dd className="font-mono mt-1.5">{stats.latencyMs != null ? `~${stats.latencyMs} ms` : "-"}</dd>
+                  </div>
+                  <div className="py-3 px-3">
+                    <dt className="flowline-label">{t.bitrate}</dt>
+                    <dd className="font-mono mt-1.5">{stats.kbps != null ? `${stats.kbps} kb/s` : "-"}</dd>
+                  </div>
+                  <div className="py-3 pl-3">
+                    <dt className="flowline-label">{t.sound}</dt>
+                    <dd className="font-mono mt-1.5">{losslessActive && losslessOffer ? `${losslessOffer.bits}-bit / ${String(losslessOffer.rate / 1000).replace(".", lang === "sr" ? "," : ".")}k` : stats.channels === 2 ? "Stereo" : stats.channels === 1 ? "Mono" : "-"}</dd>
+                  </div>
+                </dl>
+              )}
+            </section>
           )}
 
           {listening && (
-            <section className="mt-8 pt-6 border-t border-border/70" aria-label={t.commentTitle}>
-              <h2 className="flowline-label inline-flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-primary" /> {t.commentTitle}
-              </h2>
-              <p className="mt-1 text-xs text-muted-foreground">{t.commentHint}</p>
+            <section className="mt-8 border-t border-border pt-6" aria-label={t.commentTitle}>
+              {caption("03", t.commentTitle)}
+              <p className="mt-2 text-xs text-muted-foreground">{t.commentHint}</p>
               <form onSubmit={sendComment} className="mt-3 flex gap-2">
                 <Input
                   value={comment}
@@ -1084,12 +1100,12 @@ export default function LiveListenPage() {
                   aria-label={t.commentTitle}
                   data-testid="input-comment"
                 />
-                <Button type="submit" variant="secondary" disabled={!comment.trim() || phase !== "live"} data-testid="button-comment">
+                <Button type="submit" className="fl-satin" disabled={!comment.trim() || phase !== "live"} data-testid="button-comment">
                   <RollLabel on={justSent} from={<><Send className="w-4 h-4" /> {t.send}</>} to={t.sent} />
                 </Button>
               </form>
               {sentLog.length > 0 && (
-                <ul className="mt-3 divide-y divide-border/60 text-sm">
+                <ul className="mt-3 divide-y divide-border text-sm">
                   {sentLog.map(c => (
                     <li key={c.at} className="py-2 flex gap-3">
                       <span className="font-mono text-xs text-muted-foreground pt-0.5">{formatClock(c.at, lang)}</span>
@@ -1104,6 +1120,10 @@ export default function LiveListenPage() {
         </div>
       </main>
       )}
+      <footer className="px-6 h-12 border-t border-border flex items-center justify-between font-mono text-[11px] text-muted-foreground">
+        <span>Flowline</span>
+        <span>Studio LeFlow</span>
+      </footer>
       <audio ref={audioRef} playsInline autoPlay className="hidden" />
     </div>
   );

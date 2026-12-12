@@ -4,17 +4,21 @@
 
 namespace
 {
-    constexpr int W = 780;
-    constexpr int H = 640;
-    constexpr int footerY = H - 28;          // the technical strip along the bottom
-    constexpr int pad = 24;
-    constexpr int colSplit = 476;            // left | right column divider
-    constexpr int leftW = colSplit - pad - 12;
-    constexpr int rightX = colSplit + 12;
-    constexpr int rightW = W - pad - rightX;
+    constexpr int W = 900;
+    constexpr int H = 760;
+    constexpr int headerH = 64;              // logo, licence, account
+    constexpr int footerY = H - 32;          // the technical strip along the bottom
+    constexpr int splitX = 528;              // left column | right column, a hairline between
+    constexpr int inPad = 26;                // section inner padding
+    // sections (no boxes: hairlines between them): x, y, w, h
+    const juce::Rectangle<int> pStream { 0, headerH, splitX, 284 };                                       // 01
+    const juce::Rectangle<int> pListeners { 0, headerH + 284, splitX, footerY - headerH - 284 };          // 02
+    const juce::Rectangle<int> pOutput { splitX, headerH, W - splitX, 150 };                              // 03
+    const juce::Rectangle<int> pQuality { splitX, headerH + 150, W - splitX, 166 };                       // 04
+    const juce::Rectangle<int> pNote { splitX, headerH + 316, W - splitX, 118 };                          // 05
+    const juce::Rectangle<int> pComments { splitX, headerH + 434, W - splitX, footerY - headerH - 434 };  // 06
     constexpr int maxResultRows = 4;
     constexpr int allowedVisibleRows = 4;
-    constexpr int headerRight = W - pad - 84 - 4 - 72 - 12; // right edge of the avatar
 
     void styleLabel (juce::Label& l, const juce::Font& f, juce::Colour c, juce::Justification j = juce::Justification::centredLeft)
     {
@@ -65,11 +69,11 @@ namespace
         // the site's editorial index: "01" in Geist Mono, oak; the label itself in Satoshi
         // (the mono subset has no č ć š ž đ)
         g.setColour (palette::oak);
-        g.setFont (fonts::mono (11.0f));
-        g.drawText (index, x, y, 22, 14, juce::Justification::centredLeft);
-        g.setColour (palette::muted);
-        g.setFont (fonts::bold (11.0f).withExtraKerningFactor (0.08f));
-        g.drawText (upper (text), x + 24, y, w, 14, juce::Justification::centredLeft);
+        g.setFont (fonts::mono (12.0f));
+        g.drawText (index, x, y, 24, 16, juce::Justification::centredLeft);
+        g.setColour (palette::text.withAlpha (0.86f));
+        g.setFont (fonts::bold (11.5f).withExtraKerningFactor (0.18f));
+        g.drawText (upper (text), x + 28, y, w, 16, juce::Justification::centredLeft);
     }
 
     juce::String formatElapsed (juce::int64 ms)
@@ -92,11 +96,7 @@ void UserRows::setRows (std::vector<SiteUser> r)
 void UserRows::paint (juce::Graphics& g)
 {
     auto bounds = getLocalBounds().toFloat().reduced (0.5f);
-    g.setColour (palette::panel);
-    g.fillRoundedRectangle (bounds, 8.0f);
-    g.setColour (palette::border);
-    g.drawRoundedRectangle (bounds, 8.0f, 1.0f);
-    FlowlineLookAndFeel::sheen (g, bounds, 8.0f);
+    FlowlineLookAndFeel::well (g, bounds, 8.0f);
 
     if (rows.empty())
     {
@@ -111,40 +111,46 @@ void UserRows::paint (juce::Graphics& g)
         if (i == hover)
         {
             g.setColour (palette::hover);
-            g.fillRoundedRectangle (r.toFloat().reduced (2.0f, 1.0f), 6.0f);
+            g.fillRoundedRectangle (r.toFloat().reduced (3.0f, 1.5f), 6.0f);
         }
         if (i > 0)
         {
-            g.setColour (palette::border.withAlpha (0.6f));
+            g.setColour (palette::border);
             g.drawHorizontalLine (i * rowHeight, 12.0f, (float) getWidth() - 12.0f);
         }
         const auto& u = rows[(size_t) i];
 
-        // initial in a circle (avatar stand-in)
-        auto circle = juce::Rectangle<float> (12.0f, (float) r.getY() + (rowHeight - 22) * 0.5f, 22.0f, 22.0f);
-        g.setColour (palette::card.brighter (0.15f));
-        g.fillEllipse (circle);
-        g.setColour (palette::text);
-        g.setFont (fonts::bold (11.5f));
+        // initial on a small metal disc (avatar stand-in)
+        auto circle = juce::Rectangle<float> (12.0f, (float) r.getY() + (rowHeight - 26) * 0.5f, 26.0f, 26.0f);
+        g.drawImage (FlowlineLookAndFeel::image ("avatar"), circle, juce::RectanglePlacement::centred);
+        g.setColour (palette::ink);
+        g.setFont (fonts::bold (12.0f));
         g.drawText (initials (u.username), circle, juce::Justification::centred);
 
         g.setColour (palette::text);
-        g.setFont (fonts::medium (14.0f));
-        g.drawText (u.username, r.withTrimmedLeft (44).withTrimmedRight (140), juce::Justification::centredLeft);
+        g.setFont (fonts::medium (14.5f));
+        g.drawText (u.username, r.withTrimmedLeft (50).withTrimmedRight (160), juce::Justification::centredLeft);
 
-        auto right = r.reduced (12, 0);
+        auto right = r.reduced (14, 0);
         if (i == hover)
         {
             g.setColour (palette::oak);
-            g.setFont (fonts::medium (12.5f));
+            g.setFont (fonts::medium (13.0f));
             g.drawText (actionText, right, juce::Justification::centredRight);
         }
         else if (statusFor)
         {
             const auto st = statusFor (u);
-            g.setColour (st.startsWith (tr ("listening", "sluša")) ? palette::oak : palette::faint);
-            g.setFont (fonts::ui (12.5f));
+            const bool listening = st.startsWith (tr ("listening", "sluša"));
+            const bool opened = st.startsWith (tr ("link open", "link otvoren"));
+            const auto font = fonts::ui (13.0f);
+            g.setColour (listening ? palette::text : palette::muted);
+            g.setFont (font);
             g.drawText (st, right, juce::Justification::centredRight);
+            // a lamp: listening green, link open amber, otherwise dim
+            const int tw = juce::GlyphArrangement::getStringWidthInt (font, st);
+            auto lampBox = juce::Rectangle<float> ((float) (right.getRight() - tw - 17), (float) r.getCentreY() - 5.0f, 10.0f, 10.0f);
+            FlowlineLookAndFeel::lamp (g, lampBox, listening ? palette::green : opened ? palette::amber : juce::Colours::transparentBlack);
         }
     }
 }
@@ -199,85 +205,85 @@ void LevelMeter::push (float peakL, float peakR, double dt)
 
 void LevelMeter::paint (juce::Graphics& g)
 {
-    // two segmented bars (1 dB a segment, like a hardware meter), a dB scale, then the numbers
-    const int labelW = 18;
-    const float barH = 8.0f;
-    const float x0 = (float) labelW, w = (float) (getWidth() - labelW - 2);
+    // two rows of lamps (1 dB a segment, like a hardware meter bridge), a dB scale, then the numbers
+    const int labelW = 20;
+    const float barH = 10.0f;
+    const float x0 = (float) labelW + 4.0f, w = (float) (getWidth() - labelW - 8);
     auto toX = [&] (float db) { return x0 + w * juce::jlimit (0.0f, 1.0f, (db + 60.0f) / 60.0f); };
     auto colourFor = [] (float db) { return db > -1.0f ? palette::red : db > -6.0f ? palette::amber : palette::oak; };
 
     const juce::String names[2] { "L", tr ("R", "D") }; // D = desno
     for (int ch = 0; ch < 2; ++ch)
     {
-        const float y = 4.0f + ch * (barH + 6.0f);
+        const float y = 4.0f + ch * (barH + 9.0f);
         g.setColour (palette::muted);
-        g.setFont (fonts::mono (11.0f));
-        g.drawText (names[ch], 0, (int) y - 3, labelW, (int) barH + 6, juce::Justification::centredLeft);
+        g.setFont (fonts::mono (12.0f));
+        g.drawText (names[ch], 0, (int) y - 2, labelW, (int) barH + 4, juce::Justification::centredLeft);
 
-        auto track = juce::Rectangle<float> (x0, y, w, barH);
-        g.setColour (palette::bg.darker (0.25f));
-        g.fillRoundedRectangle (track, 2.0f);
-
-        // one segment per dB, a 1 px gap between: lit up to the level, the colour of its zone
         for (int db = -60; db < 0; ++db)
         {
-            const float sx = toX ((float) db), ex = toX ((float) db + 1.0f) - 1.0f;
-            if (level[ch] <= (float) db)
-                break; // unlit: just the dark track
-            g.setColour (colourFor ((float) db + 0.5f));
-            g.fillRect (juce::Rectangle<float> (sx, y + 1.0f, juce::jmax (0.5f, ex - sx), barH - 2.0f));
+            const float sx = toX ((float) db) + 0.6f, ex = toX ((float) db + 1.0f) - 0.9f;
+            auto seg = juce::Rectangle<float> (sx, y, juce::jmax (0.8f, ex - sx), barH);
+            if (level[ch] > (float) db)
+            {
+                g.setColour (colourFor ((float) db + 0.5f));
+                g.fillRoundedRectangle (seg, 1.0f);
+            }
+            else
+            {
+                g.setColour (juce::Colour (0xff1e1e21));
+                g.fillRoundedRectangle (seg, 1.0f);
+            }
         }
         if (hold[ch] > -59.0f)
         {
-            g.setColour (hold[ch] > -1.0f ? palette::red : palette::text);
+            g.setColour (hold[ch] > -1.0f ? palette::red : palette::oakLight);
             g.fillRect (toX (hold[ch]) - 1.0f, y - 1.0f, 2.0f, barH + 2.0f);
         }
     }
 
     // scale
-    const float sy = 4.0f + 2 * (barH + 6.0f) + 1.0f;
-    g.setFont (fonts::mono (10.0f));
+    const float sy = 4.0f + 2 * (barH + 9.0f) - 2.0f;
+    g.setFont (fonts::mono (10.5f));
     for (int db : { -60, -48, -36, -24, -18, -12, -6, -3, 0 })
     {
         const float x = toX ((float) db);
-        g.setColour (palette::border);
+        g.setColour (palette::frame);
         g.fillRect (x - 0.5f, sy, 1.0f, 3.0f);
         if (db == -18 || db == -3)
             continue; // ticks only: the labels would touch
         g.setColour (palette::faint);
-        const auto t = juce::String (db);
+        const auto t = juce::String (db) + (db == 0 ? " dB" : "");
         if (db == 0)
-            g.drawText (t, (int) x - 32, (int) sy + 4, 32, 12, juce::Justification::centredRight);
+            g.drawText (t, (int) x - 40, (int) sy + 4, 40, 12, juce::Justification::centredRight);
         else if (db == -60)
             g.drawText (t, (int) x, (int) sy + 4, 32, 12, juce::Justification::centredLeft);
         else
             g.drawText (t, (int) x - 16, (int) sy + 4, 32, 12, juce::Justification::centred);
     }
 
-    // readouts: peak (held) and momentary loudness, mono, label small and faint
-    const int ry = (int) sy + 24;
+    // readouts: peak (held) and momentary loudness
+    const int ry = (int) sy + 20;
     const float top = juce::jmax (hold[0], hold[1]);
     auto readout = [&] (int x, int width, const juce::String& label, const juce::String& value, juce::Colour c, juce::Justification j)
     {
-        g.setFont (fonts::mono (10.0f));
-        g.setColour (palette::faint);
-        const int lw = juce::GlyphArrangement::getStringWidthInt (fonts::mono (10.0f), label) + 8;
-        g.setFont (fonts::mono (14.0f));
-        const int vw = juce::GlyphArrangement::getStringWidthInt (fonts::mono (14.0f), value);
+        const int lw = juce::GlyphArrangement::getStringWidthInt (fonts::mono (10.5f), label) + 8;
+        const int vw = juce::GlyphArrangement::getStringWidthInt (fonts::mono (15.0f), value);
         const int start = j == juce::Justification::centredRight ? x + width - lw - vw : x;
-        g.setFont (fonts::mono (10.0f));
+        g.setFont (fonts::mono (10.5f));
         g.setColour (palette::faint);
         g.drawText (label, start, ry, lw, 20, juce::Justification::centredLeft);
-        g.setFont (fonts::mono (14.0f));
+        g.setFont (fonts::mono (15.0f));
         g.setColour (c);
         g.drawText (value, start + lw, ry, vw + 2, 20, juce::Justification::centredLeft);
     };
-    readout (labelW, getWidth() / 2, "PEAK", top <= -59.0f ? juce::String ("-inf") : juce::String (top, 1),
+    readout ((int) x0 - 4, getWidth() / 2, "PEAK", top <= -59.0f ? juce::String ("-inf") : juce::String (top, 1),
              top > -1.0f ? palette::red : palette::text, juce::Justification::centredLeft);
-    readout (getWidth() / 2, getWidth() / 2, "LUFS M", loudness <= -70.0f ? juce::String ("-inf") : juce::String (loudness, 1),
+    readout (getWidth() / 2, getWidth() / 2 - 4, "LUFS M", loudness <= -70.0f ? juce::String ("-inf") : juce::String (loudness, 1),
              palette::text, juce::Justification::centredRight);
 }
 
+//==============================================================================
 //==============================================================================
 void CommentList::setComments (std::vector<LiveStreamer::Comment> c)
 {
@@ -288,16 +294,17 @@ void CommentList::setComments (std::vector<LiveStreamer::Comment> c)
 void CommentList::paint (juce::Graphics& g)
 {
     auto bounds = getLocalBounds().toFloat().reduced (0.5f);
-    g.setColour (palette::panel);
-    g.fillRoundedRectangle (bounds, 8.0f);
-    g.setColour (palette::border);
-    g.drawRoundedRectangle (bounds, 8.0f, 1.0f);
+    FlowlineLookAndFeel::well (g, bounds, 8.0f);
 
     if (comments.empty())
     {
+        // a speech bubble and the line, centred in the well
+        const float cx = bounds.getCentreX(), cy = bounds.getCentreY() - 14.0f;
+        FlowlineLookAndFeel::icon (g, "comment", juce::Rectangle<float> (28.0f, 28.0f).withCentre ({ cx, cy }), palette::muted);
         g.setColour (palette::muted);
-        g.setFont (fonts::ui (13.0f));
-        g.drawFittedText (tr ("Comments from listeners show up here, live.", "Komentari slušalaca stižu ovde, uživo."), getLocalBounds().reduced (12, 10), juce::Justification::topLeft, 2);
+        g.setFont (fonts::ui (13.5f));
+        g.drawFittedText (tr ("Comments from listeners show up here, live.", "Komentari slušalaca stižu ovde, uživo."),
+                          juce::Rectangle<int> (14, (int) cy + 20, getWidth() - 28, 40), juce::Justification::centredTop, 2);
         return;
     }
     int y = 8;
@@ -412,6 +419,8 @@ FlowlineView::FlowlineView (LeFlowLiveProcessor& p)
     // header
     styleLabel (accountLabel, fonts::medium (14.0f), palette::text, juce::Justification::centredRight);
     styleLabel (licenseLabel, fonts::ui (12.5f), palette::muted, juce::Justification::centredRight);
+    FlowlineLookAndFeel::setVariant (avatarButton, "avatar");
+    avatarButton.onClick = [this] { showAccountMenu(); };
     FlowlineLookAndFeel::setVariant (logoutButton, "ghost");
     logoutButton.onClick = [this] { doLogout ({}); };
     FlowlineLookAndFeel::setVariant (languageButton, "ghost");
@@ -438,13 +447,16 @@ FlowlineView::FlowlineView (LeFlowLiveProcessor& p)
     registerLink.setFont (fonts::medium (13.5f), false, juce::Justification::centred);
 
     // stream
-    styleLabel (statusLabel, fonts::display (22.0f), palette::text);
-    styleLabel (timerLabel, fonts::mono (20.0f), palette::muted, juce::Justification::centredRight);
+    styleLabel (statusLabel, fonts::display (32.0f), palette::text);
+    styleLabel (timerLabel, fonts::mono (24.0f), palette::text, juce::Justification::centredRight);
     styleLabel (messageLabel, fonts::ui (13.0f), palette::muted);
     styleLabel (linkLabel, fonts::mono (13.0f), palette::oak);
     FlowlineLookAndFeel::setVariant (startButton, "primary");
-    FlowlineLookAndFeel::setVariant (stopButton, "secondary");
+    FlowlineLookAndFeel::setVariant (stopButton, "primary");
+    stopButton.getProperties().set ("icon", "stop");
+    startButton.getProperties().set ("icon", "play");
     FlowlineLookAndFeel::setVariant (copyButton, "secondary");
+    copyButton.getProperties().set ("icon", "copy");
     FlowlineLookAndFeel::setVariant (trialButton, "primary");
     trialButton.onClick = [this] { startTrial(); };
     FlowlineLookAndFeel::setVariant (moveButton, "primary");
@@ -477,7 +489,14 @@ FlowlineView::FlowlineView (LeFlowLiveProcessor& p)
     muteToggle.onClick = [this] { processor.getStreamer().setMutedForListeners (muteToggle.getToggleState()); refresh(); };
     talkToggle.setToggleState (processor.getStreamer().isTalkback(), juce::dontSendNotification);
     talkToggle.onClick = [this] { processor.saveTalkback (talkToggle.getToggleState()); refresh(); };
-    talkSlider.setSliderStyle (juce::Slider::LinearHorizontal);
+    muteToggle.getProperties().set ("lamp", "amber");
+    talkToggle.getProperties().set ("lamp", "green");
+    losslessToggle.getProperties().set ("lamp", "green");
+    // talkback level: the machined knob, -135 to +135 degrees, drag or arrow keys
+    talkSlider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+    talkSlider.setRotaryParameters (juce::MathConstants<float>::pi * 1.25f, juce::MathConstants<float>::pi * 2.75f, true);
+    talkSlider.setMouseDragSensitivity (200);
+    talkSlider.setWantsKeyboardFocus (true);
     talkSlider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
     talkSlider.setRange (0.0, 1.5, 0.01);
     talkSlider.setValue (processor.getStreamer().getTalkbackGain(), juce::dontSendNotification);
@@ -493,6 +512,8 @@ FlowlineView::FlowlineView (LeFlowLiveProcessor& p)
     styleLabel (listenersCountLabel, fonts::mono (11.5f), palette::muted, juce::Justification::centredRight);
     styleLabel (hintLabel, fonts::ui (12.0f), palette::faint, juce::Justification::topLeft);
     styleEditor (searchEditor);
+    searchEditor.getProperties().set ("icon", "search");
+    searchEditor.setIndents (42, 0);
     searchEditor.onTextChange = [this]
     {
         ++searchSeq;
@@ -558,7 +579,8 @@ FlowlineView::FlowlineView (LeFlowLiveProcessor& p)
     noteEditor.setFont (fonts::ui (14.0f));
     noteEditor.setInputRestrictions (200);
     noteEditor.onReturnKey = [this] { noteButton.triggerClick(); };
-    FlowlineLookAndFeel::setVariant (noteButton, "secondary");
+    FlowlineLookAndFeel::setVariant (noteButton, "primary");
+    noteButton.getProperties().set ("icon", "send");
     FlowlineLookAndFeel::setVariant (noteClear, "ghost");
     noteButton.onClick = [this]
     {
@@ -573,7 +595,7 @@ FlowlineView::FlowlineView (LeFlowLiveProcessor& p)
     styleLabel (commentsCountLabel, fonts::mono (11.5f), palette::muted, juce::Justification::centredRight);
 
     for (auto* c : std::initializer_list<juce::Component*> {
-             &accountLabel, &licenseLabel, &logoutButton, &languageButton, &englishButton, &serbianButton,
+             &accountLabel, &licenseLabel, &logoutButton, &languageButton, &avatarButton, &englishButton, &serbianButton,
              &loginIntro, &userCaption, &passCaption, &userEditor, &passEditor, &loginButton, &loginMessage, &registerLink,
              &statusLabel, &timerLabel, &messageLabel, &linkLabel, &startButton, &stopButton, &copyButton, &trialButton, &moveButton, &muteToggle,
              &talkToggle, &talkSlider, &talkLabel,
@@ -636,6 +658,26 @@ void FlowlineView::applyLanguage()
     noteClear.setButtonText (tr ("Remove", "Ukloni"));
 }
 
+void FlowlineView::showAccountMenu()
+{
+    juce::PopupMenu menu;
+    menu.setLookAndFeel (&lnf);
+    menu.addSectionHeader (processor.getAccount().me.username);
+    menu.addItem (1, i18n::english() ? "Srpski" : "English");
+    menu.addSeparator();
+    menu.addItem (2, tr ("Sign out", "Odjava"));
+    juce::Component::SafePointer<FlowlineView> safe (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&avatarButton).withMinimumWidth (180), [safe] (int result)
+    {
+        if (safe == nullptr)
+            return;
+        if (result == 1)
+            safe->chooseLanguage (! i18n::english());
+        else if (result == 2)
+            safe->doLogout ({});
+    });
+}
+
 bool FlowlineView::choosingLanguage() const
 {
     return ! processor.isLanguageChosen();
@@ -662,12 +704,12 @@ void FlowlineView::showScreen()
     const bool in = loggedIn() && ! picking;
     englishButton.setVisible (picking);
     serbianButton.setVisible (picking);
-    languageButton.setVisible (! picking);
+    languageButton.setVisible (! picking && ! (loggedIn() && ! picking)); // signed in: it lives in the account menu
     for (auto* c : std::initializer_list<juce::Component*> { &loginIntro, &userCaption, &passCaption, &userEditor,
                                                             &passEditor, &loginButton, &loginMessage, &registerLink })
         c->setVisible (! in && ! picking);
     for (auto* c : std::initializer_list<juce::Component*> {
-             &accountLabel, &licenseLabel, &logoutButton, &statusLabel, &timerLabel, &messageLabel, &linkLabel,
+             &licenseLabel, &avatarButton, &statusLabel, &timerLabel, &messageLabel, &linkLabel,
              &startButton, &stopButton, &copyButton, &trialButton, &moveButton, &muteToggle, &talkToggle, &talkSlider, &talkLabel, &listenersCountLabel, &searchEditor, &allowedRows,
              &hintLabel, &meter, &quality128, &quality192, &quality256, &quality320, &qualityHint, &losslessToggle, &losslessHint, &noteEditor,
              &noteButton, &commentsCountLabel, &commentList })
@@ -1037,9 +1079,11 @@ void FlowlineView::refresh()
     const auto state = s.getState();
 
     accountLabel.setText (acc.me.username, juce::dontSendNotification);
+    avatarButton.setButtonText (initials (acc.me.username));
+    avatarButton.setTooltip (acc.me.username);
     talkToggle.setToggleState (s.isTalkback(), juce::dontSendNotification);
     talkSlider.setEnabled (s.isTalkback());
-    talkSlider.setAlpha (s.isTalkback() ? 1.0f : 0.4f);
+    talkSlider.setAlpha (s.isTalkback() ? 1.0f : 0.7f);
     {
         const auto talker = s.getTalker();
         const auto text = talker.isEmpty() ? juce::String() : talker + tr (" is talking", " govori");
@@ -1073,8 +1117,8 @@ void FlowlineView::refresh()
         case LiveStreamer::State::Error:        label = tr ("Error", "Greška"); statusLevel = 3; statusColour = palette::red; break;
     }
     statusLabel.setText (label, juce::dontSendNotification);
-    statusLabel.setColour (juce::Label::textColourId, state == LiveStreamer::State::Live ? palette::oak
-                                                      : state == LiveStreamer::State::Error ? palette::red : palette::text);
+    statusLabel.setColour (juce::Label::textColourId, state == LiveStreamer::State::Error ? palette::red
+                                                      : state == LiveStreamer::State::Off ? palette::muted : palette::text);
     const auto since = s.getLiveSinceMs();
     timerLabel.setText (s.isActive() && since > 0 ? formatElapsed (juce::Time::currentTimeMillis() - since) : juce::String(),
                         juce::dontSendNotification);
@@ -1182,197 +1226,208 @@ void FlowlineView::refresh()
     commentsCountLabel.setColour (juce::Label::textColourId, fresh ? palette::oak : palette::faint);
     commentList.setComments (comments);
 
-    repaint (0, 0, colSplit, 180);
+    repaint (0, 0, W, headerH);                                   // licence lamp
+    repaint (pStream.withHeight (96));                            // status lamp
+    repaint (pListeners.withHeight (48));
+    repaint (pComments.withHeight (48));
     repaint (0, footerY, W, H - footerY);
 }
 
 void FlowlineView::paint (juce::Graphics& g)
 {
-    g.fillAll (palette::bg);
+    FlowlineLookAndFeel::faceplate (g, getLocalBounds().toFloat());
 
-    if (choosingLanguage())
+    auto brand = [&] (int centreX, int y, int logoH, float titleSize)
     {
-        const int cx = W / 2;
         if (logo.isValid())
         {
-            const int lh = 44, lw = logo.getWidth() * lh / logo.getHeight();
-            g.drawImage (logo, cx - lw / 2, 133, lw, lh, 0, 0, logo.getWidth(), logo.getHeight());
+            const int lw = logo.getWidth() * logoH / logo.getHeight();
+            g.drawImage (logo, centreX - lw / 2, y, lw, logoH, 0, 0, logo.getWidth(), logo.getHeight());
         }
         g.setColour (palette::text);
-        g.setFont (fonts::display (36.0f));
-        g.drawText ("Flowline", 0, 187, W, 44, juce::Justification::centred);
+        g.setFont (fonts::display (titleSize));
+        g.drawText ("Flowline", 0, y + logoH + 8, W, (int) titleSize + 8, juce::Justification::centred);
         g.setColour (palette::oak);
-        g.fillRect (cx - 18, 239, 36, 2);
-        g.setColour (palette::muted);
-        g.setFont (fonts::ui (15.0f));
-        g.drawText ("Choose your language", 0, 265, W, 22, juce::Justification::centred);
-        g.drawText ("Izaberite jezik", 0, 287, W, 22, juce::Justification::centred);
-        g.setColour (palette::faint);
-        g.setFont (fonts::ui (12.5f));
-        g.drawText (juce::String::fromUTF8 ("You can change it later, top right. / Možete ga promeniti kasnije, gore desno."),
-                    0, 401, W, 18, juce::Justification::centred);
+        g.fillRect (centreX - 18, y + logoH + 8 + (int) titleSize + 14, 36, 1);
+    };
+
+    if (choosingLanguage() || ! loggedIn())
+    {
+        FlowlineLookAndFeel::plate (g, juce::Rectangle<float> ((float) W / 2 - 240.0f, 110.0f, 480.0f, 540.0f), 12.0f);
+        if (choosingLanguage())
+        {
+            brand (W / 2, 180, 44, 36.0f);
+            g.setColour (palette::muted);
+            g.setFont (fonts::ui (15.0f));
+            g.drawText ("Choose your language", 0, 318, W, 22, juce::Justification::centred);
+            g.drawText ("Izaberite jezik", 0, 340, W, 22, juce::Justification::centred);
+            g.setColour (palette::faint);
+            g.setFont (fonts::ui (12.5f));
+            g.drawFittedText (juce::String::fromUTF8 ("You can change it later, in the account menu. / Možete ga promeniti kasnije, u meniju naloga."),
+                              W / 2 - 220, 462, 440, 36, juce::Justification::centred, 2);
+        }
+        else
+            brand (W / 2, 140, 44, 36.0f);
         return;
     }
 
-    if (! loggedIn())
+    // header: logo and name; licence lamp and the account on the right
     {
-        // centered sign-in card
-        const int cx = W / 2;
+        int x = inPad;
         if (logo.isValid())
         {
-            const int lh = 44, lw = logo.getWidth() * lh / logo.getHeight();
-            g.drawImage (logo, cx - lw / 2, 93, lw, lh, 0, 0, logo.getWidth(), logo.getHeight());
+            const int lh = 26, lw = logo.getWidth() * lh / logo.getHeight();
+            g.drawImage (logo, x, (headerH - lh) / 2, lw, lh, 0, 0, logo.getWidth(), logo.getHeight());
+            x += lw + 12;
         }
         g.setColour (palette::text);
-        g.setFont (fonts::display (36.0f));
-        g.drawText ("Flowline", 0, 147, W, 44, juce::Justification::centred);
-        g.setColour (palette::oak);
-        g.fillRect (cx - 18, 199, 36, 2);
-        return;
+        g.setFont (fonts::display (26.0f));
+        g.drawText ("Flowline", x, 0, 160, headerH, juce::Justification::centredLeft);
+
+        const auto t = licenseLabel.getText();
+        const int tw = juce::GlyphArrangement::getStringWidthInt (licenseLabel.getFont(), t);
+        auto lampBox = juce::Rectangle<float> ((float) (licenseLabel.getRight() - tw - 18), (float) licenseLabel.getBounds().getCentreY() - 5.0f, 10.0f, 10.0f);
+        const auto& acc = processor.getAccount();
+        FlowlineLookAndFeel::lamp (g, lampBox, ! acc.licenseKnown ? juce::Colours::transparentBlack : licenseLabel.findColour (juce::Label::textColourId));
     }
 
-    // header
-    if (logo.isValid())
-    {
-        const int lh = 24, lw = logo.getWidth() * lh / logo.getHeight();
-        g.drawImage (logo, pad, 24, lw, lh, 0, 0, logo.getWidth(), logo.getHeight());
-    }
-    g.setColour (palette::text);
-    g.setFont (fonts::display (24.0f));
-    g.drawText ("Flowline", pad + 42, 20, 200, 32, juce::Justification::centredLeft);
-
-    // avatar circle with the initial
-    auto avatar = juce::Rectangle<float> ((float) (headerRight - 34), 19.0f, 34.0f, 34.0f);
-    g.setColour (palette::oak);
-    g.fillEllipse (avatar);
-    g.setColour (palette::bg);
-    g.setFont (fonts::bold (15.0f));
-    g.drawText (initials (processor.getAccount().me.username), avatar, juce::Justification::centred);
-
-    // right column: a step lighter, like a rack unit beside the main surface
-    g.setColour (palette::panel);
-    g.fillRect (colSplit, 72, W - colSplit, footerY - 72);
-
+    // hairlines: under the header, between the columns, between sections, above the footer
     g.setColour (palette::border);
-    g.drawHorizontalLine (72, 0.0f, (float) W);
-    g.drawVerticalLine (colSplit, 72.0f, (float) footerY);
+    g.fillRect (0, headerH, W, 1);
+    g.fillRect (splitX, headerH, 1, footerY - headerH);
+    g.fillRect (0, footerY, W, 1);
+    g.fillRect (inPad, pListeners.getY(), splitX - 2 * inPad, 1);
+    for (auto r : { pQuality, pNote, pComments })
+        g.fillRect (r.getX() + inPad, r.getY(), r.getWidth() - 2 * inPad, 1);
+    // between the main button and the knob
+    g.fillRect (talkSlider.getX() - 26, pStream.getY() + 172, 1, 96);
+
+    sectionLabel (g, "01", tr ("Stream", "Prenos"), pStream.getX() + inPad, pStream.getY() + 22);
+    sectionLabel (g, "02", tr ("Who can listen", "Ko sme da sluša"), pListeners.getX() + inPad, pListeners.getY() + 22);
+    sectionLabel (g, "03", tr ("Output to listeners", "Izlaz ka slušaocima"), pOutput.getX() + inPad, pOutput.getY() + 22);
+    sectionLabel (g, "04", tr ("Quality", "Kvalitet"), pQuality.getX() + inPad, pQuality.getY() + 22);
+    sectionLabel (g, "05", tr ("Note to listeners", "Poruka slušaocima"), pNote.getX() + inPad, pNote.getY() + 22);
+    sectionLabel (g, "06", tr ("Comments", "Komentari"), pComments.getX() + inPad, pComments.getY() + 22);
+
+    // stream status: level bars before the word, the lamp after it
+    {
+        const int bx = pStream.getX() + inPad, baseY = statusLabel.getBottom() - 9;
+        const int heights[] = { 8, 14, 20 };
+        for (int i = 0; i < 3; ++i)
+        {
+            g.setColour (statusColour.withAlpha (i < statusLevel ? 1.0f : 0.22f));
+            g.fillRect ((float) (bx + i * 8), (float) (baseY - heights[i]), 5.0f, (float) heights[i]);
+        }
+        const auto state = processor.getStreamer().getState();
+        juce::Colour lampColour = juce::Colours::transparentBlack;
+        if (state == LiveStreamer::State::Live)
+            lampColour = processor.getStreamer().isMutedForListeners() ? palette::amber : palette::green;
+        else if (state == LiveStreamer::State::Connecting || state == LiveStreamer::State::Reconnecting)
+            lampColour = palette::amber;
+        else if (state == LiveStreamer::State::Error)
+            lampColour = palette::red;
+        const int tw = juce::GlyphArrangement::getStringWidthInt (statusLabel.getFont(), statusLabel.getText());
+        FlowlineLookAndFeel::lamp (g, juce::Rectangle<float> ((float) (statusLabel.getX() + tw + 14), (float) statusLabel.getBounds().getCentreY() - 3.0f, 10.0f, 10.0f), lampColour);
+    }
+    // the link field
+    FlowlineLookAndFeel::well (g, linkLabel.getBounds().toFloat(), 8.0f);
+    // knob caption
+    g.setColour (palette::muted);
+    g.setFont (fonts::bold (9.5f).withExtraKerningFactor (0.18f));
+    g.drawText (upper (tr ("Talkback level", "Nivo talkbacka")), talkSlider.getX() - 30, talkSlider.getBottom() + 4, talkSlider.getWidth() + 60, 14, juce::Justification::centred);
 
     // footer: what goes out, in numbers
-    g.setColour (palette::bg.darker (0.25f));
-    g.fillRect (0, footerY, W, H - footerY);
-    g.setColour (palette::border);
-    g.drawHorizontalLine (footerY, 0.0f, (float) W);
     {
         auto& s = processor.getStreamer();
         const double rate = processor.getSampleRate() > 0 ? processor.getSampleRate() : 48000.0;
-        const auto dot = " " + juce::String::charToString ((juce::juce_wchar) 0x00B7) + " ";
+        const auto dot = "  " + juce::String::charToString ((juce::juce_wchar) 0x00B7) + "  ";
         juce::String left = juce::String (rate / 1000.0, rate == std::floor (rate / 1000.0) * 1000.0 ? 0 : 1) + " kHz"
                           + dot + "Opus " + juce::String (s.getBitrate() / 1000) + " kb/s";
         if (s.isLossless())
             left << dot << "PCM 24-bit";
         if (s.isActive())
-            left << dot << juce::String (s.getListenerCount()) << tr (" listening", " slu\u0161a");
-        g.setFont (fonts::mono (11.0f));
-        g.setColour (palette::faint);
-        g.drawText (left, pad, footerY, W / 2, H - footerY, juce::Justification::centredLeft);
-        g.drawText ("Flowline " JucePlugin_VersionString, W / 2, footerY, W / 2 - pad - 14, H - footerY, juce::Justification::centredRight);
+            left << dot << juce::String (s.getListenerCount()) << tr (" listening", " sluša");
+        g.setFont (fonts::mono (11.5f));
+        g.setColour (palette::muted);
+        g.drawText (left, inPad, footerY + 1, W / 2, H - footerY - 1, juce::Justification::centredLeft);
+        g.drawText ("Flowline v" JucePlugin_VersionString, W / 2, footerY + 1, W / 2 - inPad, H - footerY - 1, juce::Justification::centredRight);
     }
-
-    // left column
-    sectionLabel (g, "01", tr ("Stream", "Prenos"), pad, 92);
-    const int baseY = 132;
-    const int heights[] = { 6, 10, 15 };
-    for (int i = 0; i < 3; ++i)
-    {
-        g.setColour (statusColour.withAlpha (i < statusLevel ? 1.0f : 0.22f));
-        g.fillRect ((float) (pad + i * 6), (float) (baseY - heights[i]), 4.0f, (float) heights[i]);
-    }
-    // link box
-    auto linkBox = juce::Rectangle<float> ((float) pad, 166.0f, (float) leftW, 46.0f);
-    g.setColour (palette::bg.darker (0.25f));
-    g.fillRoundedRectangle (linkBox, 8.0f);
-    g.setColour (palette::border);
-    g.drawRoundedRectangle (linkBox.reduced (0.5f), 8.0f, 1.0f);
-
-    g.setColour (palette::border);
-    g.drawHorizontalLine (330, (float) pad, (float) (colSplit - 12));
-    sectionLabel (g, "02", tr ("Who can listen", "Ko sme da sluša"), pad, 346);
-
-    // right column
-    sectionLabel (g, "03", tr ("Output to listeners", "Izlaz ka slušaocima"), rightX, 92);
-    g.setColour (palette::border);
-    g.drawHorizontalLine (194, (float) rightX, (float) (W - pad));
-    sectionLabel (g, "04", tr ("Quality", "Kvalitet"), rightX, 210);
-    g.setColour (palette::border);
-    g.drawHorizontalLine (340, (float) rightX, (float) (W - pad));
-    sectionLabel (g, "05", tr ("Note to listeners", "Poruka slušaocima"), rightX, 354);
-    g.setColour (palette::border);
-    g.drawHorizontalLine (448, (float) rightX, (float) (W - pad));
-    sectionLabel (g, "06", tr ("Comments", "Komentari"), rightX, 462);
 }
 
 void FlowlineView::resized()
 {
-    // sign-in screen (centered column)
+    // sign-in and language screens (a centred card)
     const int cw = 380, cx = (W - cw) / 2;
-    loginIntro.setBounds (cx - 30, 211, cw + 60, 40);
-    userCaption.setBounds (cx, 271, cw, 18);
-    userEditor.setBounds (cx, 293, cw, 44);
-    passCaption.setBounds (cx, 349, cw, 18);
-    passEditor.setBounds (cx, 371, cw, 44);
-    loginButton.setBounds (cx, 435, cw, 46);
-    loginMessage.setBounds (cx - 30, 491, cw + 60, 22);
-    registerLink.setBounds (cx, 523, cw, 24);
+    loginIntro.setBounds (cx - 20, 262, cw + 40, 40);
+    userCaption.setBounds (cx, 318, cw, 18);
+    userEditor.setBounds (cx, 340, cw, 44);
+    passCaption.setBounds (cx, 396, cw, 18);
+    passEditor.setBounds (cx, 418, cw, 44);
+    loginButton.setBounds (cx, 482, cw, 48);
+    loginMessage.setBounds (cx - 20, 540, cw + 40, 22);
+    registerLink.setBounds (cx, 574, cw, 24);
+    englishButton.setBounds (W / 2 - 190, 386, 184, 48);
+    serbianButton.setBounds (W / 2 + 6, 386, 184, 48);
+    languageButton.setBounds (W - inPad - 96, 16, 96, 32);
 
     // header
-    logoutButton.setBounds (W - pad - 84, 21, 84, 30);
-    languageButton.setBounds (W - pad - 84 - 4 - 72, 21, 72, 30);
-    accountLabel.setBounds (headerRight - 34 - 12 - 300, 18, 300, 20);
-    licenseLabel.setBounds (headerRight - 34 - 12 - 300, 37, 300, 18);
-    englishButton.setBounds (W / 2 - 190, 333, 184, 46);
-    serbianButton.setBounds (W / 2 + 6, 333, 184, 46);
+    avatarButton.setBounds (W - inPad - 54, (headerH - 36) / 2, 54, 36);
+    licenseLabel.setBounds (avatarButton.getX() - 22 - 400, (headerH - 24) / 2, 400, 24);
+    licenseLabel.setFont (fonts::medium (13.5f));
 
-    // left: stream
-    statusLabel.setBounds (pad + 26, 112, 260, 24);
-    timerLabel.setBounds (colSplit - 12 - 140, 112, 140, 24);
-    messageLabel.setBounds (pad, 140, leftW, 18);
-    linkLabel.setBounds (pad + 14, 166, leftW - 14 - 104, 46);
-    copyButton.setBounds (pad + leftW - 96 - 7, 173, 96, 32);
-    startButton.setBounds (pad, 228, 210, 44);
-    trialButton.setBounds (pad, 228, 340, 44);
-    moveButton.setBounds (pad, 228, 340, 44);
-    stopButton.setBounds (pad, 228, 210, 44);
-    muteToggle.setBounds (pad, 286, 190, 28);
-    talkToggle.setBounds (pad + 200, 286, 104, 28);
-    talkSlider.setBounds (pad + 308, 286, leftW - 308, 28);
-    talkLabel.setBounds (pad, 311, leftW, 17);
+    // 01 stream
+    const int sx = pStream.getX() + inPad, sw = pStream.getWidth() - 2 * inPad, sy = pStream.getY();
+    statusLabel.setBounds (sx + 34, sy + 44, 320, 44);
+    timerLabel.setBounds (sx + sw - 150, sy + 46, 150, 40);
+    messageLabel.setBounds (sx, sy + 88, sw, 18);
+    linkLabel.setBounds (sx, sy + 110, sw, 48);
+    linkLabel.setBorderSize (juce::BorderSize<int> (0, 16, 0, 116));
+    copyButton.setBounds (sx + sw - 104 - 6, sy + 116, 104, 36);
+    const int knobSize = 84;
+    talkSlider.setBounds (sx + sw - knobSize - 8, sy + 172, knobSize, knobSize);
+    const int mainW = talkSlider.getX() - 26 - 26 - sx;
+    startButton.setBounds (sx, sy + 174, mainW, 48);
+    stopButton.setBounds (sx, sy + 174, mainW, 48);
+    trialButton.setBounds (sx, sy + 174, mainW, 48);
+    moveButton.setBounds (sx, sy + 174, mainW, 48);
+    muteToggle.setBounds (sx, sy + 232, 190, 30);
+    talkToggle.setBounds (sx + 200, sy + 232, mainW - 200, 30);
+    talkLabel.setBounds (sx + 252, sy + 260, mainW - 252, 16);
 
-    // left: listeners
-    listenersCountLabel.setBounds (colSplit - 12 - 160, 342, 160, 20);
-    searchEditor.setBounds (pad, 370, leftW, 40);
-    recentRow.setBounds (pad + 2, 416, leftW - 2, 22);
-    knockRow.setBounds (pad + 2, 416, leftW - 2, 22);
-    allowedRows.setBounds (pad, 444, leftW, allowedVisibleRows * UserRows::rowHeight + 1);
-    hintLabel.setBounds (pad, 444 + allowedVisibleRows * UserRows::rowHeight + 10, leftW, footerY - (444 + allowedVisibleRows * UserRows::rowHeight + 10) - 6);
+    // 02 listeners
+    const int lx = pListeners.getX() + inPad, lw = pListeners.getWidth() - 2 * inPad, ly = pListeners.getY();
+    listenersCountLabel.setBounds (lx + lw - 200, ly + 20, 200, 20);
+    searchEditor.setBounds (lx, ly + 50, lw, 42);
+    recentRow.setBounds (lx + 2, ly + 100, lw - 2, 22);
+    knockRow.setBounds (lx + 2, ly + 100, lw - 2, 22);
+    allowedRows.setBounds (lx, ly + 130, lw, allowedVisibleRows * UserRows::rowHeight + 1);
+    hintLabel.setBounds (lx, allowedRows.getBottom() + 8, lw, pListeners.getBottom() - 8 - (allowedRows.getBottom() + 8));
 
-    // right
-    meter.setBounds (rightX, 112, rightW, 76);
-    const int segW = (rightW - 3 * 6) / 4;
-    int x = rightX;
+    // 03 output
+    const int rx = pOutput.getX() + inPad, rw = pOutput.getWidth() - 2 * inPad;
+    meter.setBounds (rx - 4, pOutput.getY() + 50, rw + 4, 88);
+
+    // 04 quality
+    const int segW = (rw - 3 * 8) / 4;
+    int qx = rx;
     for (auto* b : { &quality128, &quality192, &quality256, &quality320 })
     {
-        b->setBounds (x, 232, segW, 32);
-        x += segW + 6;
+        b->setBounds (qx, pQuality.getY() + 50, segW, 40);
+        qx += segW + 8;
     }
-    qualityHint.setBounds (rightX, 270, rightW, 30);
-    losslessToggle.setBounds (rightX, 304, 150, 26);
-    losslessHint.setBounds (rightX + 150, 304, rightW - 150, 26);
-    noteEditor.setBounds (rightX, 374, rightW - 86, 38);
-    noteButton.setBounds (W - pad - 78, 374, 78, 38);
-    noteCurrent.setBounds (rightX, 416, rightW - 70, 26);
-    noteClear.setBounds (W - pad - 64, 416, 64, 26);
-    commentsCountLabel.setBounds (W - pad - 120, 458, 120, 20);
-    commentList.setBounds (rightX, 484, rightW, footerY - 484 - 18);
+    qualityHint.setBounds (rx, pQuality.getY() + 96, rw, 32);
+    losslessToggle.setBounds (rx, pQuality.getY() + 130, 180, 30);
+    losslessHint.setBounds (rx + 180, pQuality.getY() + 130, rw - 180, 30);
+
+    // 05 note
+    noteEditor.setBounds (rx, pNote.getY() + 50, rw - 110, 42);
+    noteButton.setBounds (rx + rw - 102, pNote.getY() + 50, 102, 42);
+    noteCurrent.setBounds (rx, pNote.getY() + 96, rw - 70, 20);
+    noteClear.setBounds (rx + rw - 64, pNote.getY() + 94, 64, 24);
+
+    // 06 comments
+    commentsCountLabel.setBounds (rx + rw - 120, pComments.getY() + 20, 120, 20);
+    commentList.setBounds (rx, pComments.getY() + 50, rw, pComments.getHeight() - 50 - 22);
 
     updateRowLists();
 }

@@ -6,7 +6,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # The one version number: the plugin (VST3 + exe file info, FLOWLINE_VERSION sent to
 # the site) and the installer (build.ps1 passes it to Inno Setup) all read it from here.
-project(LeFlowLive VERSION 0.7.3 LANGUAGES C CXX)
+project(LeFlowLive VERSION 0.8.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -67,7 +67,19 @@ juce_add_binary_data(FlowlineAssets SOURCES
   fonts/Satoshi-Medium.ttf
   fonts/Satoshi-Bold.ttf
   fonts/GeistMono-Regular.ttf
-  assets/logo-white.png)
+  assets/logo-white.png
+  assets/lux/grain.png
+  assets/lux/satin.png
+  assets/lux/knob.png
+  assets/lux/thumb.png
+  assets/lux/avatar.png
+  assets/lux/icon-copy.svg
+  assets/lux/icon-stop.svg
+  assets/lux/icon-play.svg
+  assets/lux/icon-send.svg
+  assets/lux/icon-chevron-down.svg
+  assets/lux/icon-comment.svg
+  assets/lux/icon-search.svg)
 
 target_link_libraries(LeFlowLive
   PRIVATE

@@ -1033,3 +1033,29 @@ img {
   text-transform: uppercase;
   color: hsl(var(--muted-foreground));
 }
+
+/* Flowline "digital luxury" (owner, 2026-12-12): the listener page wears the plugin's skin.
+   Matte deep black, hairlines, satin champagne only on the one action, the chosen key and
+   the held talk button. Scoped to .fl-lux / .fl-satin so nothing else on the site changes. */
+.fl-lux {
+  --background: 240 3% 6%;
+  --foreground: 40 33% 94%;
+  --card: 240 5% 9%;
+  --card-foreground: 40 33% 94%;
+  --muted: 240 4% 12%;
+  --muted-foreground: 36 7% 64%;
+  --border: 240 3% 17%;
+  --input: 240 3% 17%;
+  --primary: 31 42% 60%;
+  --primary-foreground: 30 30% 8%;
+  --ring: 31 42% 60%;
+}
+.fl-satin {
+  background-color: #c49b70;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.1));
+  box-shadow: inset 0 1px 0 rgba(239, 209, 164, 0.7);
+  color: #1a140e;
+}
+.fl-satin:hover { background-color: #ceA67b; }
+.fl-satin:active { background-color: #b38a60; }
+.fl-satin:disabled { opacity: 0.5; }

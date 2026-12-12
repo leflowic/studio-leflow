@@ -16,7 +16,7 @@ public:
 
     void setRows (std::vector<SiteUser> r);
     const std::vector<SiteUser>& getRows() const { return rows; }
-    static constexpr int rowHeight = 32;
+    static constexpr int rowHeight = 36;
 
     void paint (juce::Graphics&) override;
     void mouseMove (const juce::MouseEvent&) override;
@@ -75,7 +75,7 @@ private:
 };
 
 // Two screens: sign in with the site account, then pick listeners and stream.
-// Laid out at 780 x 640; the editor below scales it to whatever size the window is dragged to.
+// Laid out at 900 x 760; the editor below scales it to whatever size the window is dragged to.
 class FlowlineView : public juce::Component, private juce::Timer
 {
 public:
@@ -114,7 +114,8 @@ private:
 
     // header
     juce::Label accountLabel, licenseLabel;
-    juce::TextButton logoutButton, languageButton;
+    juce::TextButton logoutButton, languageButton, avatarButton;
+    void showAccountMenu();
 
     // first start: pick a language
     juce::TextButton englishButton { "English" }, serbianButton { "Srpski" };
