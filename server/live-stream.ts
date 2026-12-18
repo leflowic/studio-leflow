@@ -88,21 +88,72 @@ function newId(len: number): string {
   return s;
 }
 
-function iceServers() {
-  const servers: Array<{ urls: string; username?: string; credential?: string }> = [
-    { urls: "stun:stun.l.google.com:19302" },
-  ];
-  // Optional relay for networks where a direct connection is impossible
-  // (some mobile carriers). Without it those listeners can't connect.
-  if (process.env.LIVE_TURN_URL) {
-    servers.push({
-      urls: process.env.LIVE_TURN_URL,
-      username: process.env.LIVE_TURN_USERNAME,
-      credential: process.env.LIVE_TURN_CREDENTIAL,
+type IceServer = { urls: string; username?: string; credential?: string };
+
+// Relay for networks where a direct connection is impossible (mobile carriers put phones behind
+// their own NAT, so a listener on mobile data hangs on "Connecting" without one).
+//  - Cloudflare Realtime TURN: LIVE_TURN_KEY_ID + LIVE_TURN_KEY_TOKEN. Short-lived credentials are
+//    minted here and cached (valid 48 h, renewed every 6 h), so no password ever sits in the plugin.
+//  - Or a fixed relay: LIVE_TURN_URL (comma-separated) + LIVE_TURN_USERNAME + LIVE_TURN_CREDENTIAL.
+// Without either, only STUN: listeners on strict networks can't connect.
+const TURN_TTL_S = 48 * 3600;
+const TURN_REFRESH_MS = 6 * 3_600_000;
+let turnCache: { servers: IceServer[]; at: number } | null = null;
+let turnFetching = false;
+
+async function refreshCloudflareTurn() {
+  const keyId = process.env.LIVE_TURN_KEY_ID, token = process.env.LIVE_TURN_KEY_TOKEN;
+  if (!keyId || !token || turnFetching) return;
+  turnFetching = true;
+  try {
+    const res = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ ttl: TURN_TTL_S }),
+      signal: AbortSignal.timeout(5000),
     });
+    if (!res.ok) throw new Error(`TURN credentials: HTTP ${res.status}`);
+    const body: any = await res.json();
+    const list: any[] = Array.isArray(body?.iceServers) ? body.iceServers : body?.iceServers ? [body.iceServers] : [];
+    const servers: IceServer[] = [];
+    for (const entry of list) {
+      const urls: string[] = Array.isArray(entry?.urls) ? entry.urls : typeof entry?.urls === "string" ? [entry.urls] : [];
+      for (const u of urls) {
+        if (!u.startsWith("turn")) continue; // their STUN entries are added separately
+        servers.push({ urls: u, username: entry.username, credential: entry.credential });
+      }
+    }
+    if (servers.length === 0) throw new Error("TURN credentials: no relay in the answer");
+    turnCache = { servers, at: Date.now() };
+  } catch (err) {
+    console.error("[LiveStream] TURN credentials failed", err);
+  } finally {
+    turnFetching = false;
   }
-  return servers;
 }
+
+function relayServers(): IceServer[] {
+  if (process.env.LIVE_TURN_KEY_ID) {
+    if (!turnCache || Date.now() - turnCache.at > TURN_REFRESH_MS) void refreshCloudflareTurn();
+    return turnCache?.servers ?? [];
+  }
+  if (process.env.LIVE_TURN_URL) {
+    return process.env.LIVE_TURN_URL.split(",").map(u => u.trim()).filter(Boolean)
+      .map(urls => ({ urls, username: process.env.LIVE_TURN_USERNAME, credential: process.env.LIVE_TURN_CREDENTIAL }));
+  }
+  return [];
+}
+
+/** ICE servers for a peer. The plugin (libdatachannel) relays over UDP only, so it gets just the
+ *  UDP relay URLs; browsers get all of them (TCP/TLS on 443 gets through the strictest networks). */
+export function iceServers(forPlugin = false): IceServer[] {
+  const stun: IceServer[] = [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }];
+  const relays = relayServers().filter(r => !forPlugin || (!r.urls.startsWith("turns:") && !/transport=tcp/i.test(r.urls)));
+  return [...stun, ...relays];
+}
+
+// warm the cache at startup so the first stream after a deploy already has the relay
+void refreshCloudflareTurn();
 
 // ---- Settings the owner changes in admin "Flowline" (settings row "flowline_config").
 // Read synchronously from this cache; loaded at startup, replaced on save.
@@ -414,7 +465,7 @@ export function createLiveStreamServer(): WebSocketServer {
               ws.close();
             }, untilMs + 1000)
           : null;
-        send(ws, { type: "published", id: session.id, url: publicUrl(session.id), iceServers: iceServers(), startedAt: session.startedAt });
+        send(ws, { type: "published", id: session.id, url: publicUrl(session.id), iceServers: iceServers(true), startedAt: session.startedAt });
         send(ws, { type: "allowed", users: [...session.allowed].map(([id, username]) => ({ id, username })) });
         send(ws, listenerSummary(session));
         sendPresence(session);
