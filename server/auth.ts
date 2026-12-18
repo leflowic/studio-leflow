@@ -14,6 +14,7 @@ import rateLimit from "express-rate-limit";
 const loginRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minuta
   max: 5, // max 5 pokušaja prijave po IP
+  skipSuccessfulRequests: true, // only failed sign-ins count
   message: { error: "Previše pokušaja prijave. Pokušajte ponovo za 15 minuta." },
   standardHeaders: true,
   legacyHeaders: false,
